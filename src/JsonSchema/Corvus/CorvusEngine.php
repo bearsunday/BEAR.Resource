@@ -29,7 +29,7 @@ use function extension_loaded;
  * Request arguments are validated as a JSON object; response bodies are
  * passed through as decoded, so `{}` and `[]` stay distinct.
  *
- * @psalm-import-type Row from CorvusErrorMapper
+ * @psalm-api
  * @psalm-import-type JsonSchemaValidatorErrors from Types
  * @psalm-suppress MixedAssignment, MixedArgument, PossiblyInvalidArgument, PossiblyNullArgument Schema documents are decoded JSON; shapes are checked at the use sites.
  */
@@ -40,6 +40,7 @@ final class CorvusEngine implements JsonSchemaEngineInterface
     private SchemaDocuments $documents;
     private CorvusErrorMapper $mapper;
     private RequestArgumentCoercer $coercer;
+    private SchemaPath $paths;
 
     public function __construct()
     {
@@ -47,8 +48,18 @@ final class CorvusEngine implements JsonSchemaEngineInterface
             throw new JsonSchemaEngineUnavailableException('The corvus_json_schema extension is not loaded.');
         }
 
-        $this->documents = new SchemaDocuments();
-        $this->mapper = new CorvusErrorMapper($this->documents);
+        $keywords = new SchemaKeywords();
+        $jsonPointer = new JsonPointer();
+        $this->paths = new SchemaPath();
+        $this->documents = new SchemaDocuments(new Draft04BoundDetector($keywords), $this->paths, $jsonPointer, $keywords);
+        $this->mapper = new CorvusErrorMapper(
+            $this->documents,
+            new ResultLeaves($keywords, $jsonPointer),
+            new ConstraintParams(),
+            new ErrorRow($jsonPointer),
+            $jsonPointer,
+            $keywords,
+        );
         $this->coercer = new RequestArgumentCoercer($this->documents);
     }
 
@@ -89,7 +100,7 @@ final class CorvusEngine implements JsonSchemaEngineInterface
 
         $stamps = [];
         $resolver = function (string $uri) use (&$stamps): stdClass|bool|null {
-            $path = SchemaPath::of($uri);
+            $path = $this->paths->of($uri);
             if ($path !== null) {
                 $stamps[$path] = (string) $this->documents->stamp($path);
             }

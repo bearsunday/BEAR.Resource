@@ -20,23 +20,24 @@ use function property_exists;
  * row's schema location points at and from the data.
  *
  * @internal
+ * @psalm-import-type CorvusResultRow from Types
  * @psalm-import-type JsonSchemaValidatorErrors from Types
  * @psalm-suppress MixedAssignment, RawObjectIteration Schema nodes and data are decoded JSON; shapes are checked at the use sites.
- * @psalm-type Row = array{isMatch: bool, message: string, evaluationLocation: string, schemaLocation: string, instanceLocation: string}
  */
 final class CorvusErrorMapper
 {
-    private ResultLeaves $leaves;
-    private ConstraintParams $params;
-
-    public function __construct(private SchemaDocuments $documents)
-    {
-        $this->leaves = new ResultLeaves();
-        $this->params = new ConstraintParams();
+    public function __construct(
+        private SchemaDocuments $documents,
+        private ResultLeaves $leaves,
+        private ConstraintParams $params,
+        private ErrorRow $errorRow,
+        private JsonPointer $jsonPointer,
+        private SchemaKeywords $keywords,
+    ) {
     }
 
     /**
-     * @param list<Row> $rows
+     * @param list<CorvusResultRow> $rows
      *
      * @return JsonSchemaValidatorErrors
      */
@@ -57,7 +58,7 @@ final class CorvusErrorMapper
 
         if ($errors === []) {
             // The instance is invalid but no leaf survived (e.g. a boolean `false` schema).
-            return [ErrorRow::build('', 'unknown', [])];
+            return [$this->errorRow->build('', 'unknown', [])];
         }
 
         // justinrainbow lists missing properties before the checks of the properties present
@@ -67,55 +68,55 @@ final class CorvusErrorMapper
     }
 
     /**
-     * @param Row $row
+     * @param CorvusResultRow $row
      *
      * @return array<string, mixed>
      */
     private function toError(array $row, string $schemaPath, mixed $data): array
     {
         $pointer = $row['instanceLocation'];
-        $keyword = SchemaKeywords::keywordAt(JsonPointer::segments($row['evaluationLocation']));
+        $keyword = $this->keywords->keywordAt($this->jsonPointer->segments($row['evaluationLocation']));
         if ($keyword === null) {
-            return ErrorRow::build($pointer, 'false', []);
+            return $this->errorRow->build($pointer, 'false', []);
         }
 
         $schema = $this->schemaOf($row, $schemaPath);
         if ($keyword === 'required') {
-            return ErrorRow::build($pointer, 'required', ['property' => JsonPointer::last($pointer)]);
+            return $this->errorRow->build($pointer, 'required', ['property' => $this->jsonPointer->last($pointer)]);
         }
 
         if ($keyword === 'additionalProperties' || $keyword === 'unevaluatedProperties') {
             $name = $keyword === 'additionalProperties' ? 'additionalProp' : 'unevaluatedProperties';
 
-            return ErrorRow::build(JsonPointer::parent($pointer), $name, ['property' => JsonPointer::last($pointer)]);
+            return $this->errorRow->build($this->jsonPointer->parent($pointer), $name, ['property' => $this->jsonPointer->last($pointer)]);
         }
 
         if ($keyword === 'additionalItems' || $keyword === 'items') {
-            $parent = JsonPointer::parent($pointer);
-            $params = ['item' => JsonPointer::property($parent), 'property' => (int) JsonPointer::last($pointer), 'additionalItems' => false];
+            $parent = $this->jsonPointer->parent($pointer);
+            $params = ['item' => $this->jsonPointer->property($parent), 'property' => (int) $this->jsonPointer->last($pointer), 'additionalItems' => false];
 
-            return ErrorRow::build($parent, 'additionalItems', $params);
+            return $this->errorRow->build($parent, 'additionalItems', $params);
         }
 
         if (in_array($keyword, ['dependencies', 'dependentRequired'], true)) {
             return $this->dependency($schema->{$keyword} ?? null, $pointer, $data);
         }
 
-        [$name, $params] = $this->params->of($keyword, $schema, JsonPointer::valueAt($data, $pointer));
+        [$name, $params] = $this->params->of($keyword, $schema, $this->jsonPointer->valueAt($data, $pointer));
 
-        return ErrorRow::build($pointer, $name, $params, $row['message']);
+        return $this->errorRow->build($pointer, $name, $params, $row['message']);
     }
 
     /**
      * Schema object owning the row's keyword. The schema location is relative to
      * the document holding it, which the evaluation location tells.
      *
-     * @param Row $row
+     * @param CorvusResultRow $row
      */
     private function schemaOf(array $row, string $schemaPath): stdClass
     {
         $document = $this->documents->load($this->documents->documentOf($schemaPath, $row['evaluationLocation']));
-        $schema = JsonPointer::valueAt($document, JsonPointer::parent($row['schemaLocation']));
+        $schema = $this->jsonPointer->valueAt($document, $this->jsonPointer->parent($row['schemaLocation']));
 
         return $schema instanceof stdClass ? $schema : new stdClass();
     }
@@ -128,11 +129,11 @@ final class CorvusErrorMapper
      */
     private function dependency(mixed $declared, string $pointer, mixed $data): array
     {
-        $missing = JsonPointer::last($pointer);
-        $parent = JsonPointer::parent($pointer);
+        $missing = $this->jsonPointer->last($pointer);
+        $parent = $this->jsonPointer->parent($pointer);
         $params = [];
         if ($declared instanceof stdClass) {
-            $owner = JsonPointer::valueAt($data, $parent);
+            $owner = $this->jsonPointer->valueAt($data, $parent);
             /** @psalm-suppress MixedAssignment */
             foreach (get_object_vars($declared) as $key => $required) {
                 if (is_array($required) && in_array($missing, $required, true) && $owner instanceof stdClass && property_exists($owner, $key)) {
@@ -142,6 +143,6 @@ final class CorvusErrorMapper
             }
         }
 
-        return ErrorRow::build($parent, 'dependencies', $params);
+        return $this->errorRow->build($parent, 'dependencies', $params);
     }
 }

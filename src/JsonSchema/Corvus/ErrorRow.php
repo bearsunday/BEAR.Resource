@@ -68,23 +68,27 @@ final class ErrorRow
         'uriTemplateFormat' => 'Invalid URI template format',
     ];
 
+    public function __construct(private JsonPointer $jsonPointer)
+    {
+    }
+
     /**
      * @param array<string, mixed> $params
      *
      * @return array<string, mixed>
      */
-    public static function build(string $pointer, string $name, array $params, string|null $fallbackMessage = null): array
+    public function build(string $pointer, string $name, array $params, string|null $fallbackMessage = null): array
     {
         return [
-            'property' => JsonPointer::property($pointer),
+            'property' => $this->jsonPointer->property($pointer),
             'pointer' => $pointer,
-            'message' => self::message($name, $params, $fallbackMessage ?? self::FALLBACK_MESSAGE),
+            'message' => $this->message($name, $params, $fallbackMessage ?? self::FALLBACK_MESSAGE),
             'constraint' => ['name' => $name, 'params' => $params],
         ];
     }
 
     /** @param array<string, mixed> $params */
-    private static function message(string $name, array $params, string $fallback): string
+    private function message(string $name, array $params, string $fallback): string
     {
         if (! isset(self::MESSAGES[$name])) {
             return $fallback;

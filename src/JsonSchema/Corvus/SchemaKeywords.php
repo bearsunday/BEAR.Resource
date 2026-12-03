@@ -40,7 +40,7 @@ final class SchemaKeywords
      *
      * @param list<string> $segments
      */
-    public static function keywordAt(array $segments): string|null
+    public function keywordAt(array $segments): string|null
     {
         $keyword = null;
         $expects = 'keyword';
@@ -50,14 +50,14 @@ final class SchemaKeywords
                 continue;
             }
 
-            [$keyword, $expects] = self::step($segment);
+            [$keyword, $expects] = $this->step($segment);
         }
 
         return $keyword;
     }
 
     /** @return list<mixed> */
-    public static function subschemas(stdClass $schema): array
+    public function subschemas(stdClass $schema): array
     {
         $children = [];
         foreach (get_object_vars($schema) as $keyword => $value) {
@@ -77,7 +77,7 @@ final class SchemaKeywords
     }
 
     /** @return array{string|null, string} [keyword the segment names, what the next segment is] */
-    private static function step(string $segment): array
+    private function step(string $segment): array
     {
         return match (true) {
             in_array($segment, self::REFERENCES, true) => [null, 'keyword'],

@@ -16,6 +16,10 @@ use function is_bool;
  */
 final class Draft04BoundDetector
 {
+    public function __construct(private SchemaKeywords $keywords)
+    {
+    }
+
     public function usesBooleanBound(mixed $node): bool
     {
         if (! $node instanceof stdClass) {
@@ -27,7 +31,7 @@ final class Draft04BoundDetector
         }
 
         /** @psalm-suppress MixedAssignment */
-        foreach (SchemaKeywords::subschemas($node) as $child) {
+        foreach ($this->keywords->subschemas($node) as $child) {
             if ($this->usesBooleanBound($child)) {
                 return true;
             }

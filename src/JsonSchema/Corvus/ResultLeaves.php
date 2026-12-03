@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace BEAR\Resource\JsonSchema\Corvus;
 
+use BEAR\Resource\Types;
+
 use function array_map;
 use function array_values;
 use function in_array;
@@ -15,7 +17,7 @@ use function str_starts_with;
  * that have a failing descendant.
  *
  * @internal
- * @psalm-import-type Row from CorvusErrorMapper
+ * @psalm-import-type CorvusResultRow from Types
  */
 final class ResultLeaves
 {
@@ -24,10 +26,16 @@ final class ResultLeaves
     /** Keywords whose sub-results are alternatives, not errors of their own. */
     private const OPAQUE = ['anyOf', 'oneOf', 'not', 'contains', 'if'];
 
+    public function __construct(
+        private SchemaKeywords $keywords,
+        private JsonPointer $jsonPointer,
+    ) {
+    }
+
     /**
-     * @param list<Row> $rows
+     * @param list<CorvusResultRow> $rows
      *
-     * @return list<Row>
+     * @return list<CorvusResultRow>
      */
     public function of(array $rows): array
     {
@@ -46,7 +54,7 @@ final class ResultLeaves
     }
 
     /**
-     * @param list<Row> $rows
+     * @param list<CorvusResultRow> $rows
      *
      * @return list<string>
      */
@@ -67,10 +75,10 @@ final class ResultLeaves
     /**
      * Failing rows outside opaque keywords, one per evaluation and instance location.
      *
-     * @param list<Row>    $rows
-     * @param list<string> $opaque
+     * @param list<CorvusResultRow> $rows
+     * @param list<string>          $opaque
      *
-     * @return list<Row>
+     * @return list<CorvusResultRow>
      */
     private function failures(array $rows, array $opaque): array
     {
@@ -89,7 +97,7 @@ final class ResultLeaves
 
     private function isOpaque(string $location): bool
     {
-        return in_array(SchemaKeywords::keywordAt(JsonPointer::segments($location)), self::OPAQUE, true);
+        return in_array($this->keywords->keywordAt($this->jsonPointer->segments($location)), self::OPAQUE, true);
     }
 
     /** @param list<string> $prefixes */

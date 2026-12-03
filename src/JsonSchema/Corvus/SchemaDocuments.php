@@ -37,17 +37,19 @@ final class SchemaDocuments
 {
     /** @var array<string, array{string, mixed}> */
     private array $documents = [];
-    private Draft04BoundDetector $draft04;
 
-    public function __construct()
-    {
-        $this->draft04 = new Draft04BoundDetector();
+    public function __construct(
+        private Draft04BoundDetector $draft04,
+        private SchemaPath $paths,
+        private JsonPointer $jsonPointer,
+        private SchemaKeywords $keywords,
+    ) {
     }
 
     /** Corvus resolver callback: absolute `file://` URI to decoded document, or null. */
     public function resolve(string $uri): stdClass|bool|null
     {
-        $path = SchemaPath::of($uri);
+        $path = $this->paths->of($uri);
         if ($path === null) {
             return null;
         }
@@ -96,7 +98,7 @@ final class SchemaDocuments
     {
         $path = $rootPath;
         $node = $this->load($rootPath);
-        foreach (JsonPointer::segments($evaluationLocation) as $segment) {
+        foreach ($this->jsonPointer->segments($evaluationLocation) as $segment) {
             [$path, $node] = $this->settle($path, $node, $segment);
             if ($segment === '$ref' && $node instanceof stdClass && is_string($node->{'$ref'} ?? null)) {
                 [$path, $node] = $this->follow($path, $node->{'$ref'});
@@ -104,7 +106,7 @@ final class SchemaDocuments
                 continue;
             }
 
-            $node = JsonPointer::valueAt($node, '/' . JsonPointer::escape($segment));
+            $node = $this->jsonPointer->valueAt($node, '/' . $this->jsonPointer->escape($segment));
         }
 
         return $path;
@@ -194,13 +196,13 @@ final class SchemaDocuments
     {
         [$uri, $fragment] = explode('#', $ref, 2) + [1 => ''];
         $fragment = rawurldecode($fragment);
-        $path = $uri === '' ? $basePath : SchemaPath::resolve($basePath, $uri);
+        $path = $uri === '' ? $basePath : $this->paths->resolve($basePath, $uri);
         if ($path !== null && $this->stamp($path) !== null) {
             return [$path, $this->fragment($this->load($path), $fragment)];
         }
 
-        $resource = $this->find($this->load($basePath), static fn (stdClass $node): bool => is_string($node->{'$id'} ?? null)
-            && ($node->{'$id'} === $uri || SchemaPath::resolve($basePath, $node->{'$id'}) === $path));
+        $resource = $this->find($this->load($basePath), fn (stdClass $node): bool => is_string($node->{'$id'} ?? null)
+            && ($node->{'$id'} === $uri || $this->paths->resolve($basePath, $node->{'$id'}) === $path));
 
         return [$basePath, $this->fragment($resource, $fragment)];
     }
@@ -208,7 +210,7 @@ final class SchemaDocuments
     private function fragment(mixed $resource, string $fragment): mixed
     {
         if ($fragment === '' || str_starts_with($fragment, '/')) {
-            return JsonPointer::valueAt($resource, $fragment);
+            return $this->jsonPointer->valueAt($resource, $fragment);
         }
 
         return $this->find($resource, static fn (stdClass $node): bool => ($node->{'$anchor'} ?? null) === $fragment || ($node->{'$id'} ?? null) === '#' . $fragment);
@@ -225,7 +227,7 @@ final class SchemaDocuments
             return $node;
         }
 
-        foreach (SchemaKeywords::subschemas($node) as $child) {
+        foreach ($this->keywords->subschemas($node) as $child) {
             $found = $this->find($child, $matches);
             if ($found !== null) {
                 return $found;

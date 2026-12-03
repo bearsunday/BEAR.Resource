@@ -25,7 +25,7 @@ use function trim;
 final class JsonPointer
 {
     /** @return list<string> unescaped segments (`/a~1b/0` => `['a/b', '0']`) */
-    public static function segments(string $pointer): array
+    public function segments(string $pointer): array
     {
         if ($pointer === '') {
             return [];
@@ -39,19 +39,19 @@ final class JsonPointer
         return $segments;
     }
 
-    public static function escape(string $segment): string
+    public function escape(string $segment): string
     {
         return str_replace(['~', '/'], ['~0', '~1'], $segment);
     }
 
-    public static function last(string $pointer): string
+    public function last(string $pointer): string
     {
-        $segments = self::segments($pointer);
+        $segments = $this->segments($pointer);
 
         return $segments === [] ? '' : end($segments);
     }
 
-    public static function parent(string $pointer): string
+    public function parent(string $pointer): string
     {
         $position = strrpos($pointer, '/');
 
@@ -59,10 +59,10 @@ final class JsonPointer
     }
 
     /** `/n/x` => `n.x`, `/arr/2` => `arr[2]` (justinrainbow's property path). */
-    public static function property(string $pointer): string
+    public function property(string $pointer): string
     {
         $path = '';
-        foreach (self::segments($pointer) as $segment) {
+        foreach ($this->segments($pointer) as $segment) {
             $path .= ctype_digit($segment) ? sprintf('[%d]', $segment) : '.' . $segment;
         }
 
@@ -70,16 +70,16 @@ final class JsonPointer
     }
 
     /** Value the pointer addresses in `$data`; null when the path leaves what exists. */
-    public static function valueAt(mixed $data, string $pointer): mixed
+    public function valueAt(mixed $data, string $pointer): mixed
     {
-        foreach (self::segments($pointer) as $segment) {
-            $data = self::child($data, $segment);
+        foreach ($this->segments($pointer) as $segment) {
+            $data = $this->child($data, $segment);
         }
 
         return $data;
     }
 
-    private static function child(mixed $data, string $segment): mixed
+    private function child(mixed $data, string $segment): mixed
     {
         if ($data instanceof stdClass) {
             return $data->{$segment} ?? null;

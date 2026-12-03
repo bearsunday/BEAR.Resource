@@ -21,7 +21,7 @@ use function substr;
 final class SchemaPath
 {
     /** Absolute path of a `file://` URI or absolute path (fragment stripped); null for other schemes. */
-    public static function of(string $uri): string|null
+    public function of(string $uri): string|null
     {
         [$uri] = explode('#', $uri, 2);
         if (str_starts_with($uri, 'file://')) {
@@ -32,9 +32,9 @@ final class SchemaPath
     }
 
     /** Absolute path of a `$ref` (without fragment) found in the document at `$basePath`; null for other schemes. */
-    public static function resolve(string $basePath, string $ref): string|null
+    public function resolve(string $basePath, string $ref): string|null
     {
-        $path = self::of($ref);
+        $path = $this->of($ref);
         if ($path !== null) {
             return $path;
         }
