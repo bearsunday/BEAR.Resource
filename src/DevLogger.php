@@ -11,8 +11,10 @@ use Psr\Log\LogLevel;
 use function in_array;
 use function sprintf;
 
+/** @internal */
 final readonly class DevLogger implements LoggerInterface
 {
+    /** @psalm-pure */
     public function __construct(
         private PsrLoggerInterface $logger,
     ) {

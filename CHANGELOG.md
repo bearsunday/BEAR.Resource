@@ -11,9 +11,82 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `JsonSchemaModule` takes an `engine` argument. Pass `CorvusEngine::class` to validate with the
   `corvus_json_schema` extension, which follows each schema's declared draft; justinrainbow stays the default.
 
+## [1.37.0] - 2026-11-26
+
+### Added
+- A self or new link in a `#link=` fragment can carry a query, `type:rel?query`; it is overlaid on the body to expand the `#[Link]` href and added to the query of the linked request.
+- `LinkType::listFromUri()` reads the links of a URI's `#link=` fragment as `uri()` and `newRequest()` do, for a client that follows them itself.
+
+### Changed
+- `LinkRelException` names the method a missing rel was looked up in and the rels declared there.
+
+### Fixed
+- `href()` reads a `#[Link]` method in any case: `method: 'POST'` no longer throws `ValueError`.
+
+## [1.36.1] - 2026-11-18
+
+### Changed
+- No longer conflicts with bear/query-repository 1.20.2 to 1.20.x or bear/async before 0.6.0. bear/query-repository 1.20.2 follows the links of a donut hole embedded with links twice on a cache hit; use 1.20.1 or 1.21 for such a hole.
+
+## [1.36.0] - 2026-11-18
+
+### Added
+- `HalLinker::link()` returns a rel's href and title as HAL `_links` has them, and `ResourceLinks` gives a template
+  read-only `_link.<rel>.href` / `_link.<rel>.title`.
+
+### Changed
+- A request carries its links in its URI as a `#link=type:rel,...` fragment: `toUri()` writes it and `uri()` /
+  `newRequest()` read it back. Code that rebuilds a request from `toUri()` must not add the links again.
+- Conflicts with bear/async before 0.6.0 and bear/query-repository 1.20.2 to 1.20.x; update them together, e.g.
+  `composer update bear/resource bear/query-repository bear/async -W`.
+- **Behaviour change**: a request URI with any other fragment throws `UriException`.
+- **Behaviour change**: a `#[Link]` href with a fragment throws `LinkHrefException`; remove the fragment.
+- **Behaviour change**: `linkSelf()` and `#link=self:<rel>` return the linked resource object, and a following link
+  is read from it.
+- Requires `ray/aop` 2.20.3 and `ray/di` 2.22.1 or later.
+- Implementation classes are marked `@internal`; interfaces, attributes, modules and exceptions stay public.
+
+### Deprecated
+- `AppIterator`, `AssistedParam`, `ProviderInterface` and `Exception\HrefNotFoundException` move to
+  `src-deprecated/` and still autoload.
+
+### Removed
+- The `array $values` first parameter of the `#[Link]`, `#[Embed]` and `#[ResourceParam]` constructors; pass named
+  arguments.
+- The deprecated `ParameterHandler` and `ParameterHandlerInterface`, which could not be used.
+
+### Fixed
+- Psalm 6 reads the `StatusMessageMap` type of `Code::$statusText` again.
+- Interfaces and extendable classes carry no purity annotation, so PHPStan reports no purity errors in their
+  subclasses and implementations need no `@psalm-capabilities`.
+- A `#[Link]` href is reverse-routed with its query: `/blog{?id}` becomes `/blog/1` for a route `/blog/{id}`.
+
+## [1.35.0] - 2026-11-17
+
+### Added
+- Psalm purity annotations, including on `RequestInterface::toUri()` / `toUriWithMethod()`,
+  `LinkCrawlerInterface::isList()` and `SchemeCollectionInterface::getAdapter()`. Under Psalm 7, a class that implements
+  these methods needs a matching `@psalm-capabilities` annotation.
+- A class attribute extending `AbstractResourceLayout` declares the resource's layout in its `EMBED` constant: the parts,
+  such as a header and a footer, that `onGet()` finds at the top level of the body as `#[Embed]` puts them. A resource
+  has one layout, placed through the now public `EmbedInterceptor::embedResource()`. A rel that both the layout and a
+  method `#[Embed]` declare throws `ResourceLayoutException`.
+- A GET `#[Link]` declared on `onGet()` with the rel `prefetch`, `canonical`, `next`, `prev`, `first` or `last` is also
+  output as an RFC 8288 `Link` header of a 200 response, such as `</article/43>; rel="prefetch"` (#377).
+  `JsonSchemaLinkHeaderModule` now appends its `describedby` link to an existing `Link` header.
+
+### Changed
+- Requires ray/aop 2.19.1 and ray/di 2.19.0 or later.
+
 ### Security
 - Requires koriym/file-upload 1.0.1 or later, which checks an upload's MIME type against its content
   ([GHSA-9343-66h6-6cjr](https://github.com/koriym/Koriym.FileUpload/security/advisories/GHSA-9343-66h6-6cjr)).
+
+### Fixed
+- Module composition no longer fails under `composer dump-autoload --classmap-authoritative`, which broke in 1.34.0 (#380)
+
+### Removed
+- The misspelled `JsonSchemalModule`, which has failed to load since `JsonSchemaModule` became final in 1.16.0. Use `JsonSchemaModule`.
 
 ## [1.34.2] - 2026-11-13
 

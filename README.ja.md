@@ -3,9 +3,9 @@
 ## Hypermedia framework for object as a service
 
 [![Scrutinizer Code Quality](https://scrutinizer-ci.com/g/bearsunday/BEAR.Resource/badges/quality-score.png?b=1.x)](https://scrutinizer-ci.com/g/bearsunday/BEAR.Resource/?branch=1.x)
-[![codecov](https://codecov.io/gh/bearsunday/BEAR.Resource/branch/1.x/graph/badge.svg?token=eh3c9AF4Mr)](undefined)
-[![Build Status](https://travis-ci.org/bearsunday/BEAR.Resource.svg?branch=1.x)](https://travis-ci.org/bearsunday/BEAR.Resource)
-[![Build Status](https://scrutinizer-ci.com/g/bearsunday/BEAR.Resource/badges/build.png?b=1.x)](https://scrutinizer-ci.com/g/bearsunday/BEAR.Resource/build-status/1.x)
+[![codecov](https://codecov.io/gh/bearsunday/BEAR.Resource/branch/1.x/graph/badge.svg?token=eh3c9AF4Mr)](https://codecov.io/gh/bearsunday/BEAR.Resource)
+[![Type Coverage](https://shepherd.dev/github/bearsunday/BEAR.Resource/coverage.svg)](https://shepherd.dev/github/bearsunday/BEAR.Resource)
+[![Continuous Integration](https://github.com/bearsunday/BEAR.Resource/actions/workflows/continuous-integration.yml/badge.svg)](https://github.com/bearsunday/BEAR.Resource/actions/workflows/continuous-integration.yml)
 
 **BEAR.Resource** はオブジェクトがリソースの振る舞いを持つHypermediaフレームワークです。
 クライアントーサーバー、統一インターフェイス、ステートレス、相互接続したリソース表現、レイヤードコンポーネント等の
@@ -38,10 +38,8 @@ class Author extends ResourceObject
         'name' => 'koriym'
     ];
 
-    /**
-     * @Link(rel="blog", href="app://self/blog/post?author_id={id}")
-     */
-    public function onGet(int $id) : ResourceObject
+    #[Link(rel: 'blog', href: 'app://self/blog/post?author_id={id}')]
+    public function onGet(int $id): static
     {
         return $this;
     }
@@ -148,15 +146,12 @@ $user2 = $user(['id' => 2);
 ## ハイパーメディア
 
 リソースは関連するリソースの [ハイパーリンク](http://en.wikipedia.org/wiki/Hyperlink)を持つ事ができます
-**@Link**アノテーションをメソッドにアノテートしてハイパーリンクを表します。
+メソッドに **#[Link]** 属性を付けてハイパーリンクを表します。
 
 ```php
-
 use BEAR\Resource\Annotation\Link;
 
-/**
- * @Link(rel="blog", href="app://self/blog?author_id={id}")
- */
+#[Link(rel: 'blog', href: 'app://self/blog?author_id={id}')]
 ```
 
 **rel** でリレーション名を **href** (hyper reference)でリンク先URIを指定します。
@@ -166,7 +161,7 @@ URIは [URIテンプレート](http://code.google.com/p/uri-templates/)([rfc6570
 
 ### selfリンク
 
-`linkSelf`はリンク先のリソースを取得します。
+`linkSelf`はリンクを辿り、リンク先のリソースオブジェクトを返します。
 
 ```php
 $blog = $resource
@@ -177,8 +172,10 @@ $blog = $resource
     ->eager
     ->request();
 ```
-**app://self/user** リソースをリクエストした結果で **blog** リンクを辿り **app://self/blog**リソースを取得します。
+**app://self/user** リソースをリクエストした結果で **blog** リンクを辿り、**app://self/blog** のリソースオブジェクトを返します。クラス、`uri`、`code`、ヘッダー、ボディ、`view` はすべて blog リソースのものです。
 Webページでリンクをクリックしたように次のリソースに入れ替わります。
+
+`->linkSelf('blog')->linkSelf('author')` や `#link=self:blog,self:author` のように続けると、最初の rel はリクエストしたメソッドの `#[Link]` から、後の rel は直前の self リンクが返したリソースの `onGet()` の `#[Link]` から探します。続く `linkNew` や `linkCrawl` もそのリソースに追加します。self リンクが返したリソースのコードが 400 以上のときは連鎖をそこで止め、そのリソースを返します。
 
 ### newリンク
 
@@ -205,22 +202,18 @@ Webページで「新しいウインドウでリンクを表示」を行うよ�
 
 author, post, meta, tag, tag/name がそれぞれ関連づけられてあるリソースグラフを考えてみます。
 それぞれのリソースはハイパーリンクを持ちます。
-このリソースグラフに **post-tree** という名前を付け、それぞれのリソースの@Linkアノテーションでハイパーリファレンス **href** を指定します。
+このリソースグラフに **post-tree** という名前を付け、それぞれのリソースの `#[Link]` にクロール名とハイパーリファレンス **href** を指定します。
 
 authorリソースにはpostリソースへのハイパーリンクがあります。1:nの関係です。
 ```php
-/**
- * @Link(crawl="post-tree", rel="post", href="app://self/post?author_id={id}")
- */
+#[Link(crawl: 'post-tree', rel: 'post', href: 'app://self/post?author_id={id}')]
 public function onGet($id = null)
 ```
 
 postリソースにはmetaリソースとtagリソースのハイパーリンクがあります。1:nの関係です。
 ```php
-/**
- * @Link(crawl="post-tree", rel="meta", href="app://self/meta?post_id={id}")
- * @Link(crawl="post-tree", rel="tag",  href="app://self/tag?post_id={id}")
- */
+#[Link(crawl: 'post-tree', rel: 'meta', href: 'app://self/meta?post_id={id}')]
+#[Link(crawl: 'post-tree', rel: 'tag', href: 'app://self/tag?post_id={id}')]
 public function onGet($author_id)
 {
 ```
@@ -228,9 +221,7 @@ public function onGet($author_id)
 tagリソースはIDだけでそのIDに対応するtag/nameリソースへのハイパーリンクがあります。1:1の関係です。
 
 ```php
-/**
- * @Link(crawl="post-tree", rel="tag_name",  href="app://self/tag/name?tag_id={tag_id}")
- */
+#[Link(crawl: 'post-tree', rel: 'tag_name', href: 'app://self/tag/name?tag_id={tag_id}')]
 public function onGet($post_id)
 ```
 
@@ -245,7 +236,7 @@ $graph = $resource
   ->request();
 ```
 
-リソースクライアントは@Linkアノテーションに指定されたクロール名を発見するとその **rel** 名でリソースを接続してリソースグラフを作成します。
+リソースクライアントはクロール名を持つ `#[Link]` を辿り、その **rel** 名でリソースを接続してリソースグラフを作成します。
 
 ```
 var_export($graph->body);
@@ -282,6 +273,51 @@ array (
  ...
 ```
 
+### URIのリンク
+
+リクエストの URI と `#[Embed]` の src は、`#link=` フラグメントで辿るリンクを指定できます。例えば `#link=self:blog` は、リソースの `#[Link(rel: 'blog')]` を辿ります。
+
+リンクは `type:rel`（type は `self`・`new`・`crawl`）で表し、`type:rel?query` の形でクエリーを足せます。複数のリンクはカンマでつないで順に辿ります。
+
+```php
+$request = $resource
+    ->get
+    ->uri('app://self/user')
+    ->withQuery(['id' => 0])
+    ->linkSelf('blog')
+    ->linkCrawl('post-tree');
+echo $request->toUri(); // app://self/user?id=0#link=self:blog,crawl:post-tree
+
+$ro = $resource->get('app://self/user?id=0#link=self:blog,crawl:post-tree'); // 同じリクエスト
+```
+
+リンク先の URI は、`#[Link]` の href を body の値で埋めて作ります。
+
+```php
+class Order extends ResourceObject
+{
+    #[Link(rel: 'payment', href: 'app://self/payment{?id}')]
+    #[Link(rel: 'item', href: 'app://self/item{?id}')]
+    public function onGet(int $id): static
+    {
+        $this->body = ['id' => $id, 'items' => [['id' => 7], ['id' => 8]]];
+
+        return $this;
+    }
+}
+
+$resource->get('app://self/order?id=1#link=self:payment');           // GET app://self/payment?id=1（body の id で埋める）
+$resource->get('app://self/order?id=1#link=self:payment?card=1234'); // GET app://self/payment?id=1&card=1234（card を足す）
+$resource->get('app://self/order?id=1#link=self:item?id=8');         // GET app://self/item?id=8（id を 8 に上書き）
+```
+
+body の値で埋まるのは最上位の値だけです。1 件を選ぶときは `self:item?id=8` のようにリンクのクエリーで渡します。
+
+- リンクは `#[Link]` の `method` によらず GET で辿ります。
+- rel に使える文字は `A-Z a-z 0-9 _ -` です。
+- リンクのクエリーは `'#link=self:search?' . http_build_query(['tags' => ['php', 'bear']])` のように書きます。crawl リンクにはクエリーを付けられません。
+- `#[Link]` の href はフラグメント（`#top`・`{#var}`）を持てません。
+
 ### HATEOAS アプリケーション状態のエンジンとしてのハイパーメディア
 
 リソースはクライアントの次の動作をハイパーリンクにして、クライアントはそのリンクを辿りアプリケーションの状態を変更します。
@@ -289,9 +325,7 @@ array (
 
 Order リソース
 ```php
-/**
- * @Link(rel="payment", href="app://self/payment{?order_id, credit_card_number, expires, name, amount}", method="put")
- */
+#[Link(rel: 'payment', href: 'app://self/payment{?order_id, credit_card_number, expires, name, amount}', method: 'put')]
 public function onPost($drink)
 ```
 
@@ -320,6 +354,22 @@ public function onPost($drink)
 支払の方法は注文リソースがハイパーリンクと提供しています。
 支払と注文の関係が変更されてもクライアントコードに変更はありません。
 HATEOAS について詳しくは[How to GET a Cup of Coffee](http://www.infoq.com/articles/webber-rest-workflow)をご覧ください。
+
+### Link ヘッダー
+
+rel が `prefetch`・`canonical`・`next`・`prev`・`first`・`last` のリンクは、`onGet()` が 200 を返すとき `Link` ヘッダーにも出力されます。`prefetch` は CDN のエッジがキャッシュを温めるのに、`next` は API のクライアントがページをたどるのに使えます。
+
+```php
+#[Link(rel: 'next', href: '/articles?page={next}')]
+#[Link(rel: 'prefetch', href: '/article/{top_id}')]
+public function onGet(int $page = 1): static
+```
+
+```
+Link: </articles?page=2>; rel="next", </article/43>; rel="prefetch"
+```
+
+出力するのは、変数がすべて body にあり、href が `/` で始まるパスか `http(s)://` の URL になるリンクだけです。`prefetch` は最大 5 件です。
 
 ### リソース表現
 
@@ -504,18 +554,18 @@ $module->install(new JsonSchemaModule($schemaDir, $validateDir, engine: CorvusEn
 
 ## 埋め込みリソース
 
-`@Embed`アノテーションを使って他のリソースを自身のリソースに埋め込む事が出来ます。`HTML`の`<img src="image_url">`や`<iframe src="content_url">`と同じ様に`src`で埋め込むリソースを指定します。
+`#[Embed]` 属性で他のリソースを自身のリソースに埋め込めます。`HTML`の`<img src="image_url">`や`<iframe src="content_url">`と同じ様に`src`で埋め込むリソースを指定します。
 
 ```php
 class News extends ResourceObject
 {
-    /**
-     * @Embed(rel="weather",src="app://self/weather/today")
-     */
-    public function onGet()
+    #[Embed(rel: 'weather', src: 'app://self/weather/today')]
+    public function onGet(): static
     {
-        $this['headline'] = "...";
-        $this['sports'] = "...";
+        $this->body = [
+            'headline' => '...',
+            'sports' => '...',
+        ];
         
         return $this;
     }
@@ -523,6 +573,47 @@ class News extends ResourceObject
 ```
 
 このNewsリソースでは`headline`と`sports`と同様に`weather`というリソースのリクエストを埋め込みます。
+
+### リソースレイアウト
+
+`AbstractResourceLayout` を継承したクラス属性の `EMBED` 定数で、リソースのレイアウトを宣言します。レイアウトとは、ヘッダーやフッターのように body の最上位に置く部品のことです。部品は `#[Embed]` と同じように `onGet()` の実行前に body に置かれ、各 `src` は `onGet()` の引数で展開されます。
+
+```php
+use Attribute;
+use BEAR\Resource\Annotation\AbstractResourceLayout;
+use BEAR\Resource\ResourceObject;
+
+#[Attribute(Attribute::TARGET_CLASS)]
+final class ContentPage extends AbstractResourceLayout
+{
+    /** @var array<string, string> */
+    public const EMBED = ['footer' => 'page://self/footer{?id}'];
+}
+
+#[ContentPage]
+class Article extends ResourceObject
+{
+    public function onGet(string $id): static
+    {
+        return $this;
+    }
+}
+```
+
+テンプレートは body にある部品を出力するだけで、部品を自分で取得しません。
+
+1 つのリソースが持てるレイアウトは 1 つです。レイアウトの属性を 2 つ付けたクラスや、自分の `EMBED` を宣言していないレイアウトを付けたクラスに GET リクエストすると、`ResourceLayoutException` が投げられます。複数のレイアウトで部品を共有するときは、属性を重ねずに、定数を組み合わせます。
+
+```php
+#[Attribute(Attribute::TARGET_CLASS)]
+final class CollectionPage extends AbstractResourceLayout
+{
+    /** @var array<string, string> */
+    public const EMBED = [...ContentPage::EMBED, 'search' => 'page://self/search{?q}'];
+}
+```
+
+レイアウトとメソッドの `#[Embed]` が同じ rel を宣言すると、`ResourceLayoutException` になります。PHP のクラス属性は継承されないので、レイアウトもサブクラスには引き継がれません。
 
 ### HAL (Hypertext Application Language)
 
@@ -571,6 +662,27 @@ HAL Moduleを使うとリソース表現が[HAL](http://stateless.co/hal_specifi
 }
 
 ```
+
+`HalLinker::link()` は rel の href と title を、配列の body で HAL の `_links` と同じ値で返します。テンプレートで `<a href>` を組み立てるときに使います。body の `_links[rel]` があれば、メソッドが宣言していない rel でもそれを先に使い、なければ `#[Link]` を使います。どちらにもない rel は `LinkException` になります。body にない変数は RFC 6570 のとおり省かれます。title は body のリンクを使うときは body の `_links[rel]['title']`、そうでなければ `#[Link]` の title です。どちらにもなければ `''` で、HAL では `title` が省かれます。
+
+```php
+// onGet に #[Link(rel: 'next', href: '/posts{?page}', title: 'Next page')]、body は ['page' => 2]
+$halLinker->link($ro, 'next'); // ['href' => '/posts?page=2', 'title' => 'Next page']。page がなければ href は "/posts"
+```
+
+`ResourceLinks` はそのリンクを rel ごとにテンプレートへ渡します。読み取り専用で、リソースがリンクしていない rel を読むと `LinkException` になります。
+
+```php
+$link = new ResourceLinks($ro, $halLinker);
+$link['next']; // ['href' => '/posts?page=2', 'title' => 'Next page']
+```
+
+```twig
+<a href="{{ _link.next.href }}" title="{{ _link.next.title }}">Next</a>
+```
+
+`isset()` はどの rel でも true です。そのため Twig の `_link.prev is defined` は、リソースがリンクしていない rel でも true です。そうした rel で `LinkException` になるのは、値を読む書き方です（`_link.prev.href`、`_link.prev ?? 'x'`、`_link.prev|default('x')`、`{% if _link.prev %}`）。`#[Link]` の rel は常にあります。応答によって body の `_links` に足したり足さなかったりするリンクは、body で確かめます（Twig では `_ro.body._links.next is defined`）。この判定が見るのは body が足したリンクだけで、`#[Link]` でだけ宣言した rel では false になります。
+
 ## リソース表現
 
 `ResourceObject` を文字列評価するとリソース表現（リプレゼンテーション）が取得できます。

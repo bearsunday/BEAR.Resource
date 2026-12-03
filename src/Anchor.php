@@ -12,10 +12,12 @@ use Ray\Aop\ReflectionMethod;
 use function array_merge;
 use function assert;
 use function is_array;
+use function strtolower;
 use function ucfirst;
 use function uri_template;
 
 /**
+ * @internal
  * @psalm-import-type MethodUri from Types
  * @psalm-import-type Query from Types
  */
@@ -42,10 +44,10 @@ final class Anchor implements AnchorInterface
         throw new LinkException("rel:{$rel} class:" . $request->resourceObject::class, 500);
     }
 
+    /** @psalm-capabilities read-props */
     private function isValidLinkAnnotation(object $annotation, string $rel): bool
     {
-        /** @psalm-suppress RedundantConditionGivenDocblockType */
-        return $annotation instanceof LinkAnnotation && $annotation->rel !== null && $annotation->rel === $rel;
+        return $annotation instanceof LinkAnnotation && $annotation->rel === $rel;
     }
 
     /**
@@ -60,6 +62,6 @@ final class Anchor implements AnchorInterface
         $query = is_array($body) ? array_merge($body, $query) : [];
         $uri = uri_template($annotation->href, $query);
 
-        return [$annotation->method, $uri];
+        return [strtolower($annotation->method), $uri];
     }
 }

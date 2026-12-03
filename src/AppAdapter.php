@@ -22,6 +22,8 @@ final readonly class AppAdapter implements AdapterInterface
     /**
      * @param InjectorInterface $injector  Application dependency injector
      * @param string            $namespace Resource adapter namespace
+     *
+     * @psalm-pure
      */
     public function __construct(
         private InjectorInterface $injector,

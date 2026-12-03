@@ -6,59 +6,51 @@ namespace BEAR\Resource\Annotation;
 
 use Attribute;
 use BEAR\Resource\DataLoader\DataLoaderInterface;
+use BEAR\Resource\Exception\LinkHrefException;
 use JsonSerializable;
 use Override;
 
+use function preg_replace;
+use function sprintf;
+use function str_contains;
+
+/**
+ * A hyperlink to another resource, which linkSelf(), linkNew(), linkCrawl() and href() follow
+ *
+ * @see https://bearsunday.github.io/manuals/1.0/en/resource_link.html#out-bound-links
+ */
 #[Attribute(Attribute::TARGET_METHOD | Attribute::IS_REPEATABLE)]
 final class Link implements JsonSerializable
 {
     public const DEFAULT_METHOD = 'get';
 
-    /**
-     * Relation to the target resource of the link
-     *
-     * @var string
-     */
-    public $rel;
+    private const NON_FRAGMENT_EXPRESSION = '/\{(?!#)[^}]*\}/';
 
     /**
-     * A URI template, as defined by RFC 6570
+     * @param string                                 $href       URI template (RFC 6570) without a fragment
+     * @param string                                 $crawl      Crawl name that linkCrawl() follows
+     * @param class-string<DataLoaderInterface>|null $dataLoader Loads this rel for all rows of the crawl in one call
      *
-     * @var string
+     * @throws LinkHrefException
      */
-    public $href;
-
-    /**
-     * A method for the Link
-     *
-     * @var string
-     */
-    public $method;
-
-    /**
-     * A title for the link
-     *
-     * @var string
-     */
-    public $title;
-
-    /**
-     * Crawl tag ID for crawl request
-     *
-     * @var string
-     */
-    public $crawl;
-
-    /**
-     * DataLoader class for bulk processing
-     *
-     * @var class-string<DataLoaderInterface>|null
-     */
-    public $dataLoader;
+    public function __construct(
+        public string $rel = '',
+        public string $href = '',
+        public string $method = self::DEFAULT_METHOD,
+        public string $title = '',
+        public string $crawl = '',
+        public string|null $dataLoader = null,
+    ) {
+        if (str_contains((string) preg_replace(self::NON_FRAGMENT_EXPRESSION, '', $href), '#')) {
+            throw new LinkHrefException(sprintf('%s: a #[Link] href cannot have a fragment', $href), 500);
+        }
+    }
 
     /**
      * @return string[]
      * @psalm-return array{rel: string, href: string, method: string, title?: string}
+     *
+     * @psalm-capabilities read-props
      */
     #[Override]
     public function jsonSerialize(): array
@@ -73,25 +65,5 @@ final class Link implements JsonSerializable
         }
 
         return $json;
-    }
-
-    /** @param array{rel?: string, href?: string, method?: string, title?: string, crawl?: string, dataLoader?: class-string<DataLoaderInterface>|null} $values */
-    public function __construct(
-        array $values = [],
-        string $rel = '',
-        string $href = '',
-        string $method = self::DEFAULT_METHOD,
-        string $title = '',
-        string $crawl = '',
-        string|null $dataLoader = null,
-    ) {
-        $this->rel = $values['rel'] ?? $rel;
-        $this->href = $values['href'] ?? $href;
-        $this->method = $values['method'] ?? $method;
-        $this->title = $values['title'] ?? $title;
-        $this->crawl = $values['crawl'] ?? $crawl;
-        /** @var class-string<DataLoaderInterface>|null $resolvedDataLoader */
-        $resolvedDataLoader = $values['dataLoader'] ?? $dataLoader;
-        $this->dataLoader = $resolvedDataLoader;
     }
 }

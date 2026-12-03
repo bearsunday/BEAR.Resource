@@ -13,10 +13,17 @@ use Override;
 use Ray\Di\InjectorInterface;
 use Ray\Di\ProviderInterface;
 
-/** @implements ProviderInterface<SchemeCollection> */
+/**
+ * @internal
+ * @implements ProviderInterface<SchemeCollection>
+ */
 final readonly class ImportSchemeCollectionProvider implements ProviderInterface
 {
-    /** @param ImportApp[] $importAppConfig */
+    /**
+     * @param ImportApp[] $importAppConfig
+     *
+     * @psalm-pure
+     */
     public function __construct(
         #[AppName]
         private string $appName,

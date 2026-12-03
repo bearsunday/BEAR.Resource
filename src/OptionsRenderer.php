@@ -24,13 +24,17 @@ use const PHP_EOL;
  *
  * Set resource request information to `headers` and `view` in ResourceObject.
  *
+ * @internal
  * @see https://www.w3.org/Protocols/rfc2616/rfc2616-sec9.html
  * @see /docs/options/README.md
  * @psalm-import-type OptionsEntityBody from Types
  */
 final readonly class OptionsRenderer implements RenderInterface
 {
-    /** @SuppressWarnings(PHPMD.BooleanArgumentFlag) $optionsBody is configuration flag, not behavior control */
+    /**
+     * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $optionsBody is configuration flag, not behavior control
+     * @psalm-pure
+     */
     public function __construct(
         private OptionsMethods $optionsMethod,
         #[OptionsBody]
@@ -59,6 +63,8 @@ final readonly class OptionsRenderer implements RenderInterface
      *
      * @return string[]
      * @psalm-return list<string>
+     *
+     * @psalm-capabilities read-props
      */
     private function getAllows(array $methods): array
     {

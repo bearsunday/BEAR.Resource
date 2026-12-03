@@ -224,7 +224,7 @@ abstract class AbstractRequest implements RequestInterface, ArrayAccess, Iterato
     /**
      * Invoke resource request then return resource body iterator
      *
-     * @psalm-return ArrayIterator
+     * @psalm-return ArrayIterator<array-key, mixed>
      * @phpstan-return ArrayIterator<string, mixed>
      */
     #[Override]
@@ -288,6 +288,7 @@ abstract class AbstractRequest implements RequestInterface, ArrayAccess, Iterato
      * @return never
      *
      * @codeCoverageIgnore
+     *
      * @psalm-suppress MethodSignatureMustProvideReturnType - method not supported
      */
     #[Override]
@@ -300,6 +301,7 @@ abstract class AbstractRequest implements RequestInterface, ArrayAccess, Iterato
      * @param string $data
      *
      * @codeCoverageIgnore
+     *
      * @psalm-suppress MethodSignatureMustProvideReturnType - method not supported
      */
     #[Override]

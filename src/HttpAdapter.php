@@ -7,8 +7,10 @@ namespace BEAR\Resource;
 use Override;
 use Ray\Di\InjectorInterface;
 
+/** @internal */
 final readonly class HttpAdapter implements AdapterInterface
 {
+    /** @psalm-pure */
     public function __construct(
         private InjectorInterface $injector,
     ) {

@@ -7,10 +7,13 @@ namespace BEAR\Resource;
 use BEAR\Resource\Exception\JsonSchemaException;
 use Override;
 
+/** @internal */
 final class JsonSchemaRequestExceptionNullHandler implements JsonSchemaRequestExceptionHandlerInterface
 {
     /**
      * {@inheritDoc}
+     *
+     * @psalm-pure
      */
     #[Override]
     public function handleRequestException(

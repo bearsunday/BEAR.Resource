@@ -11,9 +11,12 @@
 /phpstan.neon       export-ignore
 /phpunit.xml.dist   export-ignore
 /psalm.xml          export-ignore
+/psalm-baseline.xml export-ignore
 /rector.php         export-ignore
 /.github            export-ignore
 /docs               export-ignore
+/vendor-bin         export-ignore
+/CLAUDE.md          export-ignore
 
 # Configure diff output for .php and .phar files.
 *.php diff=php

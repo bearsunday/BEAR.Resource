@@ -8,6 +8,7 @@ use Override;
 
 use function array_merge;
 use function assert;
+use function explode;
 use function is_string;
 
 /**
@@ -38,6 +39,8 @@ final class Resource implements ResourceInterface
      * @param AnchorInterface  $anchor  Resource anchor
      * @param LinkerInterface  $linker  Resource linker
      * @param UriFactory       $uri     URI factory
+     *
+     * @psalm-pure
      */
     public function __construct(
         private readonly FactoryInterface $factory,
@@ -50,6 +53,8 @@ final class Resource implements ResourceInterface
 
     /**
      * Set HTTP method for fluent interface
+     *
+     * @psalm-capabilities read-props|write-this-props
      */
     public function __get(string $name): self
     {
@@ -73,6 +78,8 @@ final class Resource implements ResourceInterface
 
     /**
      * {@inheritDoc}
+     *
+     * @psalm-capabilities read-props
      */
     #[Override]
     public function object(ResourceObject $ro): RequestInterface
@@ -90,7 +97,8 @@ final class Resource implements ResourceInterface
         $this->method = 'get';
         $ro = $this->newInstance($uri);
         $ro->uri->method = $method;
-        $this->request = new Request($this->invoker, $ro, Method::from($ro->uri->method), $ro->uri->query, [], $this->linker);
+        $links = is_string($uri) ? LinkType::listFromUri($uri) : [];
+        $this->request = new Request($this->invoker, $ro, Method::from($ro->uri->method), $ro->uri->query, $links, $this->linker);
 
         return $this->request;
     }
@@ -104,7 +112,7 @@ final class Resource implements ResourceInterface
         $ro = $this->newInstance($uri);
         $ro->uri->method = $method->value;
         $ro->uri->query = array_merge($ro->uri->query, $query);
-        $this->request = new Request($this->invoker, $ro, $method, $ro->uri->query, [], $this->linker);
+        $this->request = new Request($this->invoker, $ro, $method, $ro->uri->query, LinkType::listFromUri($uri), $this->linker);
 
         return $this->request;
     }
@@ -140,8 +148,9 @@ final class Resource implements ResourceInterface
             ? new Request($this->invoker, $ro, Method::from($ro->uri->method), $ro->uri->query)
             : $this->request;
         [$method, $uri] = $this->anchor->href($rel, $sourceRequest, $query);
+        [$requestUri] = explode('#', $uri, 2);
         /** @var Request $request */
-        $request = $this->newRequest(Method::from($method), $uri, $query);
+        $request = $this->newRequest(Method::from($method), $requestUri, $query);
         $request->in = 'eager';
         $result = $request->request();
         assert($result instanceof ResourceObject);

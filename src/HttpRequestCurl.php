@@ -41,6 +41,7 @@ use const JSON_THROW_ON_ERROR;
 /**
  * Sends a HTTP request using cURL
  *
+ * @internal
  * @psalm-import-type Query from Types
  * @psalm-import-type HttpHeaders from Types
  * @psalm-import-type HttpBody from Types
@@ -51,6 +52,7 @@ final readonly class HttpRequestCurl implements HttpRequestInterface
     private const CONNECT_TIMEOUT_SECONDS = 5;
     private const REQUEST_TIMEOUT_SECONDS = 30;
 
+    /** @psalm-pure */
     public function __construct(
         private HttpRequestHeaders $requestHeaders,
     ) {
@@ -86,7 +88,6 @@ final readonly class HttpRequestCurl implements HttpRequestInterface
         ];
     }
 
-    /** @psalm-taint-sink ssrf $uri */
     private function initializeCurl(string $method, string $uri, string $body): CurlHandle
     {
         $curl = curl_init();
@@ -116,7 +117,11 @@ final readonly class HttpRequestCurl implements HttpRequestInterface
         return $curl;
     }
 
-    /** @return HttpHeaders */
+    /**
+     * @return HttpHeaders
+     *
+     * @psalm-pure
+     */
     private function parseResponseHeaders(string $responseHeaders): array
     {
         $responseHeadersArray = [];
@@ -139,6 +144,8 @@ final readonly class HttpRequestCurl implements HttpRequestInterface
      * @return HttpBody
      *
      * @psalm-taint-source input
+     *
+     * @psalm-capabilities pure
      */
     private function parseBody(CurlHandle $curl, string $view): array
     {

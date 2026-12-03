@@ -3,7 +3,7 @@
 ## Hypermedia framework for object as a service
 
 [![Scrutinizer Code Quality](https://scrutinizer-ci.com/g/bearsunday/BEAR.Resource/badges/quality-score.png?b=1.x)](https://scrutinizer-ci.com/g/bearsunday/BEAR.Resource/?branch=1.x)
-[![codecov](https://codecov.io/gh/bearsunday/BEAR.Resource/branch/1.x/graph/badge.svg?token=eh3c9AF4Mr)](https://codecov.io/gh/koriym/BEAR.Resource)
+[![codecov](https://codecov.io/gh/bearsunday/BEAR.Resource/branch/1.x/graph/badge.svg?token=eh3c9AF4Mr)](https://codecov.io/gh/bearsunday/BEAR.Resource)
 [![Type Coverage](https://shepherd.dev/github/bearsunday/BEAR.Resource/coverage.svg)](https://shepherd.dev/github/bearsunday/BEAR.Resource)
 [![Continuous Integration](https://github.com/bearsunday/BEAR.Resource/actions/workflows/continuous-integration.yml/badge.svg)](https://github.com/bearsunday/BEAR.Resource/actions/workflows/continuous-integration.yml)
 
@@ -38,9 +38,7 @@ class Author extends ResourceObject
         'name' => 'koriym'
     ];
 
-    /**
-     * @Link(rel="blog", href="app://self/blog/post?author_id={id}")
-     */
+    #[Link(rel: 'blog', href: 'app://self/blog/post?author_id={id}')]
     public function onGet(int $id): static
     {
         return $this;
@@ -149,22 +147,12 @@ $user2 = $user(['id' => 2);
 ## Hypermedia
 
 A resource can contain [hyperlinks](http://en.wikipedia.org/wiki/Hyperlink) to other related resources.
-Hyperlinks are shown by methods marked with **#[Link]** attribute. (PHP8.x)
+Hyperlinks are declared with the **#[Link]** attribute on a method.
 
 ```php
 use BEAR\Resource\Annotation\Link;
-```
 
-```php
 #[Link(rel: 'blog', href: 'app://self/blog?author_id={id}')]
-```
-
-or annotated with `@Link` annotation. (PHP 7.x)
-
-```php
-/**
- * @Link(rel="blog", href="app://self/blog?author_id={id}")
- */
 ```
 
 The relation name is set by **rel** and link URI's are set by **href** (hyper reference).
@@ -175,7 +163,7 @@ Within a link their are several types **self**, **new**, **crawl** which can be 
 
 ### linkSelf
 
-`linkSelf` retrieves the linked resource.
+`linkSelf` follows the link and returns the linked resource object.
 
 ```php
 $blog = $resource
@@ -186,8 +174,10 @@ $blog = $resource
     ->eager
     ->request();
 ```
-The result of the  **app://self/user** resource request jumps over the the **blog** link and retrieves the **app://self/blog** resource.
-Just like clicking a link a the webpage it is replaced by the next resource.
+The result of the **app://self/user** resource request follows its **blog** link, and the request returns the **app://self/blog** resource object: its class, `uri`, `code`, headers, body and `view` are the blog resource's.
+Just like clicking a link on a web page, the next resource takes the place of the current one.
+
+In a chain such as `->linkSelf('blog')->linkSelf('author')` or `#link=self:blog,self:author`, the first rel is looked up in the `#[Link]`s of the requested method, and each later rel in those of the `onGet()` of the resource the previous self link returned; a following `linkNew` or `linkCrawl` adds to that resource. When the resource a self link returns has a code of 400 or more, the chain stops there and that resource is returned.
 
 ### linkNew
 
@@ -211,19 +201,19 @@ In a web page this is like 'opening a page in a new window', while passing the c
 A crawl passes over a list of resources (array) in order retrieving their links, with this you can construct a more complictated resource graph. Just as a crawler crawls a web page, the resource client crawls hyperlinks and creates a resource graph.
 
 Let's think of author, post, meta, tag, tag/name and they are all connected together by a resource graph.
-Each resource has a hyperlink. In ths resource graph add the name **post-tree**, on each resource add the hyper-reference *href* in the @link annotation.
+Each resource has a hyperlink. Name this resource graph **post-tree** and give each `#[Link]` the crawl name and its *href*.
 
 In the author resource there is a hyperlink to the post resource. This is a 1:n relationship.
 
 ```php
-#[Link(rel: 'post-tree', href: 'app://self/post?author_id={id}')]
+#[Link(crawl: 'post-tree', rel: 'post', href: 'app://self/post?author_id={id}')]
 public function onGet($id = null)
 ```
 In the post resource there is a hyperlink to meta and tag resources. This is also a 1:n relationship.
 
 ```php
-#[Link(crawl='post-tree', rel: 'meta', href: 'app://self/meta?post_id={id}')]
-#[Link(crawl='post-tree', rel: 'tag', href: 'app://self/tag?post_id={id}')]
+#[Link(crawl: 'post-tree', rel: 'meta', href: 'app://self/meta?post_id={id}')]
+#[Link(crawl: 'post-tree', rel: 'tag', href: 'app://self/tag?post_id={id}')]
 public function onGet($author_id)
 {
 ```
@@ -231,7 +221,7 @@ public function onGet($author_id)
 There is a hyperlink in the tag resource with only an ID for the tag/name resource that corresponds to that ID. It is a 1:1 relationship.
 
 ```php
-#[Link(crawl='post-tree', rel: 'tag_name', href: 'app://self/tag/name?tag_id={tag_id}')]
+#[Link(crawl: 'post-tree', rel: 'tag_name', href: 'app://self/tag/name?tag_id={tag_id}')]
 public function onGet($post_id)
 ```
 
@@ -246,7 +236,7 @@ $graph = $resource
   ->request();
 ```
 
-The resource client looks for the crawl name annotated with @link using the **rel** name connects to the resource and creates a resource graph.
+The resource client follows the `#[Link]`s that have the crawl name, connects each linked resource under its **rel** name, and creates a resource graph.
 
 ```
 var_export($graph->body);
@@ -283,6 +273,51 @@ array (
  ...
 ```
 
+### Links in the URI
+
+A request URI and an `#[Embed]` src can name the links to follow in a `#link=` fragment. For example, `#link=self:blog` follows the resource's `#[Link(rel: 'blog')]`.
+
+Each link is `type:rel` (`self`, `new` or `crawl`) and can add a query as `type:rel?query`; several links are joined with commas and followed in order.
+
+```php
+$request = $resource
+    ->get
+    ->uri('app://self/user')
+    ->withQuery(['id' => 0])
+    ->linkSelf('blog')
+    ->linkCrawl('post-tree');
+echo $request->toUri(); // app://self/user?id=0#link=self:blog,crawl:post-tree
+
+$ro = $resource->get('app://self/user?id=0#link=self:blog,crawl:post-tree'); // the same request
+```
+
+A linked URI is the `#[Link]` href filled with values from the body.
+
+```php
+class Order extends ResourceObject
+{
+    #[Link(rel: 'payment', href: 'app://self/payment{?id}')]
+    #[Link(rel: 'item', href: 'app://self/item{?id}')]
+    public function onGet(int $id): static
+    {
+        $this->body = ['id' => $id, 'items' => [['id' => 7], ['id' => 8]]];
+
+        return $this;
+    }
+}
+
+$resource->get('app://self/order?id=1#link=self:payment');           // GET app://self/payment?id=1 (id from the body)
+$resource->get('app://self/order?id=1#link=self:payment?card=1234'); // GET app://self/payment?id=1&card=1234 (card added)
+$resource->get('app://self/order?id=1#link=self:item?id=8');         // GET app://self/item?id=8 (id replaced with 8)
+```
+
+Only top-level body values fill the href. To pick one item, pass it in a link query such as `self:item?id=8`.
+
+- A link is followed with GET, whatever `method` its `#[Link]` declares.
+- A rel uses only `A-Z a-z 0-9 _ -`.
+- A link query is written as `'#link=self:search?' . http_build_query(['tags' => ['php', 'bear']])`. A crawl link cannot take a query.
+- A `#[Link]` href cannot have a fragment (`#top`, `{#var}`).
+
 ### HATEOAS Hypermedia as the Engine of Application State
 
 The resource client next then takes the next behavior as hyperlink and carrying on from that link changes the application state.
@@ -290,9 +325,7 @@ For example in an order resource by using **POST** the order is created, from th
 
 Order resource
 ```php
-/**
- * @Link(rel="payment", href="app://self/payment{?order_id, credit_card_number, expires, name, amount}", method="put")
- */
+#[Link(rel: 'payment', href: 'app://self/payment{?order_id, credit_card_number, expires, name, amount}', method: 'put')]
 public function onPost($drink)
 ```
 
@@ -322,6 +355,22 @@ Client code
 The payment method is provided by the order resource with the hyperlink.
 There is no change in client code even though the relationship between the order and payment is changed,
 You can checkout more on HATEOAS at [How to GET a Cup of Coffee](http://www.infoq.com/articles/webber-rest-workflow).
+
+### Link header
+
+A link declared with the rel `prefetch`, `canonical`, `next`, `prev`, `first` or `last` is also output as a `Link` header when `onGet()` returns 200. A CDN edge can warm its cache with `prefetch`, and an API client can page with `next`.
+
+```php
+#[Link(rel: 'next', href: '/articles?page={next}')]
+#[Link(rel: 'prefetch', href: '/article/{top_id}')]
+public function onGet(int $page = 1): static
+```
+
+```
+Link: </articles?page=2>; rel="next", </article/43>; rel="prefetch"
+```
+
+A link is output only when all its template variables are in the body and its href expands to a path starting with `/` or an `http(s)://` URL. Up to five `prefetch` links are output.
 
 Bind parameters
 You can bind method parameters to an “external value”. The external value might be a web context or any other resource state.
@@ -383,21 +432,19 @@ This `bind parameter` is also very useful for testing.
 
 ### Resource Parameter
 
-We can bind the status of another resource to a parameter with the `@ResourceParam` annotation.
+We can bind the status of another resource to a parameter with the `#[ResourceParam]` attribute.
 
 ```php?start_inline
 use BEAR\Resource\Annotation\ResourceParam;
 
 class News extends ResourceObject
 {
-    /**
-     * @ResourceParam(param=“name”, uri="app://self//login#nickname")
-     */
-    public function onGet(string $name) : ResourceObject
+    #[ResourceParam(param: 'name', uri: 'app://self/login#nickname')]
+    public function onGet(string $name): static
     {
 ```
 
-In this example, the `nickname` property of `app://self//login` is bound to `$name`.
+In this example, the `nickname` key of the `app://self/login` body is bound to `$name`. The fragment names a body key, so `#link=` in a `#[ResourceParam]` URI throws `UriException`.
 
 ## Ray.InputQuery Integration
 
@@ -716,7 +763,7 @@ $module->install(new JsonSchemaModule($schemaDir, $validateDir, engine: CorvusEn
 
 ## Embedding resources
 
-`@Embed` annotations makes easier to embed external resource to its own. Like `<img src="image_url">` or `<iframe src="content_url">` in HTML, Embedded resource is specified by `src` field.
+The `#[Embed]` attribute embeds another resource in this one. Like `<img src="image_url">` or `<iframe src="content_url">` in HTML, the embedded resource is specified by `src`.
 
 ```php
 class News extends ResourceObject
@@ -725,8 +772,8 @@ class News extends ResourceObject
     public function onGet(): static
     {
         $this->body = [
-            'headline' => "...",
-            'sports'] = "..."
+            'headline' => '...',
+            'sports' => '...',
         ];
         
         return $this;
@@ -735,6 +782,47 @@ class News extends ResourceObject
 ```
 
 `weather` resource ie embedded like as `headline` or `sports` in this `News` resource.
+
+### Resource layout
+
+A class attribute that extends `AbstractResourceLayout` declares the resource's layout in its `EMBED` constant: the parts at the top level of the body, such as a header and a footer. They are in the body before `onGet()` runs, as `#[Embed]` puts them, and each `src` is expanded with the `onGet()` arguments.
+
+```php
+use Attribute;
+use BEAR\Resource\Annotation\AbstractResourceLayout;
+use BEAR\Resource\ResourceObject;
+
+#[Attribute(Attribute::TARGET_CLASS)]
+final class ContentPage extends AbstractResourceLayout
+{
+    /** @var array<string, string> */
+    public const EMBED = ['footer' => 'page://self/footer{?id}'];
+}
+
+#[ContentPage]
+class Article extends ResourceObject
+{
+    public function onGet(string $id): static
+    {
+        return $this;
+    }
+}
+```
+
+The template prints the parts it finds in the body; it does not fetch them.
+
+A resource has one layout; a GET request to a class with two layout attributes, or with a layout that does not declare its own `EMBED`, throws `ResourceLayoutException`. To share parts between layouts, compose the constants instead of stacking attributes:
+
+```php
+#[Attribute(Attribute::TARGET_CLASS)]
+final class CollectionPage extends AbstractResourceLayout
+{
+    /** @var array<string, string> */
+    public const EMBED = [...ContentPage::EMBED, 'search' => 'page://self/search{?q}'];
+}
+```
+
+A rel that both the layout and a method `#[Embed]` declare throws `ResourceLayoutException`. A subclass does not inherit the layout, since PHP does not inherit class attributes.
 
 ### HAL (Hypertext Application Language)
 
@@ -786,6 +874,26 @@ Result
 ```
 
  [A demo application code](https://github.com/koriym/BEAR.Resource/tree/develop/docs/sample/06.HAL) is available.
+
+`HalLinker::link()` returns the href and title of a rel, the same values HAL `_links` carries for an array body, for a template to build `<a href>` from. A body `_links[rel]` comes first, even for a rel the method does not declare, then the `#[Link]`; a rel in neither throws `LinkException`. A variable missing from the body is left out as RFC 6570 does. The title is the body link's title when the body link is used, otherwise the `#[Link]` title, and `''` when there is none, where HAL leaves `title` out.
+
+```php
+// #[Link(rel: 'next', href: '/posts{?page}', title: 'Next page')] on onGet, body ['page' => 2]
+$halLinker->link($ro, 'next'); // ['href' => '/posts?page=2', 'title' => 'Next page']; href "/posts" without page
+```
+
+`ResourceLinks` hands those links to a template by rel. It is read-only, and reading a rel the resource does not link throws `LinkException`.
+
+```php
+$link = new ResourceLinks($ro, $halLinker);
+$link['next']; // ['href' => '/posts?page=2', 'title' => 'Next page']
+```
+
+```twig
+<a href="{{ _link.next.href }}" title="{{ _link.next.title }}">Next</a>
+```
+
+`isset()` is true for every rel, so in Twig `_link.prev is defined` is true even for a rel the resource does not link. Reading the value of such a rel throws `LinkException`: `_link.prev.href`, `_link.prev ?? 'x'`, `_link.prev|default('x')` and `{% if _link.prev %}`. A `#[Link]` rel is always there; a link the body adds to `_links` only on some responses is tested on the body (`_ro.body._links.next is defined` in Twig), which sees only links the body adds and is false for a rel only `#[Link]` declares.
 
 ## Representation
 
@@ -851,11 +959,6 @@ $cachedResource = serialize($resource);
 $resource = unserialize($cachedResource);
 $news = $resource->get('app://self/news');
 ```
-
-## Annotation / Attribute
-
-BEAR.Resource can be used either with [doctrine/annotation](https://github.com/doctrine/annotations) in PHP 7/8 or with an [Attributes](https://www.php.net/manual/en/language.attributes.overview.php) in PHP8.
-See the annotation code examples in the older [README(v1.4)](https://github.com/bearsunday/BEAR.Resource/tree/1.14.9/README.md).
 
 ## Installation
 

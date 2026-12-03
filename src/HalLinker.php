@@ -5,10 +5,19 @@ declare(strict_types=1);
 namespace BEAR\Resource;
 
 use BEAR\Resource\Annotation\Link;
+use BEAR\Resource\Exception\LinkException;
 use Nocarrier\Hal;
+use Ray\Aop\ReflectionMethod;
 
 use function is_array;
+use function is_string;
+use function method_exists;
+use function parse_str;
+use function parse_url;
+use function ucfirst;
 use function uri_template;
+
+use const PHP_URL_QUERY;
 
 /**
  * @psalm-import-type Query from Types
@@ -18,6 +27,7 @@ use function uri_template;
  */
 final readonly class HalLinker
 {
+    /** @psalm-pure */
     public function __construct(
         private ReverseLinkerInterface $link,
     ) {
@@ -27,6 +37,57 @@ final readonly class HalLinker
     public function getReverseLink(string $uri, array $query): string
     {
         return ($this->link)($uri, $query);
+    }
+
+    /**
+     * Expand the link href with the body (RFC 6570) and return the reverse link
+     *
+     * The expanded query is passed to the reverse linker, as for the self link and `Location`.
+     *
+     * @param Body $body
+     */
+    public function expandHref(Link $link, array $body): string
+    {
+        $uri = uri_template($link->href, $body);
+        parse_str((string) parse_url($uri, PHP_URL_QUERY), $query);
+        /** @var Query $query */
+
+        return $this->getReverseLink($uri, $query);
+    }
+
+    /**
+     * Return the href and title of the rel link, the strings HAL `_links` carries for an array body
+     *
+     * Only an array body is read. Its `_links[rel]` with a string href comes first, even for a rel the method does not
+     * declare, and then the method's `#[Link]`. The title is '' when the link has none, where HAL leaves it out.
+     *
+     * @return array{href: string, title: string}
+     *
+     * @throws LinkException
+     */
+    public function link(ResourceObject $ro, string $rel): array
+    {
+        /** @var mixed $body */
+        $body = $ro->body;
+        $body = is_array($body) ? $body : [];
+        /** @var mixed $bodyHref */
+        $bodyHref = $body['_links'][$rel]['href'] ?? null;
+        if (is_string($bodyHref)) {
+            /** @var mixed $bodyTitle */
+            $bodyTitle = $body['_links'][$rel]['title'] ?? '';
+
+            return ['href' => $bodyHref, 'title' => is_string($bodyTitle) ? $bodyTitle : ''];
+        }
+
+        $method = 'on' . ucfirst($ro->uri->method);
+        $annotations = method_exists($ro, $method) ? (new ReflectionMethod($ro, $method))->getAnnotations() : [];
+        foreach ($annotations as $annotation) {
+            if ($annotation instanceof Link && $annotation->rel === $rel) {
+                return ['href' => $this->expandHref($annotation, $body), 'title' => $annotation->title];
+            }
+        }
+
+        throw new LinkException("rel:{$rel} class:" . $ro::class, 500);
     }
 
     /**
@@ -58,8 +119,7 @@ final readonly class HalLinker
                 continue;
             }
 
-            $uri = uri_template($annotation->href, $body);
-            $reverseUri = $this->getReverseLink($uri, []);
+            $reverseUri = $this->expandHref($annotation, $body);
 
             if (isset($body['_links']) && is_array($body['_links']) && isset($body['_links'][$annotation->rel])) {
                 // skip if already difined links in ResourceObject
@@ -72,7 +132,11 @@ final readonly class HalLinker
         return $hal;
     }
 
-    /** @return array{method?: non-empty-string, title?: non-empty-string} */
+    /**
+     * @return array{method?: non-empty-string, title?: non-empty-string}
+     *
+     * @psalm-capabilities read-props
+     */
     private function linkAttributes(Link $annotation): array
     {
         $attr = [];

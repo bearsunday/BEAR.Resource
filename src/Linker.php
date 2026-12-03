@@ -15,15 +15,25 @@ use Ray\Di\ProviderInterface;
 use ReflectionMethod;
 
 use function array_map;
+use function array_merge;
 use function assert;
+use function implode;
 use function is_array;
+use function sprintf;
 use function ucfirst;
 use function uri_template;
 
-/** @psalm-import-type Body from Types */
+/**
+ * @internal
+ * @psalm-import-type Body from Types
+ */
 final class Linker implements LinkerInterface
 {
-    /** @param ProviderInterface<LinkCrawlerInterface> $linkCrawlerProvider */
+    /**
+     * @param ProviderInterface<LinkCrawlerInterface> $linkCrawlerProvider
+     *
+     * @psalm-pure
+     */
     public function __construct(
         private readonly InvokerInterface $invoker,
         private readonly FactoryInterface $factory,
@@ -52,25 +62,37 @@ final class Linker implements LinkerInterface
             return $current;
         }
 
+        $method = $request->method;
         foreach ($request->links as $link) {
+            $linked = $this->annotationLink($link, $current, $method, $linkCrawler);
+            if ($link->type === LinkType::SELF_LINK) {
+                $current = $linked;
+                if ($current->code >= Code::BAD_REQUEST) {
+                    return $current;
+                }
+
+                // The next link is read from the linked resource, which was requested with GET
+                $method = Method::GET;
+
+                continue;
+            }
+
             /** @var Body $nextBody */
-            $nextBody = $this->annotationLink($link, $current, $request, $linkCrawler)->body;
+            $nextBody = $linked->body;
             $current = $this->nextLink($link, $current, $nextBody);
         }
 
         return $current;
     }
 
-    /** @param Body $nextResource */
+    /**
+     * @param Body $nextResource
+     *
+     * @psalm-capabilities read-props|write-props
+     */
     private function nextLink(LinkType $link, ResourceObject $ro, array $nextResource): ResourceObject
     {
         $nextBody = $nextResource;
-
-        if ($link->type === LinkType::SELF_LINK) {
-            $ro->body = $nextBody;
-
-            return $ro;
-        }
 
         if ($link->type === LinkType::NEW_LINK) {
             assert(is_array($ro->body) || $ro->body === null);
@@ -90,18 +112,18 @@ final class Linker implements LinkerInterface
      * @throws LinkRelException
      * @throws Exception\LinkQueryException
      */
-    private function annotationLink(LinkType $link, ResourceObject $current, AbstractRequest $request, LinkCrawlerInterface $linkCrawler): ResourceObject
+    private function annotationLink(LinkType $link, ResourceObject $current, Method $method, LinkCrawlerInterface $linkCrawler): ResourceObject
     {
         if (! is_array($current->body)) {
             throw new Exception\LinkQueryException('Only array is allowed for link in ' . $current::class, 500);
         }
 
-        $annotations = $this->getLinkAnnotations($current, $request->method->value);
+        $annotations = $this->getLinkAnnotations($current, $method->value);
         if ($link->type === LinkType::CRAWL_LINK) {
             return $this->annotationCrawl($annotations, $link, $current, $linkCrawler);
         }
 
-        return $this->annotationRel($annotations, $link, $current);
+        return $this->annotationRel($annotations, $link, $current, $method);
     }
 
     /**
@@ -131,22 +153,25 @@ final class Linker implements LinkerInterface
      * @throws Exception\LinkQueryException
      * @throws Exception\LinkRelException
      */
-    private function annotationRel(array $annotations, LinkType $link, ResourceObject $current): ResourceObject
+    private function annotationRel(array $annotations, LinkType $link, ResourceObject $current, Method $method): ResourceObject
     {
         foreach ($annotations as $annotation) {
             if ($annotation->rel !== $link->key) {
                 continue;
             }
 
-            $uri = uri_template($annotation->href, (array) $current->body);
+            $uri = uri_template($annotation->href, array_merge((array) $current->body, $link->query));
             $rel = $this->factory->newInstance($uri);
-            $query = (new Uri($uri))->query;
+            $query = array_merge((new Uri($uri))->query, $link->query);
+            $rel->uri->query = $query;
             $request = new Request($this->invoker, $rel, Method::GET, $query);
 
             return $this->invoker->invoke($request);
         }
 
-        throw new LinkRelException("rel:{$link->key} class:" . $current::class, 500);
+        $declared = implode(',', array_map(static fn (Link $annotation): string => $annotation->rel, $annotations));
+
+        throw new LinkRelException(sprintf('rel:%s class:%s method:on%s declared:%s', $link->key, $current::class, ucfirst($method->value), $declared), 500);
     }
 
     /**

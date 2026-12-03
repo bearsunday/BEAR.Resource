@@ -18,12 +18,17 @@ use ReflectionParameter;
 use function array_key_exists;
 
 /**
+ * @internal
  * @psalm-import-type Query from Types
  * @psalm-import-type RequestQuery from Types
  */
 final readonly class InputFormParam implements ParamInterface
 {
-    /** @param array<ReflectionAttribute<InputFile>> $inputFileAttributes */
+    /**
+     * @param array<ReflectionAttribute<InputFile>> $inputFileAttributes
+     *
+     * @psalm-pure
+     */
     public function __construct(
         private FileUploadFactoryInterface $factory,
         private ReflectionParameter $parameter,
