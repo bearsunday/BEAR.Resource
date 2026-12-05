@@ -453,10 +453,40 @@ class CorvusEngineTest extends TestCase
                 '{"a":{"p":{"q":7}}}',
                 [['/a/p/q', 'maximum', ['maximum' => 3]]],
             ],
-            'http $id' => [
+            'absolute http $ref to an embedded resource' => [
                 ['r.json' => '{' . self::D7 . ',"$id":"http://example.com/root.json","properties":{"a":{"$ref":"http://example.com/int.json"}},"definitions":{"i":{"$id":"http://example.com/int.json","type":"integer"}}}'],
                 '{"a":"2"}',
+                [['/a', 'type', ['found' => 'string', 'expected' => 'an integer']]],
+            ],
+            'relative $ref against an http $id' => [
+                ['r.json' => '{' . self::D7 . ',"$id":"http://example.com/root.json","properties":{"a":{"$ref":"int.json"}},"definitions":{"i":{"$id":"http://example.com/int.json","type":"integer"}}}'],
+                '{"a":"2"}',
                 [['/a', 'type', []]],
+            ],
+            'fragment $ref under an http $id' => [
+                ['r.json' => '{' . self::D7 . ',"$id":"https://example.com/user.json","properties":{"age":{"$ref":"#/definitions/age"}},"definitions":{"age":{"maximum":3}}}'],
+                '{"age":9}',
+                [['/age', 'maximum', ['maximum' => 3]]],
+            ],
+            'dependency without params' => [
+                ['r.json' => '{' . self::D7 . ',"$id":"http://example.com/root.json","properties":{"o":{"$ref":"o.json"}},"definitions":{"o":{"$id":"http://example.com/o.json","dependencies":{"a":["b"]}}}}'],
+                '{"o":{"a":1}}',
+                [['/o', 'dependencies', []]],
+            ],
+            'property named $ref in draft-07' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"$ref":{"type":"string"},"a":{"maximum":3}}}'],
+                '{"a":9}',
+                [['/a', 'maximum', ['maximum' => 3]]],
+            ],
+            '$id beside $ref in draft-07' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$id":"sub/","$ref":"x.json"}}}', 'x.json' => '{' . self::D7 . ',"maximum":3}', 'sub/x.json' => '{' . self::D7 . ',"maximum":100}'],
+                '{"a":200}',
+                [['/a', 'maximum', ['maximum' => 3]]],
+            ],
+            '$id beside $ref in 2020-12' => [
+                ['r.json' => '{' . self::D20 . ',"properties":{"a":{"$id":"sub/","$ref":"x.json"}}}', 'x.json' => '{' . self::D20 . ',"maximum":3}', 'sub/x.json' => '{' . self::D20 . ',"maximum":100}'],
+                '{"a":200}',
+                [['/a', 'maximum', ['maximum' => 100]]],
             ],
             '$dynamicRef in one document' => [
                 ['r.json' => '{' . self::D20 . ',"$dynamicAnchor":"node","type":"object","properties":{"v":{"maximum":3},"next":{"$dynamicRef":"#node"}}}'],
@@ -537,6 +567,31 @@ class CorvusEngineTest extends TestCase
                 ['r.json' => '{' . self::D20 . ',"$ref":"#/$defs/base","properties":{"a":{"type":"integer"}},"$defs":{"base":{"required":["a"]}}}'],
                 ['a' => '7'],
                 [],
+            ],
+            'fragment $ref under an http $id' => [
+                ['r.json' => '{' . self::D7 . ',"$id":"https://example.com/user.json","properties":{"age":{"$ref":"#/definitions/age"}},"definitions":{"age":{"type":"integer"}}}'],
+                ['age' => '2'],
+                [],
+            ],
+            'fragment $ref under a draft-04 http id' => [
+                ['r.json' => '{' . self::D4 . ',"id":"http://example.com/user.json#","properties":{"age":{"$ref":"#/definitions/age"}},"definitions":{"age":{"type":"integer"}}}'],
+                ['age' => '2'],
+                [],
+            ],
+            'unknown $schema ignores $ref siblings' => [
+                ['r.json' => '{"$schema":"http://json-schema.org/schema#","properties":{"a":{"$ref":"#/definitions/b","type":"integer"}},"definitions":{"b":{"type":"boolean"}}}'],
+                ['a' => 'true'],
+                [],
+            ],
+            '$id beside $ref in draft-07' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$id":"sub/","$ref":"x.json"}}}', 'x.json' => '{' . self::D7 . ',"type":"integer"}', 'sub/x.json' => '{' . self::D7 . ',"type":"boolean"}'],
+                ['a' => 'true'],
+                [['/a', 'type', ['found' => 'string', 'expected' => 'an integer']]],
+            ],
+            'anchor scoped to its resource' => [
+                ['r.json' => '{' . self::D20 . ',"properties":{"a":{"$ref":"#t"}},"$defs":{"e":{"$id":"emb.json","$defs":{"t":{"$anchor":"t","type":"boolean"}}},"t":{"$anchor":"t","type":"integer"}}}'],
+                ['a' => 'true'],
+                [['/a', 'type', ['found' => 'string', 'expected' => 'an integer']]],
             ],
             'surrounding whitespace' => [
                 ['r.json' => '{' . self::D7 . ',"properties":{"i":{"type":"integer"},"n":{"type":"number"},"m":{"type":"number"},"z":{"type":"integer"}}}'],

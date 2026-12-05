@@ -31,6 +31,7 @@ use const JSON_THROW_ON_ERROR;
 final class SchemaDocuments
 {
     private const DRAFT04 = 'http://json-schema.org/draft-04/schema';
+    private const REF_SIBLINGS_HONOURED = '~^https://json-schema\.org/draft/(2019-09|2020-12)/schema#?\z~';
 
     /** @var array<string, array{string, mixed}> */
     private array $documents = [];
@@ -106,23 +107,23 @@ final class SchemaDocuments
         }
     }
 
-    /** Draft-07 and earlier, which is also what Corvus compiles a document without `$schema` as. */
-    public function ignoresRefSiblings(string $file): bool
+    /**
+     * Every dialect but 2019-09 and 2020-12: Corvus compiles a document without
+     * `$schema`, or with one it does not know, as draft-07.
+     */
+    public function ignoresRefSiblings(mixed $document): bool
     {
-        $declared = $this->declaredDialect($file);
-
-        return $declared === null || preg_match('#^http://json-schema\.org/draft-0[467]/schema#', $declared) === 1;
+        return preg_match(self::REF_SIBLINGS_HONOURED, (string) $this->declaredDialect($document)) !== 1;
     }
 
-    /** The keyword naming a schema resource in the file's dialect. */
-    public function idKeyword(string $file): string
+    /** The keyword naming a schema resource in the document's dialect. */
+    public function idKeyword(mixed $document): string
     {
-        return str_starts_with((string) $this->declaredDialect($file), self::DRAFT04) ? 'id' : '$id';
+        return str_starts_with((string) $this->declaredDialect($document), self::DRAFT04) ? 'id' : '$id';
     }
 
-    private function declaredDialect(string $file): string|null
+    private function declaredDialect(mixed $document): string|null
     {
-        $document = $this->load($file);
         $declared = $document instanceof stdClass ? $document->{'$schema'} ?? null : null;
 
         return is_string($declared) ? $declared : null;

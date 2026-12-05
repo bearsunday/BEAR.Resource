@@ -26,6 +26,9 @@ use function property_exists;
  */
 final class CorvusErrorMapper
 {
+    /** Reported by Corvus at the missing property, by justinrainbow at the object. */
+    private const DEPENDENCIES = ['dependencies', 'dependentRequired'];
+
     public function __construct(
         private SchemaDocuments $documents,
         private SchemaWalker $walker,
@@ -78,12 +81,13 @@ final class CorvusErrorMapper
             return $positional;
         }
 
+        $isDependency = in_array($keyword, self::DEPENDENCIES, true);
         $schema = $this->schemaOf($row, $schemaPath, $keyword);
         if ($schema === null) {
-            return $this->errorRow->build($pointer, $keyword, [], $row['message']);
+            return $this->errorRow->build($isDependency ? $this->jsonPointer->parent($pointer) : $pointer, $keyword, [], $row['message']);
         }
 
-        if (in_array($keyword, ['dependencies', 'dependentRequired'], true)) {
+        if ($isDependency) {
             return $this->dependency($schema->{$keyword} ?? null, $pointer, $data);
         }
 

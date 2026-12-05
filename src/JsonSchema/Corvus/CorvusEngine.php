@@ -24,8 +24,8 @@ use function extension_loaded;
  * file and every file it referenced at compile time keep the same mtime and size;
  * a rewrite that keeps both (same second, same byte length) is not detected.
  *
- * The root `$schema` of each document is honoured (Corvus ignores embedded ones);
- * documents without it are compiled as draft-07.
+ * Each document follows its root `$schema`; documents without it are compiled as
+ * draft-07.
  * Request arguments are validated as a JSON object; response bodies are
  * passed through as decoded, so `{}` and `[]` stay distinct.
  *
@@ -52,7 +52,7 @@ final class CorvusEngine implements JsonSchemaEngineInterface
         $jsonPointer = new JsonPointer();
         $this->paths = new SchemaPath();
         $this->documents = new SchemaDocuments(new Draft04BoundDetector($keywords), $this->paths);
-        $walker = new SchemaWalker($this->documents, $this->paths, $jsonPointer, $keywords);
+        $walker = new SchemaWalker(new SchemaResources($this->documents, $this->paths, $keywords), $this->paths, $jsonPointer);
         $this->mapper = new CorvusErrorMapper(
             $this->documents,
             $walker,

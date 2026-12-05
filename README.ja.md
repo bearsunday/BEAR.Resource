@@ -549,7 +549,7 @@ $module->install(new JsonSchemaModule($schemaDir, $validateDir, engine: CorvusEn
 - 文字列のリクエスト引数は、トップレベルのプロパティが宣言する integer・number・boolean に
   変換します。収まらない値（整数の桁あふれ、無限大になる数、前後の空白）は文字列のまま残り、型エラーになります。
 - エラーは justinrainbow の制約名と params で返します。失敗したスキーマの位置を確定できないとき
-  （ファイルシステムの外を指す `$id`、ファイルをまたぐ `$dynamicRef`・`$recursiveRef`）は、
+  （ファイル以外を指す `$id` の下の相対 `$ref`、ファイルをまたぐ `$dynamicRef`・`$recursiveRef`）は、
   params を空にし、メッセージは Corvus のものを使います。
 - コンパイルしたスキーマはプロセスごとに保持し、スキーマファイルか参照先のファイルの
   更新時刻またはサイズが変わると作り直します。

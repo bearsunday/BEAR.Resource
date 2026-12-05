@@ -31,8 +31,12 @@ final class SchemaPath
         return str_starts_with($uri, '/') ? $uri : null;
     }
 
-    /** Absolute path of a `$ref` (without fragment) found in the document at `$basePath`; null for other schemes. */
-    public function resolve(string $basePath, string $ref): string|null
+    /**
+     * Absolute path, or absolute URI of another scheme, that a reference (without
+     * fragment) points to from `$base`. Null when a relative reference meets a base
+     * that is not a file path.
+     */
+    public function resolve(string|null $base, string $ref): string|null
     {
         $path = $this->of($ref);
         if ($path !== null) {
@@ -40,10 +44,14 @@ final class SchemaPath
         }
 
         if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $ref) === 1) {
+            return $ref;
+        }
+
+        if ($base === null || $this->of($base) === null) {
             return null;
         }
 
-        $parts = explode('/', substr($basePath, 0, (int) strrpos($basePath, '/')) . '/' . $ref);
+        $parts = explode('/', substr($base, 0, (int) strrpos($base, '/')) . '/' . $ref);
         $resolved = [];
         foreach ($parts as $part) {
             if ($part === '..') {

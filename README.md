@@ -758,8 +758,8 @@ $module->install(new JsonSchemaModule($schemaDir, $validateDir, engine: CorvusEn
   top-level property declares. A value that does not fit (integer overflow,
   infinite number, surrounding whitespace) stays a string and fails as a type error.
 - Errors carry justinrainbow's constraint names and params. When the failing schema
-  cannot be located for sure (an `$id` outside the file system, a `$dynamicRef` or
-  `$recursiveRef` across files), the params are empty and the message is Corvus's.
+  cannot be located for sure (a relative `$ref` under a non-file `$id`, a
+  `$dynamicRef` or `$recursiveRef` across files), the params are empty and the message is Corvus's.
 - Compiled schemas are kept per process and recompiled when the schema file or a
   file it references changes its modification time or size.
 - `$ref` can reach any file the process can read. Use schemas you trust.
