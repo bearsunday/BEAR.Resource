@@ -78,6 +78,11 @@ final class SchemaResources
      */
     public function resource(string $file, string $target): array|null
     {
+        $root = $this->root($file);
+        if ($root['base'] === $target) {
+            return $root;
+        }
+
         $embedded = $this->index($file)[$target] ?? null;
         if ($embedded !== null) {
             return $embedded;

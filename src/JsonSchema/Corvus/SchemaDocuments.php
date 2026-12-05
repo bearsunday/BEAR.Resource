@@ -87,9 +87,8 @@ final class SchemaDocuments
     }
 
     /**
-     * Corvus reads `$schema` at the document root only and does not recognise the
-     * `https://` spelling of the draft-04/06/07 ids (it would fall back to 2020-12),
-     * so rewrite it. Documents without `$schema` are compiled as draft-07, which does
+     * Corvus does not recognise the `https://` spelling of the draft-04/06/07 ids and
+     * would compile such a document as draft-07, so rewrite it. Documents without `$schema` are compiled as draft-07, which does
      * not know draft-04's boolean `exclusiveMinimum`/`exclusiveMaximum`; fail instead
      * of silently ignoring them.
      */

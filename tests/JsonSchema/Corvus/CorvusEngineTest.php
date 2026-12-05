@@ -473,6 +473,11 @@ class CorvusEngineTest extends TestCase
                 '{"o":{"a":1}}',
                 [['/o', 'dependencies', []]],
             ],
+            'dependentRequired without params' => [
+                ['r.json' => '{' . self::D20 . ',"$id":"http://example.com/root.json","properties":{"o":{"$ref":"o.json"}},"$defs":{"o":{"$id":"http://example.com/o.json","dependentRequired":{"a":["b"]}}}}'],
+                '{"o":{"a":1}}',
+                [['/o', 'dependencies', []]],
+            ],
             'property named $ref in draft-07' => [
                 ['r.json' => '{' . self::D7 . ',"properties":{"$ref":{"type":"string"},"a":{"maximum":3}}}'],
                 '{"a":9}',

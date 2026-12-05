@@ -84,7 +84,9 @@ final class CorvusErrorMapper
         $isDependency = in_array($keyword, self::DEPENDENCIES, true);
         $schema = $this->schemaOf($row, $schemaPath, $keyword);
         if ($schema === null) {
-            return $this->errorRow->build($isDependency ? $this->jsonPointer->parent($pointer) : $pointer, $keyword, [], $row['message']);
+            return $isDependency
+                ? $this->errorRow->build($this->jsonPointer->parent($pointer), 'dependencies', [], $row['message'])
+                : $this->errorRow->build($pointer, $keyword, [], $row['message']);
         }
 
         if ($isDependency) {
