@@ -51,16 +51,18 @@ final class CorvusEngine implements JsonSchemaEngineInterface
         $keywords = new SchemaKeywords();
         $jsonPointer = new JsonPointer();
         $this->paths = new SchemaPath();
-        $this->documents = new SchemaDocuments(new Draft04BoundDetector($keywords), $this->paths, $jsonPointer, $keywords);
+        $this->documents = new SchemaDocuments(new Draft04BoundDetector($keywords), $this->paths);
+        $walker = new SchemaWalker($this->documents, $this->paths, $jsonPointer, $keywords);
         $this->mapper = new CorvusErrorMapper(
             $this->documents,
+            $walker,
             new ResultLeaves($keywords, $jsonPointer),
             new ConstraintParams(),
             new ErrorRow($jsonPointer),
             $jsonPointer,
             $keywords,
         );
-        $this->coercer = new RequestArgumentCoercer($this->documents);
+        $this->coercer = new RequestArgumentCoercer($walker);
     }
 
     /** {@inheritDoc} */

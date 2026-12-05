@@ -6,6 +6,7 @@ namespace BEAR\Resource\JsonSchema\Corvus;
 
 use stdClass;
 
+use function array_filter;
 use function array_pop;
 use function count;
 use function gettype;
@@ -72,6 +73,7 @@ final class ConstraintParams
             'minimum', 'maximum' => $this->bound($keyword, $schema, $declared),
             'exclusiveMinimum', 'exclusiveMaximum' => $this->exclusiveBound($keyword, $schema, $declared),
             'uniqueItems' => ['uniqueItems', []],
+            'contains' => ['contains', array_filter(['minContains' => $schema->minContains ?? null, 'maxContains' => $schema->maxContains ?? null], static fn (mixed $bound): bool => $bound !== null)],
             'minItems', 'maxItems' => [$keyword, [$keyword => $declared, 'found' => is_array($value) ? count($value) : null]],
             'type' => ['type', ['found' => gettype($value), 'expected' => $this->expected($declared)]],
             'format' => $this->format(is_string($declared) ? $declared : '', $value),

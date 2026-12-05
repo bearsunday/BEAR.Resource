@@ -6,6 +6,7 @@ namespace BEAR\Resource\JsonSchema\Corvus;
 
 use BEAR\Resource\Types;
 
+use function array_filter;
 use function array_map;
 use function array_values;
 use function in_array;
@@ -13,8 +14,9 @@ use function str_starts_with;
 
 /**
  * Keeps the Corvus result rows that carry the actual keyword failure: drops
- * subschema wrapper rows, rows inside anyOf/oneOf/not/contains/if, and rows
- * that have a failing descendant.
+ * subschema wrapper rows, rows inside anyOf/oneOf/not/contains/if, rows
+ * that have a failing descendant, and keyword-level summaries of per-property
+ * or per-item rows.
  *
  * @internal
  * @psalm-import-type CorvusResultRow from Types
@@ -50,7 +52,23 @@ final class ResultLeaves
             $leaves[] = $row;
         }
 
-        return $leaves;
+        return array_values(array_filter($leaves, fn (array $row): bool => ! $this->isSummary($row, $leaves)));
+    }
+
+    /**
+     * @param CorvusResultRow       $row
+     * @param list<CorvusResultRow> $leaves
+     */
+    private function isSummary(array $row, array $leaves): bool
+    {
+        $prefix = $row['instanceLocation'] . '/';
+        foreach ($leaves as $other) {
+            if ($other['evaluationLocation'] === $row['evaluationLocation'] && str_starts_with($other['instanceLocation'], $prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

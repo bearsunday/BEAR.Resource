@@ -146,6 +146,7 @@ use ReflectionParameter;
  * }
  * @psalm-type JsonSchemaValidatorErrors = list<JsonSchemaValidatorError>
  * @psalm-type CorvusResultRow = array{isMatch: bool, message: string, evaluationLocation: string, schemaLocation: string, instanceLocation: string}
+ * @psalm-type CorvusSchemaNode = array{file: string, base: string|null, node: mixed}
  *
  * Resource Code Ranges
  * @psalm-type ClientErrorCode = int<400, 499>

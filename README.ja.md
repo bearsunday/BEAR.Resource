@@ -547,7 +547,10 @@ $module->install(new JsonSchemaModule($schemaDir, $validateDir, engine: CorvusEn
   `$schema` のないファイルは draft-07 として読みます。そのファイルが draft-04 の真偽値の
   `exclusiveMinimum` / `exclusiveMaximum` を使っていれば `UnsupportedSchemaException` を投げます。
 - 文字列のリクエスト引数は、トップレベルのプロパティが宣言する integer・number・boolean に
-  変換します。収まらない値（整数の桁あふれ、無限大になる数）は文字列のまま残り、型エラーになります。
+  変換します。収まらない値（整数の桁あふれ、無限大になる数、前後の空白）は文字列のまま残り、型エラーになります。
+- エラーは justinrainbow の制約名と params で返します。失敗したスキーマの位置を確定できないとき
+  （ファイルシステムの外を指す `$id`、ファイルをまたぐ `$dynamicRef`・`$recursiveRef`）は、
+  params を空にし、メッセージは Corvus のものを使います。
 - コンパイルしたスキーマはプロセスごとに保持し、スキーマファイルか参照先のファイルの
   更新時刻またはサイズが変わると作り直します。
 - `$ref` はプロセスが読めるどのファイルにも届きます。信頼できるスキーマを使ってください。

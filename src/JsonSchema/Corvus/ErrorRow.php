@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace BEAR\Resource\JsonSchema\Corvus;
 
-use ArgumentCountError;
+use ValueError;
 
 use function array_map;
 use function array_values;
@@ -52,7 +52,8 @@ final class ErrorRow
         'minProperties' => 'Must contain a minimum of %s properties',
         'maxProperties' => 'Must contain no more than %s properties',
         'required' => 'The property %s is required',
-        'unevaluatedProperties' => 'The property %s is not evaluated by any schema and unevaluated properties are not allowed',
+        'unevaluatedProperties' => 'The property %s is not evaluated and the definition does not allow unevaluated properties',
+        'unevaluatedItems' => 'The item at index %d is not evaluated and the definition does not allow unevaluated items',
         'type' => '%s value found, but %s is required',
         'dateFormat' => 'Invalid date %s, expected format YYYY-MM-DD',
         'timeFormat' => 'Invalid time %s, expected format hh:mm:ss',
@@ -101,7 +102,7 @@ final class ErrorRow
 
         try {
             return ucfirst(vsprintf(self::MESSAGES[$name], $args));
-        } catch (ArgumentCountError) {
+        } catch (ValueError) {
             return $fallback;
         }
     }

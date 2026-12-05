@@ -7,13 +7,16 @@ namespace BEAR\Resource\JsonSchema\Corvus;
 use BEAR\Resource\Exception\JsonSchemaNotFoundException;
 use BEAR\Resource\Exception\UnsupportedSchemaException;
 use BEAR\Resource\JsonSchema\JsonSchemaErrorMapper;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
 use function array_column;
 use function array_fill;
 use function array_fill_keys;
+use function array_key_first;
 use function array_map;
+use function array_reverse;
 use function dirname;
 use function extension_loaded;
 use function file_get_contents;
@@ -34,6 +37,10 @@ use function unlink;
 /** @psalm-type Row = array{property: string, pointer: string, message: string, constraint: array{name: string, params: array<string, mixed>}} */
 class CorvusEngineTest extends TestCase
 {
+    private const D4 = '"$schema":"http://json-schema.org/draft-04/schema#"';
+    private const D7 = '"$schema":"http://json-schema.org/draft-07/schema#"';
+    private const D20 = '"$schema":"https://json-schema.org/draft/2020-12/schema"';
+
     private CorvusEngine $engine;
     private string $order;
     private string $request;
@@ -370,8 +377,177 @@ class CorvusEngineTest extends TestCase
         $errors = $this->response($this->body('{"a":1,"zz":2}'), $dir . '/root.json');
 
         $this->assertCount(1, $errors);
-        $this->assertSame(['property' => 'zz'], $errors[0]['constraint']['params']);
-        $this->assertSame('The property zz is not evaluated by any schema and unevaluated properties are not allowed', $errors[0]['message']);
+        $this->assertSame('/zz', $errors[0]['pointer']);
+        $this->assertSame(['found' => 'zz'], $errors[0]['constraint']['params']);
+        $this->assertSame('The property zz is not evaluated and the definition does not allow unevaluated properties', $errors[0]['message']);
+    }
+
+    public function testUnevaluatedItemsIsReportedPerItem(): void
+    {
+        $dir = $this->schemaDir(['root.json' => '{' . self::D20 . ',"properties":{"arr":{"prefixItems":[{"type":"integer"}],"unevaluatedItems":false}}}']);
+        $errors = $this->response($this->body('{"arr":[1,2]}'), $dir . '/root.json');
+
+        $this->assertCount(1, $errors);
+        $this->assertSame('arr[1]', $errors[0]['property']);
+        $this->assertSame('The item at index 1 is not evaluated and the definition does not allow unevaluated items', $errors[0]['message']);
+    }
+
+    public function testDynamicRefAcrossDocumentsUsesTheCorvusMessage(): void
+    {
+        $dir = $this->schemaDir([
+            'strict.json' => '{' . self::D20 . ',"$id":"strict.json","$dynamicAnchor":"node","$ref":"tree.json","properties":{"name":{"maxLength":3}},"unevaluatedProperties":false}',
+            'tree.json' => '{' . self::D20 . ',"$id":"tree.json","$dynamicAnchor":"node","type":"object","properties":{"name":{"type":"string","maxLength":99},"children":{"type":"array","items":{"$dynamicRef":"#node"}}}}',
+        ]);
+        $errors = $this->response($this->body('{"name":"ab","children":[{"name":"toolong"}]}'), $dir . '/strict.json');
+
+        $this->assertSame(['name' => 'maxLength', 'params' => []], $errors[0]['constraint']);
+        $this->assertStringContainsString("'3'", $errors[0]['message']);
+    }
+
+    /**
+     * @param array<string, string>                             $files    the first one is the root
+     * @param list<array{string, string, array<string, mixed>}> $expected [pointer, constraint name, params]
+     */
+    #[DataProvider('responseCases')]
+    public function testResponseErrorsFollowTheSchemaPosition(array $files, string $data, array $expected): void
+    {
+        $errors = $this->response($this->body($data), $this->schemaDir($files) . '/' . array_key_first($files));
+
+        $this->assertSame($expected, array_map(static fn (array $error): array => [$error['pointer'], $error['constraint']['name'], $error['constraint']['params']], $errors));
+    }
+
+    /** @return array<string, array{array<string, string>, string, list<array{string, string, array<string, mixed>}>}> */
+    public static function responseCases(): array
+    {
+        $max3 = '{' . self::D7 . ',"properties":{"q":{"maximum":3}}}';
+        $max1000 = '{' . self::D7 . ',"properties":{"q":{"maximum":1000}}}';
+
+        return [
+            'embedded $id off the evaluation path' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$ref":"#/definitions/s/definitions/t"}},"definitions":{"s":{"$id":"sub/s.json","definitions":{"t":{"properties":{"p":{"$ref":"b.json"}}}}}}}', 'sub/b.json' => $max3, 'b.json' => $max1000],
+                '{"a":{"p":{"q":7}}}',
+                [['/a/p/q', 'maximum', ['maximum' => 3]]],
+            ],
+            'embedded $id on the evaluation path' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$ref":"#/definitions/s"}},"definitions":{"s":{"$id":"sub/s.json","properties":{"p":{"$ref":"b.json"}}}}}', 'sub/b.json' => $max3, 'b.json' => $max1000],
+                '{"a":{"p":{"q":7}}}',
+                [['/a/p/q', 'maximum', ['maximum' => 3]]],
+            ],
+            'root $id moving the base' => [
+                ['r.json' => '{' . self::D7 . ',"$id":"sub/r.json","properties":{"p":{"$ref":"b.json"}}}', 'sub/b.json' => $max3, 'b.json' => $max1000],
+                '{"p":{"q":7}}',
+                [['/p/q', 'maximum', ['maximum' => 3]]],
+            ],
+            'root $id of a referenced file' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$ref":"x.json"}}}', 'x.json' => '{' . self::D7 . ',"$id":"sub/x.json","properties":{"p":{"$ref":"b.json"}}}', 'sub/b.json' => $max3, 'b.json' => $max1000],
+                '{"a":{"p":{"q":7}}}',
+                [['/a/p/q', 'maximum', ['maximum' => 3]]],
+            ],
+            'root $id naming the file itself' => [
+                ['r.json' => '{' . self::D7 . ',"$id":"r.json","properties":{"p":{"$ref":"b.json"}}}', 'b.json' => $max3],
+                '{"p":{"q":7}}',
+                [['/p/q', 'maximum', ['maximum' => 3]]],
+            ],
+            'fragment-only $id' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$ref":"#s"}},"definitions":{"s":{"$id":"#s","properties":{"p":{"$ref":"b.json"}}}}}', 'b.json' => $max3],
+                '{"a":{"p":{"q":7}}}',
+                [['/a/p/q', 'maximum', ['maximum' => 3]]],
+            ],
+            'http $id' => [
+                ['r.json' => '{' . self::D7 . ',"$id":"http://example.com/root.json","properties":{"a":{"$ref":"http://example.com/int.json"}},"definitions":{"i":{"$id":"http://example.com/int.json","type":"integer"}}}'],
+                '{"a":"2"}',
+                [['/a', 'type', []]],
+            ],
+            '$dynamicRef in one document' => [
+                ['r.json' => '{' . self::D20 . ',"$dynamicAnchor":"node","type":"object","properties":{"v":{"maximum":3},"next":{"$dynamicRef":"#node"}}}'],
+                '{"v":1,"next":{"v":9}}',
+                [['/next/v', 'maximum', ['maximum' => 3]]],
+            ],
+            'unevaluatedProperties at the root' => [
+                ['r.json' => '{' . self::D20 . ',"type":"object","properties":{"a":{}},"unevaluatedProperties":false}'],
+                '{"a":1,"x":2}',
+                [['/x', 'unevaluatedProperties', ['found' => 'x']]],
+            ],
+            'nested unevaluatedProperties' => [
+                ['r.json' => '{' . self::D20 . ',"properties":{"o":{"type":"object","properties":{"a":{}},"unevaluatedProperties":false}}}'],
+                '{"o":{"a":1,"x":2}}',
+                [['/o/x', 'unevaluatedProperties', ['found' => 'x']]],
+            ],
+            'unevaluatedItems' => [
+                ['r.json' => '{' . self::D20 . ',"properties":{"arr":{"prefixItems":[{"type":"integer"}],"unevaluatedItems":false}}}'],
+                '{"arr":[1,2,3]}',
+                [['/arr/1', 'unevaluatedItems', ['index' => 1]], ['/arr/2', 'unevaluatedItems', ['index' => 2]]],
+            ],
+            'minContains' => [
+                ['r.json' => '{' . self::D20 . ',"properties":{"arr":{"contains":{"type":"integer"},"minContains":2}}}'],
+                '{"arr":[1,"a"]}',
+                [['/arr', 'contains', ['minContains' => 2]]],
+            ],
+            'maxContains' => [
+                ['r.json' => '{' . self::D20 . ',"properties":{"arr":{"contains":{"type":"integer"},"maxContains":1}}}'],
+                '{"arr":[1,2]}',
+                [['/arr', 'contains', ['maxContains' => 1]]],
+            ],
+            'tuple items' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"arr":{"items":[{"type":"integer"}]}}}'],
+                '{"arr":["x"]}',
+                [['/arr/0', 'type', ['found' => 'string', 'expected' => 'an integer']]],
+            ],
+        ];
+    }
+
+    /**
+     * @param array<string, string>                             $files     the first one is the root
+     * @param array<string, string>                             $arguments
+     * @param list<array{string, string, array<string, mixed>}> $expected  [pointer, constraint name, params]
+     */
+    #[DataProvider('requestCases')]
+    public function testRequestCoercionFollowsTheSchemaPosition(array $files, array $arguments, array $expected): void
+    {
+        $errors = $this->request($arguments, $this->schemaDir($files) . '/' . array_key_first($files));
+
+        $this->assertSame($expected, array_map(static fn (array $error): array => [$error['pointer'], $error['constraint']['name'], $error['constraint']['params']], $errors));
+    }
+
+    /** @return array<string, array{array<string, string>, array<string, string>, list<array{string, string, array<string, mixed>}>}> */
+    public static function requestCases(): array
+    {
+        return [
+            'chain of embedded $id' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$ref":"sub/item.json"}},"definitions":{"s":{"$id":"sub/","definitions":{"b":{"$id":"item.json","type":"integer","maximum":3}}}}}'],
+                ['a' => '7'],
+                [['/a', 'maximum', ['maximum' => 3]]],
+            ],
+            'draft-04 id' => [
+                ['r.json' => '{' . self::D4 . ',"properties":{"a":{"$ref":"item.json"},"b":{"$ref":"#foo"}},"definitions":{"i":{"id":"item.json","type":"integer","maximum":3},"j":{"id":"#foo","type":"integer","maximum":3}}}'],
+                ['a' => '7', 'b' => '8'],
+                [['/a', 'maximum', ['maximum' => 3]], ['/b', 'maximum', ['maximum' => 3]]],
+            ],
+            '$dynamicAnchor referenced by $ref' => [
+                ['r.json' => '{' . self::D20 . ',"properties":{"a":{"$ref":"#n"}},"$defs":{"i":{"$dynamicAnchor":"n","type":"integer","maximum":3}}}'],
+                ['a' => '7'],
+                [['/a', 'maximum', ['maximum' => 3]]],
+            ],
+            'type beside $ref' => [
+                ['r.json' => '{' . self::D20 . ',"properties":{"a":{"$ref":"#/$defs/pos","type":"integer"}},"$defs":{"pos":{"minimum":0}}}'],
+                ['a' => '7'],
+                [],
+            ],
+            'properties beside a root $ref' => [
+                ['r.json' => '{' . self::D20 . ',"$ref":"#/$defs/base","properties":{"a":{"type":"integer"}},"$defs":{"base":{"required":["a"]}}}'],
+                ['a' => '7'],
+                [],
+            ],
+            'surrounding whitespace' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"i":{"type":"integer"},"n":{"type":"number"},"m":{"type":"number"},"z":{"type":"integer"}}}'],
+                ['i' => "12\n", 'n' => ' 1.5', 'm' => '1e3 ', 'z' => '-0'],
+                [
+                    ['/i', 'type', ['found' => 'string', 'expected' => 'an integer']],
+                    ['/n', 'type', ['found' => 'string', 'expected' => 'a number']],
+                    ['/m', 'type', ['found' => 'string', 'expected' => 'a number']],
+                ],
+            ],
+        ];
     }
 
     public function testObjectFoundIsReportedAsObject(): void
@@ -392,6 +568,12 @@ class CorvusEngineTest extends TestCase
         mkdir($dir);
         $this->dirs[] = $dir;
         foreach ($files as $name => $json) {
+            $parent = dirname($dir . '/' . $name);
+            if (! is_dir($parent)) {
+                mkdir($parent);
+                $this->dirs[] = $parent;
+            }
+
             file_put_contents($dir . '/' . $name, $json);
         }
 
@@ -400,7 +582,7 @@ class CorvusEngineTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach ($this->dirs as $dir) {
+        foreach (array_reverse($this->dirs) as $dir) {
             foreach (glob($dir . '/*') ?: [] as $file) {
                 unlink($file);
             }

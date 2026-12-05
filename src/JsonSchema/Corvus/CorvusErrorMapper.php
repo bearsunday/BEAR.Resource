@@ -28,6 +28,7 @@ final class CorvusErrorMapper
 {
     public function __construct(
         private SchemaDocuments $documents,
+        private SchemaWalker $walker,
         private ResultLeaves $leaves,
         private ConstraintParams $params,
         private ErrorRow $errorRow,
@@ -45,15 +46,7 @@ final class CorvusErrorMapper
     {
         $errors = [];
         foreach ($this->leaves->of($rows) as $row) {
-            $error = $this->toError($row, $schemaPath, $data);
-            /** @var array{name: string, params: array<string, mixed>} $constraint */
-            $constraint = $error['constraint'];
-            // keyword-level summary of unevaluatedProperties; the per-property rows carry the names
-            if ($constraint['name'] === 'unevaluatedProperties' && ($constraint['params']['property'] ?? null) === '') {
-                continue;
-            }
-
-            $errors[] = $error;
+            $errors[] = $this->toError($row, $schemaPath, $data);
         }
 
         if ($errors === []) {
@@ -80,22 +73,14 @@ final class CorvusErrorMapper
             return $this->errorRow->build($pointer, 'false', []);
         }
 
-        $schema = $this->schemaOf($row, $schemaPath);
-        if ($keyword === 'required') {
-            return $this->errorRow->build($pointer, 'required', ['property' => $this->jsonPointer->last($pointer)]);
+        $positional = $this->positional($keyword, $pointer);
+        if ($positional !== null) {
+            return $positional;
         }
 
-        if ($keyword === 'additionalProperties' || $keyword === 'unevaluatedProperties') {
-            $name = $keyword === 'additionalProperties' ? 'additionalProp' : 'unevaluatedProperties';
-
-            return $this->errorRow->build($this->jsonPointer->parent($pointer), $name, ['property' => $this->jsonPointer->last($pointer)]);
-        }
-
-        if ($keyword === 'additionalItems' || $keyword === 'items') {
-            $parent = $this->jsonPointer->parent($pointer);
-            $params = ['item' => $this->jsonPointer->property($parent), 'property' => (int) $this->jsonPointer->last($pointer), 'additionalItems' => false];
-
-            return $this->errorRow->build($parent, 'additionalItems', $params);
+        $schema = $this->schemaOf($row, $schemaPath, $keyword);
+        if ($schema === null) {
+            return $this->errorRow->build($pointer, $keyword, [], $row['message']);
         }
 
         if (in_array($keyword, ['dependencies', 'dependentRequired'], true)) {
@@ -108,17 +93,42 @@ final class CorvusErrorMapper
     }
 
     /**
-     * Schema object owning the row's keyword. The schema location is relative to
-     * the document holding it, which the evaluation location tells.
+     * Error told by the keyword and the instance location alone.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function positional(string $keyword, string $pointer): array|null
+    {
+        $parent = $this->jsonPointer->parent($pointer);
+        $last = $this->jsonPointer->last($pointer);
+
+        return match ($keyword) {
+            'required' => $this->errorRow->build($pointer, 'required', ['property' => $last]),
+            'additionalProperties' => $this->errorRow->build($parent, 'additionalProp', ['property' => $last]),
+            'unevaluatedProperties' => $this->errorRow->build($pointer, 'unevaluatedProperties', ['found' => $last]),
+            'unevaluatedItems' => $this->errorRow->build($pointer, 'unevaluatedItems', ['index' => (int) $last]),
+            'additionalItems', 'items' => $this->errorRow->build($parent, 'additionalItems', ['item' => $this->jsonPointer->property($parent), 'property' => (int) $last, 'additionalItems' => false]),
+            default => null,
+        };
+    }
+
+    /**
+     * Schema object owning the row's keyword; null when it cannot be told for sure.
+     * The schema location is relative to the file holding it, which the evaluation
+     * location tells.
      *
      * @param CorvusResultRow $row
      */
-    private function schemaOf(array $row, string $schemaPath): stdClass
+    private function schemaOf(array $row, string $schemaPath, string $keyword): stdClass|null
     {
-        $document = $this->documents->load($this->documents->documentOf($schemaPath, $row['evaluationLocation']));
-        $schema = $this->jsonPointer->valueAt($document, $this->jsonPointer->parent($row['schemaLocation']));
+        $file = $this->walker->documentOf($schemaPath, $row['evaluationLocation']);
+        if ($file === null) {
+            return null;
+        }
 
-        return $schema instanceof stdClass ? $schema : new stdClass();
+        $schema = $this->jsonPointer->valueAt($this->documents->load($file), $this->jsonPointer->parent($row['schemaLocation']));
+
+        return $schema instanceof stdClass && property_exists($schema, $keyword) ? $schema : null;
     }
 
     /**
