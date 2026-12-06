@@ -7,8 +7,10 @@ namespace BEAR\Resource\JsonSchema\Corvus;
 use BEAR\Resource\Types;
 use stdClass;
 
+use function array_key_exists;
 use function explode;
 use function is_string;
+use function property_exists;
 use function str_starts_with;
 use function substr;
 
@@ -30,8 +32,11 @@ final class SchemaResources
     /** @var array<string, string|null> */
     private array $indexStamps = [];
 
-    /** @var array<string, array<string, CorvusSchemaNode>> */
+    /** @var array<string, array<string, CorvusSchemaNode|null>> null: a name whose target cannot be told */
     private array $indexes = [];
+
+    /** @var array<string, array<string, string>> keyword that declared each anchor */
+    private array $anchorKeywords = [];
 
     public function __construct(
         private SchemaDocuments $documents,
@@ -58,11 +63,20 @@ final class SchemaResources
     /**
      * @param CorvusSchemaNode $parent
      *
-     * @return CorvusSchemaNode
+     * @return CorvusSchemaNode|null null for an embedded resource with its own `$schema`
      */
-    public function child(array $parent, mixed $node): array
+    public function child(array $parent, mixed $node): array|null
     {
+        if ($this->switchesDialect($node)) {
+            return null;
+        }
+
         return ['file' => $parent['file'], 'base' => $this->rebase($parent['base'], $node, $parent['file']), 'node' => $node];
+    }
+
+    public function declaresId(mixed $node): bool
+    {
+        return $node instanceof stdClass && (is_string($node->{'$id'} ?? null) || is_string($node->id ?? null));
     }
 
     public function ignoresRefSiblings(string $file): bool
@@ -83,9 +97,9 @@ final class SchemaResources
             return $root;
         }
 
-        $embedded = $this->index($file)[$target] ?? null;
-        if ($embedded !== null) {
-            return $embedded;
+        $index = $this->index($file);
+        if (array_key_exists($target, $index)) {
+            return $index[$target];
         }
 
         return $this->paths->of($target) !== null && $this->documents->stamp($target) !== null ? $this->root($target) : null;
@@ -125,13 +139,14 @@ final class SchemaResources
     /**
      * Nodes of a file by base URI (the resource roots) and by base URI and anchor.
      *
-     * @return array<string, CorvusSchemaNode>
+     * @return array<string, CorvusSchemaNode|null>
      */
     private function index(string $file): array
     {
         $stamp = $this->documents->stamp($file);
         if (! isset($this->indexes[$file]) || $this->indexStamps[$file] !== $stamp) {
             $this->indexes[$file] = [];
+            $this->anchorKeywords[$file] = [];
             $this->collect($this->root($file));
             $this->indexStamps[$file] = $stamp;
         }
@@ -148,18 +163,83 @@ final class SchemaResources
         }
 
         if ($base !== null) {
-            $this->indexes[$file][$base] ??= $at;
-            foreach ($this->anchors($node, $file) as $anchor) {
-                $this->indexes[$file][$base . '#' . $anchor] ??= $at;
+            $this->register($file, $base, $at);
+            foreach ($this->anchors($node, $file) as $keyword => $anchor) {
+                $this->registerAnchor($file, $base . '#' . $anchor, $keyword, $at);
             }
         }
 
         foreach ($this->keywords->subschemas($node) as $child) {
-            $this->collect($this->child($at, $child));
+            $entered = $this->child($at, $child);
+            if ($entered === null) {
+                $this->register($file, $this->embeddedBase($base, $child), null);
+                continue;
+            }
+
+            $this->collect($entered);
         }
     }
 
-    /** @return list<string> */
+    /**
+     * Corvus resolves a base URI named twice to the first resource.
+     *
+     * @param CorvusSchemaNode|null $at
+     */
+    private function register(string $file, string|null $base, array|null $at): void
+    {
+        if ($base === null || array_key_exists($base, $this->indexes[$file])) {
+            return;
+        }
+
+        $this->indexes[$file][$base] = $at;
+    }
+
+    /**
+     * Corvus resolves an anchor named twice by one keyword to the first node. Named by
+     * different keywords, it follows dialect rules this index does not, so it is left
+     * unknown.
+     *
+     * @param CorvusSchemaNode $at
+     */
+    private function registerAnchor(string $file, string $key, string $keyword, array $at): void
+    {
+        $known = $this->anchorKeywords[$file][$key] ?? null;
+        if ($known === null) {
+            $this->indexes[$file][$key] = $at;
+            $this->anchorKeywords[$file][$key] = $keyword;
+
+            return;
+        }
+
+        if ($known === $keyword || ($this->indexes[$file][$key]['node'] ?? null) === $at['node']) {
+            return;
+        }
+
+        $this->indexes[$file][$key] = null;
+    }
+
+    /**
+     * Corvus compiles an embedded resource declaring both an id and `$schema` in that
+     * dialect, which this walker does not follow.
+     */
+    private function switchesDialect(mixed $node): bool
+    {
+        return $node instanceof stdClass && $this->declaresId($node) && property_exists($node, '$schema');
+    }
+
+    private function embeddedBase(string|null $base, mixed $node): string|null
+    {
+        if (! $node instanceof stdClass) {
+            return null;
+        }
+
+        $id = is_string($node->{'$id'} ?? null) ? $node->{'$id'} : $node->id;
+        [$uri] = explode('#', (string) $id, 2);
+
+        return $uri === '' ? null : $this->paths->resolve($base, $uri);
+    }
+
+    /** @return array<string, string> anchor names by the keyword declaring them */
     private function anchors(stdClass $node, string $file): array
     {
         $anchors = [];
@@ -169,12 +249,14 @@ final class SchemaResources
                 continue;
             }
 
-            $anchors[] = $name;
+            $anchors[$keyword] = $name;
         }
 
-        $id = $node->{$this->idKeywords[$file]} ?? null;
-        if (is_string($id) && str_starts_with($id, '#')) {
-            $anchors[] = substr($id, 1);
+        $idKeyword = $this->idKeywords[$file];
+        $id = $node->{$idKeyword} ?? null;
+        $ignored = $this->siblingsIgnored[$file] && is_string($node->{'$ref'} ?? null);
+        if (is_string($id) && str_starts_with($id, '#') && ! $ignored) {
+            $anchors[$idKeyword] = substr($id, 1);
         }
 
         return $anchors;

@@ -56,6 +56,31 @@ final class SchemaKeywords
         return $keyword;
     }
 
+    /**
+     * Whether a JSON pointer from a schema ends at a subschema rather than at a keyword
+     * value or inside data such as an `x-` annotation.
+     *
+     * @param list<string> $segments
+     */
+    public function isSubschemaAt(array $segments): bool
+    {
+        $expects = 'keyword';
+        foreach ($segments as $segment) {
+            if ($expects === 'data') {
+                return false;
+            }
+
+            if ($expects === 'member' || ($expects === 'items' && ctype_digit($segment))) {
+                $expects = 'keyword';
+                continue;
+            }
+
+            [, $expects] = $this->step($segment);
+        }
+
+        return $expects === 'keyword' || $expects === 'items';
+    }
+
     /** @return list<mixed> */
     public function subschemas(stdClass $schema): array
     {

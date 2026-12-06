@@ -759,7 +759,10 @@ $module->install(new JsonSchemaModule($schemaDir, $validateDir, engine: CorvusEn
   infinite number, surrounding whitespace) stays a string and fails as a type error.
 - Errors carry justinrainbow's constraint names and params. When the failing schema
   cannot be located for sure (a relative `$ref` under a non-file `$id`, a
-  `$dynamicRef` or `$recursiveRef` across files), the params are empty and the message is Corvus's.
+  `$dynamicRef` or `$recursiveRef` across files, an embedded resource with its own
+  `$schema`, an anchor named by two keywords, a `$ref` pointer through an annotation
+  that has an `$id`), the params are empty and the message is Corvus's. In those cases
+  request arguments are not converted.
 - Compiled schemas are kept per process and recompiled when the schema file or a
   file it references changes its modification time or size.
 - `$ref` can reach any file the process can read. Use schemas you trust.

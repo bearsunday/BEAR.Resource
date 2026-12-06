@@ -29,6 +29,7 @@ final class SchemaWalker
     public function __construct(
         private SchemaResources $resources,
         private SchemaPath $paths,
+        private SchemaKeywords $keywords,
         private JsonPointer $jsonPointer,
     ) {
     }
@@ -47,8 +48,9 @@ final class SchemaWalker
      * File a result row's schema location is relative to, found by walking its
      * evaluation location (e.g. `/properties/name/$ref/required`) from the root
      * document. Null when the walk cannot tell: a relative reference under a base
-     * that is not a file path, or a dynamic reference whose target depends on the
-     * documents in the dynamic scope.
+     * that is not a file path, a dynamic reference whose target depends on the
+     * documents in the dynamic scope, an embedded resource with its own `$schema`,
+     * an anchor named by two keywords, or a pointer through data that declares an id.
      */
     public function documentOf(string $rootPath, string $evaluationLocation): string|null
     {
@@ -129,9 +131,9 @@ final class SchemaWalker
     /**
      * @param CorvusSchemaNode $at
      *
-     * @return CorvusSchemaNode
+     * @return CorvusSchemaNode|null null for an embedded resource with its own `$schema`
      */
-    public function enter(array $at, string $segment): array
+    public function enter(array $at, string $segment): array|null
     {
         return $this->resources->child($at, $this->jsonPointer->valueAt($at['node'], '/' . $this->jsonPointer->escape($segment)));
     }
@@ -169,8 +171,13 @@ final class SchemaWalker
         }
 
         $at = $resource;
+        $walked = [];
         foreach ($this->jsonPointer->segments($fragment) as $segment) {
+            $walked[] = $segment;
             $at = $this->enter($at, $segment);
+            if ($at === null || (! $this->keywords->isSubschemaAt($walked) && $this->resources->declaresId($at['node']))) {
+                return null;
+            }
         }
 
         return $at;

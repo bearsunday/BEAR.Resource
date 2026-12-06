@@ -493,6 +493,31 @@ class CorvusEngineTest extends TestCase
                 '{"a":200}',
                 [['/a', 'maximum', ['maximum' => 100]]],
             ],
+            'anchor named twice by $anchor' => [
+                ['r.json' => '{' . self::D20 . ',"properties":{"a":{"$ref":"#t"}},"$defs":{"i":{"$anchor":"t","maximum":3},"j":{"$anchor":"t","maximum":100}}}'],
+                '{"a":200}',
+                [['/a', 'maximum', ['maximum' => 3]]],
+            ],
+            'anchor named by $anchor and $id' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$ref":"#t"}},"definitions":{"i":{"$anchor":"t","maximum":3},"j":{"$id":"#t","maximum":100}}}'],
+                '{"a":200}',
+                [['/a', 'maximum', []]],
+            ],
+            '$id anchor beside $ref in draft-07' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$ref":"#t"}},"definitions":{"i":{"$id":"#t","$ref":"#/definitions/k"},"j":{"$id":"#t","maximum":100},"k":{"maximum":3}}}'],
+                '{"a":200}',
+                [['/a', 'maximum', ['maximum' => 100]]],
+            ],
+            'embedded resource with its own $schema' => [
+                ['r.json' => '{' . self::D20 . ',"properties":{"o":{"$ref":"emb.json"}},"$defs":{"e":{"$id":"emb.json",' . self::D7 . ',"properties":{"a":{"$ref":"#/definitions/b","maximum":100}},"definitions":{"b":{"maximum":3}}}}}'],
+                '{"o":{"a":200}}',
+                [['/o/a', 'maximum', []]],
+            ],
+            'pointer through an annotation with $id' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$ref":"#/x-stuff/s/definitions/t"}},"x-stuff":{"s":{"$id":"sub/s.json","definitions":{"t":{"$ref":"x.json"}}}}}', 'x.json' => '{' . self::D7 . ',"maximum":3}', 'sub/x.json' => '{' . self::D7 . ',"maximum":100}'],
+                '{"a":200}',
+                [['/a', 'maximum', []]],
+            ],
             '$dynamicRef in one document' => [
                 ['r.json' => '{' . self::D20 . ',"$dynamicAnchor":"node","type":"object","properties":{"v":{"maximum":3},"next":{"$dynamicRef":"#node"}}}'],
                 '{"v":1,"next":{"v":9}}',
@@ -597,6 +622,16 @@ class CorvusEngineTest extends TestCase
                 ['r.json' => '{' . self::D20 . ',"properties":{"a":{"$ref":"#t"}},"$defs":{"e":{"$id":"emb.json","$defs":{"t":{"$anchor":"t","type":"boolean"}}},"t":{"$anchor":"t","type":"integer"}}}'],
                 ['a' => 'true'],
                 [['/a', 'type', ['found' => 'string', 'expected' => 'an integer']]],
+            ],
+            'anchor named by $anchor and $id' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$ref":"#t"}},"definitions":{"i":{"$anchor":"t","type":"integer"},"j":{"$id":"#t","type":"boolean"}}}'],
+                ['a' => 'true'],
+                [['/a', 'type', []]],
+            ],
+            'embedded resource with its own $schema' => [
+                ['r.json' => '{' . self::D20 . ',"$ref":"emb.json","$defs":{"e":{"$id":"emb.json",' . self::D7 . ',"properties":{"a":{"$ref":"#/definitions/b","type":"integer"}},"definitions":{"b":{"type":"boolean"}}}}}'],
+                ['a' => 'true'],
+                [['/a', 'type', []]],
             ],
             'surrounding whitespace' => [
                 ['r.json' => '{' . self::D7 . ',"properties":{"i":{"type":"integer"},"n":{"type":"number"},"m":{"type":"number"},"z":{"type":"integer"}}}'],

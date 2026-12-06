@@ -62,8 +62,9 @@ final class RequestArgumentCoercer
                 continue;
             }
 
-            $property = $this->walker->enter($this->walker->enter($owner, 'properties'), $name);
-            $typed = $this->walker->owner($property, static fn (stdClass $node): bool => property_exists($node, 'type'));
+            $properties = $this->walker->enter($owner, 'properties');
+            $property = $properties === null ? null : $this->walker->enter($properties, $name);
+            $typed = $property === null ? null : $this->walker->owner($property, static fn (stdClass $node): bool => property_exists($node, 'type'));
             if ($typed === null || ! $typed['node'] instanceof stdClass) {
                 continue;
             }
