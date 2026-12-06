@@ -8,6 +8,8 @@ on:
 jobs:
   corvus:
     runs-on: ubuntu-latest
+    # corvus-json-schema publishes no PHP 8.6 binary yet.
+    continue-on-error: ${{ matrix.php-version == '8.6' }}
     strategy:
       fail-fast: false
       matrix:
