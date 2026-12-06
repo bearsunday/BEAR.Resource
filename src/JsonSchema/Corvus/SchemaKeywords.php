@@ -11,6 +11,9 @@ use function ctype_digit;
 use function get_object_vars;
 use function in_array;
 use function is_array;
+use function is_string;
+use function str_starts_with;
+use function substr;
 
 /**
  * Where subschemas sit in a schema: the keyword positions shared by every draft.
@@ -79,6 +82,33 @@ final class SchemaKeywords
         }
 
         return $expects === 'keyword' || $expects === 'items';
+    }
+
+    /**
+     * Anchor names a schema declares, by the keyword declaring them. An `$id` beside
+     * `$ref` names nothing where the dialect ignores `$ref` siblings.
+     *
+     * @return array<string, string>
+     */
+    public function anchors(stdClass $schema, string $idKeyword, bool $refSiblingsIgnored): array
+    {
+        $anchors = [];
+        foreach (['$anchor', '$dynamicAnchor'] as $keyword) {
+            $name = $schema->{$keyword} ?? null;
+            if (! is_string($name)) {
+                continue;
+            }
+
+            $anchors[$keyword] = $name;
+        }
+
+        $id = $schema->{$idKeyword} ?? null;
+        $ignored = $refSiblingsIgnored && is_string($schema->{'$ref'} ?? null);
+        if (is_string($id) && str_starts_with($id, '#') && ! $ignored) {
+            $anchors[$idKeyword] = substr($id, 1);
+        }
+
+        return $anchors;
     }
 
     /** @return list<mixed> */

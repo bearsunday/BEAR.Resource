@@ -513,6 +513,11 @@ class CorvusEngineTest extends TestCase
                 '{"o":{"a":200}}',
                 [['/o/a', 'maximum', []]],
             ],
+            'bundled resource repeating the root $schema' => [
+                ['r.json' => '{' . self::D20 . ',"$id":"https://example.com/root","properties":{"u":{"$ref":"https://example.com/user"}},"$defs":{"https://example.com/user":{' . self::D20 . ',"$id":"https://example.com/user","properties":{"age":{"maximum":3},"addr":{"$ref":"#/$defs/addr"}},"$defs":{"addr":{"properties":{"zip":{"maxLength":2}}}}}}}'],
+                '{"u":{"age":200,"addr":{"zip":"12345"}}}',
+                [['/u/age', 'maximum', ['maximum' => 3]], ['/u/addr/zip', 'maxLength', ['maxLength' => 2]]],
+            ],
             'pointer through an annotation with $id' => [
                 ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$ref":"#/x-stuff/s/definitions/t"}},"x-stuff":{"s":{"$id":"sub/s.json","definitions":{"t":{"$ref":"x.json"}}}}}', 'x.json' => '{' . self::D7 . ',"maximum":3}', 'sub/x.json' => '{' . self::D7 . ',"maximum":100}'],
                 '{"a":200}',
@@ -631,6 +636,16 @@ class CorvusEngineTest extends TestCase
             'embedded resource with its own $schema' => [
                 ['r.json' => '{' . self::D20 . ',"$ref":"emb.json","$defs":{"e":{"$id":"emb.json",' . self::D7 . ',"properties":{"a":{"$ref":"#/definitions/b","type":"integer"}},"definitions":{"b":{"type":"boolean"}}}}}'],
                 ['a' => 'true'],
+                [['/a', 'type', []]],
+            ],
+            'bundled resource repeating the root $schema' => [
+                ['r.json' => '{' . self::D20 . ',"properties":{"age":{"$ref":"https://example.com/age"}},"$defs":{"age":{' . self::D20 . ',"$id":"https://example.com/age","type":"integer"}}}'],
+                ['age' => '2'],
+                [],
+            ],
+            'id inside an embedded resource with its own $schema' => [
+                ['r.json' => '{' . self::D20 . ',"properties":{"a":{"$ref":"inner.json"}},"$defs":{"e":{"$id":"emb.json",' . self::D7 . ',"definitions":{"x":{"$id":"inner.json","type":"boolean"}}}}}', 'inner.json' => '{' . self::D20 . ',"type":"integer"}'],
+                ['a' => '1'],
                 [['/a', 'type', []]],
             ],
             'surrounding whitespace' => [

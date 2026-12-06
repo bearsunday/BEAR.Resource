@@ -11,8 +11,6 @@ use function array_key_exists;
 use function explode;
 use function is_string;
 use function property_exists;
-use function str_starts_with;
-use function substr;
 
 /**
  * Base URIs of schema nodes, and the resources and anchors they name in each file.
@@ -67,7 +65,7 @@ final class SchemaResources
      */
     public function child(array $parent, mixed $node): array|null
     {
-        if ($this->switchesDialect($node)) {
+        if ($this->switchesDialect($node, $parent['file'])) {
             return null;
         }
 
@@ -164,7 +162,7 @@ final class SchemaResources
 
         if ($base !== null) {
             $this->register($file, $base, $at);
-            foreach ($this->anchors($node, $file) as $keyword => $anchor) {
+            foreach ($this->keywords->anchors($node, $this->idKeywords[$file], $this->siblingsIgnored[$file]) as $keyword => $anchor) {
                 $this->registerAnchor($file, $base . '#' . $anchor, $keyword, $at);
             }
         }
@@ -172,7 +170,7 @@ final class SchemaResources
         foreach ($this->keywords->subschemas($node) as $child) {
             $entered = $this->child($at, $child);
             if ($entered === null) {
-                $this->register($file, $this->embeddedBase($base, $child), null);
+                $this->forget($file, $base, $child);
                 continue;
             }
 
@@ -219,46 +217,46 @@ final class SchemaResources
     }
 
     /**
-     * Corvus compiles an embedded resource declaring both an id and `$schema` in that
-     * dialect, which this walker does not follow.
+     * Corvus compiles an embedded resource declaring both an id and a `$schema` in
+     * that dialect. Only a dialect that resolves differently is left to Corvus.
      */
-    private function switchesDialect(mixed $node): bool
+    private function switchesDialect(mixed $node, string $file): bool
     {
-        return $node instanceof stdClass && $this->declaresId($node) && property_exists($node, '$schema');
+        if (! $node instanceof stdClass || ! $this->declaresId($node) || ! property_exists($node, '$schema')) {
+            return false;
+        }
+
+        if ($this->siblingsIgnored[$file] && is_string($node->{'$ref'} ?? null)) {
+            return false;
+        }
+
+        return $this->documents->idKeyword($node) !== $this->idKeywords[$file]
+            || $this->documents->ignoresRefSiblings($node) !== $this->siblingsIgnored[$file];
     }
 
-    private function embeddedBase(string|null $base, mixed $node): string|null
+    /** Marks the resources in a subtree the walker does not follow as unknown. */
+    private function forget(string $file, string|null $base, mixed $node): void
     {
         if (! $node instanceof stdClass) {
-            return null;
+            return;
         }
 
-        $id = is_string($node->{'$id'} ?? null) ? $node->{'$id'} : $node->id;
-        [$uri] = explode('#', (string) $id, 2);
-
-        return $uri === '' ? null : $this->paths->resolve($base, $uri);
+        $base = $this->embeddedBase($base, $node);
+        $this->register($file, $base, null);
+        foreach ($this->keywords->subschemas($node) as $child) {
+            $this->forget($file, $base, $child);
+        }
     }
 
-    /** @return array<string, string> anchor names by the keyword declaring them */
-    private function anchors(stdClass $node, string $file): array
+    private function embeddedBase(string|null $base, stdClass $node): string|null
     {
-        $anchors = [];
-        foreach (['$anchor', '$dynamicAnchor'] as $keyword) {
-            $name = $node->{$keyword} ?? null;
-            if (! is_string($name)) {
-                continue;
-            }
-
-            $anchors[$keyword] = $name;
+        $id = $node->{'$id'} ?? $node->id ?? null;
+        if (! is_string($id)) {
+            return $base;
         }
 
-        $idKeyword = $this->idKeywords[$file];
-        $id = $node->{$idKeyword} ?? null;
-        $ignored = $this->siblingsIgnored[$file] && is_string($node->{'$ref'} ?? null);
-        if (is_string($id) && str_starts_with($id, '#') && ! $ignored) {
-            $anchors[$idKeyword] = substr($id, 1);
-        }
+        [$uri] = explode('#', $id, 2);
 
-        return $anchors;
+        return $uri === '' ? $base : $this->paths->resolve($base, $uri);
     }
 }
