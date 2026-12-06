@@ -226,10 +226,6 @@ final class SchemaResources
             return false;
         }
 
-        if ($this->siblingsIgnored[$file] && is_string($node->{'$ref'} ?? null)) {
-            return false;
-        }
-
         return $this->documents->idKeyword($node) !== $this->idKeywords[$file]
             || $this->documents->ignoresRefSiblings($node) !== $this->siblingsIgnored[$file];
     }
@@ -241,22 +237,34 @@ final class SchemaResources
             return;
         }
 
-        $base = $this->embeddedBase($base, $node);
-        $this->register($file, $base, null);
-        foreach ($this->keywords->subschemas($node) as $child) {
-            $this->forget($file, $base, $child);
+        foreach ($this->embeddedBases($base, $node) as $embedded) {
+            $this->register($file, $embedded, null);
+            foreach ($this->keywords->subschemas($node) as $child) {
+                $this->forget($file, $embedded, $child);
+            }
         }
     }
 
-    private function embeddedBase(string|null $base, stdClass $node): string|null
+    /**
+     * Bases a node may start under either id keyword, as the dialect deciding which
+     * one counts is not followed.
+     *
+     * @return array<string, string|null>
+     */
+    private function embeddedBases(string|null $base, stdClass $node): array
     {
-        $id = $node->{'$id'} ?? $node->id ?? null;
-        if (! is_string($id)) {
-            return $base;
+        $bases = [];
+        foreach (['$id', 'id'] as $keyword) {
+            $id = $node->{$keyword} ?? null;
+            if (! is_string($id)) {
+                continue;
+            }
+
+            [$uri] = explode('#', $id, 2);
+            $embedded = $uri === '' ? $base : $this->paths->resolve($base, $uri);
+            $bases[(string) $embedded] = $embedded;
         }
 
-        [$uri] = explode('#', $id, 2);
-
-        return $uri === '' ? $base : $this->paths->resolve($base, $uri);
+        return $bases === [] ? [(string) $base => $base] : $bases;
     }
 }

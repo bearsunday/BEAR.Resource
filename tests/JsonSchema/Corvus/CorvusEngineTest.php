@@ -518,6 +518,11 @@ class CorvusEngineTest extends TestCase
                 '{"u":{"age":200,"addr":{"zip":"12345"}}}',
                 [['/u/age', 'maximum', ['maximum' => 3]], ['/u/addr/zip', 'maxLength', ['maxLength' => 2]]],
             ],
+            '$id beside $ref under an embedded 2020-12 $schema' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$ref":"#/definitions/e"}},"definitions":{"e":{"$id":"sub/emb.json",' . self::D20 . ',"$ref":"int.json","maximum":100}}}', 'int.json' => '{' . self::D7 . ',"maximum":1000}', 'sub/int.json' => '{' . self::D7 . ',"maximum":3000}'],
+                '{"a":5000}',
+                [['/a', 'maximum', []], ['/a', 'maximum', []]],
+            ],
             'pointer through an annotation with $id' => [
                 ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$ref":"#/x-stuff/s/definitions/t"}},"x-stuff":{"s":{"$id":"sub/s.json","definitions":{"t":{"$ref":"x.json"}}}}}', 'x.json' => '{' . self::D7 . ',"maximum":3}', 'sub/x.json' => '{' . self::D7 . ',"maximum":100}'],
                 '{"a":200}',
@@ -647,6 +652,11 @@ class CorvusEngineTest extends TestCase
                 ['r.json' => '{' . self::D20 . ',"properties":{"a":{"$ref":"inner.json"}},"$defs":{"e":{"$id":"emb.json",' . self::D7 . ',"definitions":{"x":{"$id":"inner.json","type":"boolean"}}}}}', 'inner.json' => '{' . self::D20 . ',"type":"integer"}'],
                 ['a' => '1'],
                 [['/a', 'type', []]],
+            ],
+            'draft-04 id beside $id in an embedded resource' => [
+                ['r.json' => '{' . self::D7 . ',"properties":{"a":{"$ref":"int.json"}},"definitions":{"e":{"$id":"other.json","id":"int.json",' . self::D4 . ',"type":"string"}}}', 'int.json' => '{' . self::D7 . ',"type":"integer"}'],
+                ['a' => '1'],
+                [],
             ],
             'surrounding whitespace' => [
                 ['r.json' => '{' . self::D7 . ',"properties":{"i":{"type":"integer"},"n":{"type":"number"},"m":{"type":"number"},"z":{"type":"integer"}}}'],
