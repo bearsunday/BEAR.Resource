@@ -72,6 +72,7 @@ final class SchemaResources
         return ['file' => $parent['file'], 'base' => $this->rebase($parent['base'], $node, $parent['file']), 'node' => $node];
     }
 
+    /** @psalm-assert-if-true stdClass $node */
     public function declaresId(mixed $node): bool
     {
         return $node instanceof stdClass && (is_string($node->{'$id'} ?? null) || is_string($node->id ?? null));
@@ -222,7 +223,7 @@ final class SchemaResources
      */
     private function switchesDialect(mixed $node, string $file): bool
     {
-        if (! $node instanceof stdClass || ! $this->declaresId($node) || ! property_exists($node, '$schema')) {
+        if (! $this->declaresId($node) || ! property_exists($node, '$schema')) {
             return false;
         }
 

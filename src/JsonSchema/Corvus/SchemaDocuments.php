@@ -88,9 +88,9 @@ final class SchemaDocuments
 
     /**
      * Corvus does not recognise the `https://` spelling of the draft-04/06/07 ids and
-     * would compile such a document as draft-07, so rewrite it. Documents without `$schema` are compiled as draft-07, which does
-     * not know draft-04's boolean `exclusiveMinimum`/`exclusiveMaximum`; fail instead
-     * of silently ignoring them.
+     * would compile such a document as draft-07, so rewrite it. Documents without
+     * `$schema` are compiled as draft-07, which does not know draft-04's boolean
+     * `exclusiveMinimum`/`exclusiveMaximum`; fail instead of silently ignoring them.
      */
     private function normalizeDialect(stdClass $document, string $path): void
     {

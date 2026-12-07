@@ -1,6 +1,6 @@
 <?php
 
-// Stubs mirroring the corvus_json_schema 0.1.3 extension API.
+// Stubs for the corvus_json_schema extension API.
 
 namespace Corvus\JsonSchema;
 

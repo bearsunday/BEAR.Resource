@@ -24,8 +24,7 @@ use function extension_loaded;
  * file and every file it referenced at compile time keep the same mtime and size;
  * a rewrite that keeps both (same second, same byte length) is not detected.
  *
- * Each document follows its root `$schema`; documents without it are compiled as
- * draft-07.
+ * Documents without `$schema` are compiled as draft-07.
  * Request arguments are validated as a JSON object; response bodies are
  * passed through as decoded, so `{}` and `[]` stay distinct.
  *

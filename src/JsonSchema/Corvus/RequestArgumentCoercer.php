@@ -20,13 +20,9 @@ use function trim;
 /**
  * Turns string request arguments into the scalar type the schema declares for them.
  *
- * Scope is deliberately small: top-level properties only, string input only, and
- * only when the declared type does not accept a string. Arguments the resource
- * method type-hints (`int $id`) are already typed when the interceptor runs; this
- * covers untyped / `string` / `mixed` parameters that a schema types as
- * integer, number or boolean. Nested values are left untouched. `$ref` chains on
- * the root and on a property are followed until a schema declares the property
- * or its `type`.
+ * Only top-level string arguments are converted, and only when the declared type
+ * does not accept a string. `$ref` chains on the root and on a property are
+ * followed until a schema declares the property or its `type`.
  *
  * Casting is strict: boolean accepts only `true` / `false`, integer only digits with
  * an optional minus, number only a numeric string without surrounding whitespace.
