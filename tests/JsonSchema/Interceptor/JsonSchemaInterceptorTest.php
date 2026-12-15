@@ -17,6 +17,8 @@ use BEAR\Resource\JsonSchema\SeoInput;
 use BEAR\Resource\JsonSchemaExceptionNullHandler;
 use BEAR\Resource\JsonSchemaRequestExceptionNullHandler;
 use BEAR\Resource\ResourceObject;
+use Phar;
+use PharData;
 use PHPUnit\Framework\TestCase;
 use Ray\Aop\MethodInterceptor;
 use Ray\Aop\MethodInvocation;
@@ -29,6 +31,7 @@ use function file_put_contents;
 use function is_string;
 use function sys_get_temp_dir;
 use function tempnam;
+use function uniqid;
 use function unlink;
 
 class JsonSchemaInterceptorTest extends TestCase
@@ -193,6 +196,26 @@ class JsonSchemaInterceptorTest extends TestCase
         $ro = $this->invokeInputDtoResource('onOptions', [new ArticleInput('Hello', 'hello'), new SeoInput('Hello SEO')]);
 
         $this->assertSame(['metaTitle' => 'Hello SEO', 'slug' => 'hello', 'title' => 'Hello'], $ro->body);
+    }
+
+    public function testSchemasInPharArchive(): void
+    {
+        $archive = sys_get_temp_dir() . '/' . uniqid('bear-resource-schemas-') . '.tar';
+        (new PharData($archive))->buildFromDirectory(dirname(__DIR__, 2) . '/Fake', '#/json_(schema|validate)/#');
+        $interceptor = new JsonSchemaInterceptor(
+            'phar://' . $archive . '/json_schema',
+            'phar://' . $archive . '/json_validate',
+            new JsonSchemaExceptionNullHandler(),
+            new JsonSchemaRequestExceptionNullHandler(),
+        );
+
+        try {
+            $ro = $interceptor->invoke(new ReflectiveMethodInvocation(new FakeUser(), 'onGet', [20], [$interceptor]));
+
+            $this->assertSame(200, $ro->code);
+        } finally {
+            Phar::unlinkArchive($archive);
+        }
     }
 
     /** @param list<mixed> $arguments */
