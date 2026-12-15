@@ -39,6 +39,7 @@ use function json_encode;
 use function property_exists;
 use function sprintf;
 use function str_replace;
+use function str_starts_with;
 
 use const JSON_THROW_ON_ERROR;
 
@@ -191,7 +192,8 @@ final readonly class JsonSchemaInterceptor implements JsonSchemaInterceptorInter
     private function validate(array|stdClass $target, string $schemaFile): Validator
     {
         $validator = new Validator();
-        $schema = (object) ['$ref' => 'file://' . $schemaFile];
+        $uri = str_starts_with($schemaFile, 'phar://') ? $schemaFile : 'file://' . $schemaFile;
+        $schema = (object) ['$ref' => $uri];
         $scanArray = is_array($target) ? $target : $this->deepArray($target);
         $validator->validate($scanArray, $schema, Constraint::CHECK_MODE_TYPE_CAST);
 
