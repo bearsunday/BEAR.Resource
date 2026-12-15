@@ -37,6 +37,8 @@ use function tempnam;
 use function uniqid;
 use function unlink;
 
+use const PHP_OS_FAMILY;
+
 class JsonSchemaInterceptorTest extends TestCase
 {
     private JsonSchemaInterceptor $jsonSchemaIntercetor;
@@ -223,6 +225,10 @@ class JsonSchemaInterceptorTest extends TestCase
 
     public function testSchemaPathContainingSchemeSeparator(): void
     {
+        if (PHP_OS_FAMILY === 'Windows') {
+            $this->markTestSkipped('Windows paths cannot contain a colon.');
+        }
+
         $base = sys_get_temp_dir() . '/' . uniqid('bear-resource-schemas-');
         $dir = $base . '/v1:/json_schema';
         mkdir($dir, 0777, true);
