@@ -26,9 +26,12 @@ use Ray\Aop\ReflectiveMethodInvocation;
 use ReflectionMethod;
 
 use function assert;
+use function copy;
 use function dirname;
 use function file_put_contents;
 use function is_string;
+use function mkdir;
+use function rmdir;
 use function sys_get_temp_dir;
 use function tempnam;
 use function uniqid;
@@ -215,6 +218,34 @@ class JsonSchemaInterceptorTest extends TestCase
             $this->assertSame(200, $ro->code);
         } finally {
             Phar::unlinkArchive($archive);
+        }
+    }
+
+    public function testSchemaPathContainingSchemeSeparator(): void
+    {
+        $base = sys_get_temp_dir() . '/' . uniqid('bear-resource-schemas-');
+        $dir = $base . '/v1:/json_schema';
+        mkdir($dir, 0777, true);
+        $fakeDir = dirname(__DIR__, 2) . '/Fake';
+        copy($fakeDir . '/json_schema/user.json', $dir . '/user.json');
+        copy($fakeDir . '/json_schema/name.json', $dir . '/name.json');
+        $interceptor = new JsonSchemaInterceptor(
+            $base . '/v1://json_schema',
+            $fakeDir . '/json_validate',
+            new JsonSchemaExceptionNullHandler(),
+            new JsonSchemaRequestExceptionNullHandler(),
+        );
+
+        try {
+            $ro = $interceptor->invoke(new ReflectiveMethodInvocation(new FakeUser(), 'onGet', [20], [$interceptor]));
+
+            $this->assertSame(200, $ro->code);
+        } finally {
+            unlink($dir . '/user.json');
+            unlink($dir . '/name.json');
+            rmdir($dir);
+            rmdir($base . '/v1:');
+            rmdir($base);
         }
     }
 

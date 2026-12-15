@@ -36,9 +36,9 @@ use function is_object;
 use function is_string;
 use function json_decode;
 use function json_encode;
+use function preg_match;
 use function property_exists;
 use function sprintf;
-use function str_contains;
 use function str_replace;
 
 use const JSON_THROW_ON_ERROR;
@@ -51,6 +51,7 @@ use const JSON_THROW_ON_ERROR;
 final readonly class JsonSchemaInterceptor implements JsonSchemaInterceptorInterface
 {
     private const HEADER_ETAG = 'ETag';
+    private const URI_SCHEME = '#^[a-z][a-z\d+.-]*://#i';
 
     /** @psalm-pure */
     public function __construct(
@@ -192,8 +193,7 @@ final readonly class JsonSchemaInterceptor implements JsonSchemaInterceptorInter
     private function validate(array|stdClass $target, string $schemaFile): Validator
     {
         $validator = new Validator();
-        // A schema directory inside a phar is already a URI (phar://...).
-        $uri = str_contains($schemaFile, '://') ? $schemaFile : 'file://' . $schemaFile;
+        $uri = preg_match(self::URI_SCHEME, $schemaFile) === 1 ? $schemaFile : 'file://' . $schemaFile;
         $schema = (object) ['$ref' => $uri];
         $scanArray = is_array($target) ? $target : $this->deepArray($target);
         $validator->validate($scanArray, $schema, Constraint::CHECK_MODE_TYPE_CAST);
