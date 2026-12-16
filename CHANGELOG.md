@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.37.1] - 2026-12-16
 
 ### Fixed
 - `#[JsonSchema]` validates against schemas inside a phar (`phar://` schema directories); it threw `ResourceNotFoundException`.
@@ -291,7 +291,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Please refer to the git history for changes in earlier versions.
 
-[Unreleased]: https://github.com/bearsunday/BEAR.Resource/compare/1.31.2...HEAD
 [1.31.2]: https://github.com/bearsunday/BEAR.Resource/compare/1.31.1...1.31.2
 [1.31.1]: https://github.com/bearsunday/BEAR.Resource/compare/1.31.0...1.31.1
 [1.31.0]: https://github.com/bearsunday/BEAR.Resource/compare/1.30.0...1.31.0
