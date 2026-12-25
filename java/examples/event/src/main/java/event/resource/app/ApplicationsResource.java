@@ -17,7 +17,6 @@ import java.time.Clock;
 import java.util.Locale;
 import org.springframework.dao.DataAccessException;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 @ResourceUri("app://self/applications")
 class ApplicationsResource {
@@ -87,8 +86,6 @@ class ApplicationsResource {
             if (applications.byEmail(eventId, address).isEmpty()) {
                 throw e;
             }
-
-            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
 
             return Problems.alreadyApplied(eventId);
         }

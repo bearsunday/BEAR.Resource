@@ -2,7 +2,6 @@ package bear.resource.spring;
 
 import bear.resource.BodyTree;
 import bear.resource.DataLoader;
-import bear.resource.JsonSchema;
 import bear.resource.LinkException;
 import bear.resource.ParameterConverter;
 import bear.resource.ResourceClient;
@@ -14,8 +13,6 @@ import java.util.List;
 import java.util.Map;
 import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.aop.Advisor;
-import org.springframework.aop.support.DefaultPointcutAdvisor;
-import org.springframework.aop.support.annotation.AnnotationMatchingPointcut;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
@@ -39,6 +36,8 @@ import org.springframework.context.annotation.Role;
 import org.springframework.core.Ordered;
 import org.springframework.core.ResolvableType;
 import org.springframework.core.convert.TypeDescriptor;
+import org.springframework.transaction.interceptor.TransactionAttributeSource;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.springframework.util.ClassUtils;
 import org.springframework.web.servlet.ViewResolver;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -143,10 +142,12 @@ public class BearResourceAutoConfiguration {
 
     @Bean
     @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
-    static Advisor jsonSchemaAdvisor(BearResourceProperties properties, ObjectProvider<JsonMapper> json, ObjectProvider<BodyTree> trees) {
-        return new DefaultPointcutAdvisor(
-                AnnotationMatchingPointcut.forMethodAnnotation(JsonSchema.class),
-                new JsonSchemaInterceptor(properties.jsonSchemaDir(), properties.jsonValidateDir(), json, trees));
+    static Advisor jsonSchemaAdvisor(ObjectProvider<BearResourceProperties> settings, ObjectProvider<JsonMapper> json, ObjectProvider<BodyTree> trees) {
+        return new JsonSchemaAdvisor(() -> {
+            var properties = settings.getObject();
+
+            return new JsonSchemaInterceptor(properties.jsonSchemaDir(), properties.jsonValidateDir(), json, trees);
+        });
     }
 
     @Bean
@@ -159,6 +160,16 @@ public class BearResourceAutoConfiguration {
     @ConditionalOnMissingBean(ErrorAttributes.class)
     InputErrorAttributes errorAttributes(InputMessages messages) {
         return new InputErrorAttributes(messages);
+    }
+
+    /** An application without spring-tx has no transaction to roll back. */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(TransactionInterceptor.class)
+    static class Transactions {
+        @Bean
+        static RollbackOnRefusal rollbackOnRefusal(ObjectProvider<TransactionAttributeSource> transactions) {
+            return new RollbackOnRefusal(transactions);
+        }
     }
 
     /** Only Tomcat says why it did not read a form; with another server the form fails as it does without this starter. */
