@@ -1,0 +1,22 @@
+curl -s -i -H 'Accept: application/hal+json' 'http://localhost:8080/shop?shopId=9'
+
+HTTP/1.1 404
+content-type: application/hal+json
+
+{ }
+
+curl -s -i -H 'Accept: application/hal+json' -X 'POST' --data-urlencode 'text=a' 'http://localhost:8080/shop?shopId=2'
+
+HTTP/1.1 409
+content-type: application/hal+json
+
+{ }
+
+curl -s -i -H 'Accept: application/hal+json' 'http://localhost:8080/search'
+
+HTTP/1.1 500
+
+curl -s -i -H 'Accept: application/hal+json' 'http://localhost:8080/elsewhere'
+
+HTTP/1.1 200
+

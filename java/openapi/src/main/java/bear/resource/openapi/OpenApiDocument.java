@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.SortedSet;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -45,7 +46,7 @@ import tools.jackson.databind.node.ObjectNode;
  * The app resources as OpenAPI 3.1.
  *
  * <p>It says what the declarations say and no more. The code a method answers with is not declared, so a success is
- * {@code 2XX} and a refusal is {@code default}.
+ * {@code 2XX} and a refusal is {@code default}, until a story has seen the code.
  */
 final class OpenApiDocument {
     private static final String HAL = "application/hal+json";
@@ -61,6 +62,7 @@ final class OpenApiDocument {
     private final String paramsDir;
     private final ParameterConverter converter;
     private final JsonMapper json;
+    private StoryCodes codes = new StoryCodes();
 
     OpenApiDocument(
             ResourceRegistry registry, SchemaFiles schemas, String bodyDir, String paramsDir, ParameterConverter converter, JsonMapper json) {
@@ -94,8 +96,12 @@ final class OpenApiDocument {
     private record Leading(Link link, Operation from) {
     }
 
-    /** @param place the path the resources are below, with the context path; empty at the root */
-    ObjectNode of(String title, String version, String place) {
+    /**
+     * @param place the path the resources are below, with the context path; empty at the root
+     * @param seen what the stories saw
+     */
+    ObjectNode of(String title, String version, String place, StoryCodes seen) {
+        codes = seen;
         var document = json.createObjectNode().put("openapi", "3.1.0");
         document.putObject("info").put("title", title).put("version", version);
         document.putArray("servers").addObject().put("url", place.isEmpty() ? "/" : place);
@@ -394,7 +400,42 @@ final class OpenApiDocument {
     }
 
     private void describeAnswers(ObjectNode answers, Operation operation) {
-        var success = answers.putObject("2XX").put("description", "Done. The resource chooses the code, and does not declare which.");
+        var seen = codes.of(operation.method().name(), operation.path());
+        var ranges = seen.headMap(400).isEmpty();
+        seen.headMap(300).forEach((code, stories) -> describeSuccess(answers.putObject(code.toString()).put("description", "Done." + in(stories)), operation));
+        seen.subMap(300, 400).forEach((code, stories) -> location(
+                answers.putObject(code.toString()).put("description", "Done. Another resource has the answer: GET it." + in(stories)), "Its path"));
+        if (ranges) {
+            describeSuccess(answers.putObject("2XX").put("description", "Done. The resource chooses the code, and does not declare which."), operation);
+        }
+
+        if (ranges && operation.method() != Method.GET) {
+            location(answers.putObject("3XX").put("description", "Done. Another resource has the answer: GET it."), "Its path");
+        }
+
+        if (!operation.entry().inputs(operation.method()).isEmpty()) {
+            var refused = answers.putObject("400").put("description", "The input does not fit, or the resource refused it with this code itself.");
+            SchemaFiles.reference(refused.putObject("content").putObject(HAL).putObject("schema"), REFUSAL);
+        }
+
+        seen.tailMap(401).forEach((code, stories) -> refusal(answers.putObject(code.toString()).put("description", "Refused, and why." + in(stories))));
+        answers.putObject("5XX").put("description", "A fault of the server.");
+        refusal(answers.putObject("default").put("description", seen.tailMap(401).isEmpty()
+                ? "Refused, and why. The resource chooses the code, such as 404 or 409, and does not declare which."
+                : "Refused with another code, which no story has seen."));
+    }
+
+    private static String in(SortedSet<String> stories) {
+        var first = stories.stream().limit(3).collect(Collectors.joining(", "));
+
+        return (stories.size() == 1 ? " Seen in the story " : " Seen in the stories ") + first + (stories.size() > 3 ? " and " + (stories.size() - 3) + " more." : ".");
+    }
+
+    private static void refusal(ObjectNode answer) {
+        answer.putObject("content").putObject(HAL).putObject("schema").put("type", "object").put("additionalProperties", true);
+    }
+
+    private void describeSuccess(ObjectNode success, Operation operation) {
         if (operation.method() != Method.GET) {
             location(success, "The path of the resource that was made, if one was");
         }
@@ -415,20 +456,6 @@ final class OpenApiDocument {
         if (!links.isEmpty()) {
             success.set("links", links);
         }
-
-        if (operation.method() != Method.GET) {
-            location(answers.putObject("3XX").put("description", "Done. Another resource has the answer: GET it."), "Its path");
-        }
-
-        if (!operation.entry().inputs(operation.method()).isEmpty()) {
-            var refused = answers.putObject("400").put("description", "The input does not fit, or the resource refused it with this code itself.");
-            SchemaFiles.reference(refused.putObject("content").putObject(HAL).putObject("schema"), REFUSAL);
-        }
-
-        answers.putObject("5XX").put("description", "A fault of the server.");
-        answers.putObject("default")
-                .put("description", "Refused, and why. The resource chooses the code, such as 404 or 409, and does not declare which.")
-                .putObject("content").putObject(HAL).putObject("schema").put("type", "object").put("additionalProperties", true);
     }
 
     private static void location(ObjectNode answer, String description) {

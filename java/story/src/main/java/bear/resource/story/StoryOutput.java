@@ -11,12 +11,13 @@ import java.util.function.Supplier;
 
 /**
  * What a run of the stories leaves in {@code target/story} for {@link StoryDocs}: the logs, the trees that are not the
- * approved ones, and whether each story passed.
+ * approved ones, whether each story passed, and where the application is not what the design says.
  */
 final class StoryOutput {
     static final Path DIR = Path.of("target/story");
     static final String RESULTS = "results";
     static final String RECEIVED = "received";
+    static final String CONTRACT = "contract.json";
 
     /** What this run has started: a file of an earlier run is not added to. */
     static final Set<Path> STARTED = ConcurrentHashMap.newKeySet();

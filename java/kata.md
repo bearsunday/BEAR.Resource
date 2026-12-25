@@ -263,6 +263,7 @@ class TodoListPage {
 - フォームは GET と POST だけ。PUT と DELETE の遷移には、POST を受けるページを作り、app に渡す。
 - **`action` と `href` は `th:action="@{/todos}"` のように書く。** Spring Security の CSRF トークンは、`th:action` のフォームにだけ入る。素の `action` だと 403 になる。
 - 利用者が入力する項目は、ページでは `@Nullable String` で受け、そのまま app に渡す。必須にすると、欠けたときにページの手前で 400 になり、app が見るほかの項目の誤りを一緒に出せない。
+- フォームの改行（CR LF）は LF 1 文字にしてから渡すので、`maxLength` は `<textarea maxlength>` と同じに数える。NUL の入った文字と、UTF-8 でない入力は 400 になる。
 - レイアウトの引数に、本文と同じ名前を付けない。`page(title, …)` とすると、画面の `${title}` が本文の題名でなくレイアウトの引数になる。
 - `th:if` と `th:replace` を同じ要素に書かない。`th:replace` が先に効く。
 - 出すかどうかが状態や読む人で変わるリンクとフォームは、`_links` で書く。`<form th:if="${_links.doSubmitRequest}" th:action="${_links.doSubmitRequest.href}" method="post">`。本文の値で埋まった href が入り、外したものは null。条件を足すときは `${_links.x} and ${条件}` と、式を分ける。一覧の行のリンクは、まだ手で書く。
@@ -337,6 +338,24 @@ new HttpStoryRunner(base, headers, "/kata", Set.of("birthDate", "phone")).run(st
 
 例: [`AbstractStoryTest`](examples/todo-bear/src/test/java/todo/AbstractStoryTest.java)（Fake と SQL の両方）、[`ApiStoryTest`](examples/todo-bear/src/test/java/todo/ApiStoryTest.java)、[`PageStoryTest`](examples/todo-bear/src/test/java/todo/PageStoryTest.java)。
 
+### 設計と照らし合わせる
+
+ALPS に書いたことを、リソースと比べます。アプリごとに、テストを 1 本置きます（例: [`AlpsTest`](examples/clinic/src/test/java/clinic/AlpsTest.java)）。
+
+```java
+@Test
+void theApplicationIsWhatTheDesignSays() {
+    new AlpsContract(registry).verify();   // ResourceRegistry は @Autowired
+}
+```
+
+状態とリソース、遷移とリンク、遷移の項目と引数、状態の項目と JSON Schema を比べ、違いを `alps.json` の行と、クラスやスキーマの名前で言います。**仕様を変えるときは、ALPS を先に直してこれを流します。** 直す所の一覧になります。
+
+- わざと違うものは、`.except("出た 1 行", "理由")` と 1 件ずつ書く。
+- 見るのは名前だけ。受け取った引数で絞っているか、画面の `href`、権限は見ない。ストーリーと、別の値の行を置いたテストで確かめる。
+
+詳しくは [`story/README.md`](story/README.md)。
+
 ## 12. キャッシュ
 
 ```java
@@ -399,12 +418,11 @@ Resource<Void> onPut(Long id, @Valid ArticleUpdate input) {
 
 ## 確かめること
 
-- [ ] ALPS の遷移が、すべてどこかの `@Link` の rel にある
+- [ ] `AlpsContract` が通り、`.except` のどれにも理由がある
 - [ ] 決まりのひとつひとつに、守るコードかスキーマか SQL がある
 - [ ] リソースに `if` で書いた状態の判断と、`withhold` の表は、SQL の `WHERE` と揃っている
 - [ ] 断る応答は、すべて `message` を持つ
 - [ ] `Instant.now()` と `UUID.randomUUID()` が、リソースに無い
-- [ ] ALPS の状態の項目が JSON Schema に、遷移の項目が行き先の引数にある
 - [ ] リンクの引数が増えたら、画面の `href` も直した。一覧の絞り込みの条件は、別の値の行を置いて、出ないことを確かめた
 - [ ] Fake と実 DB の両方で、同じストーリーが通る
 - [ ] 条件の付いた DELETE と UPDATE は、対象でない行が残ることも確かめた（ストーリーの終わりの状態には出ないことがある）
