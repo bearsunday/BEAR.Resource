@@ -1,0 +1,2 @@
+{"$ref": "#/$defs/list", "$defs": {"slot": {"properties": {"time": {"type": "string"}}}, "list": {"type": "object", "properties": {
+  "doctorId": {"type": "integer"}, "date": {"type": "string"}, "slots": {"type": "array", "items": {"$ref": "#/$defs/slot"}}}}}}
