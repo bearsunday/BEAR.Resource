@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OrderRef",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "description": "Order ID"
+    }
+  }
+}

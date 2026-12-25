@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ShopOrderList",
+  "description": "Orders to send.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orders"
+  ],
+  "properties": {
+    "orders": {
+      "type": "array",
+      "description": "First paid, first",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "orderId",
+          "address",
+          "total",
+          "paidAt"
+        ],
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "description": "Order ID"
+          },
+          "address": {
+            "type": "string",
+            "description": "Where it is sent"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Total in yen",
+            "minimum": 0
+          },
+          "paidAt": {
+            "type": "string",
+            "description": "Paid",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ProductList",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "products"
+  ],
+  "properties": {
+    "products": {
+      "type": "array",
+      "description": "By name",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "productId",
+          "name",
+          "price",
+          "stock"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "Product ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Product name"
+          },
+          "price": {
+            "type": "integer",
+            "description": "Price in yen",
+            "minimum": 0
+          },
+          "stock": {
+            "type": "integer",
+            "description": "How many are left",
+            "minimum": 0
+          }
+        }
+      }
+    }
+  }
+}

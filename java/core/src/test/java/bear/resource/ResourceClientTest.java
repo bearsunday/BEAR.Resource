@@ -29,6 +29,22 @@ class ResourceClientTest {
         }
     }
 
+    @ResourceUri("app://self/door")
+    static class DoorResource {
+        @Link(rel = "next", href = "app://self/item{?id}")
+        Resource<Item> onGet(String withheld) {
+            return Resource.ok(new Item(1, null)).withhold(withheld);
+        }
+    }
+
+    @ResourceUri("app://self/hall")
+    static class HallResource {
+        @Embed(rel = Embed.SELF, src = "app://self/door?withheld=next")
+        Resource<Void> onGet() {
+            return Resource.empty();
+        }
+    }
+
     @ResourceUri("app://self/broken")
     static class BrokenResource {
         @Link(rel = "typo", href = "app://self/itme{?id}")
@@ -44,6 +60,8 @@ class ResourceClientTest {
     ResourceClientTest() {
         registry.register(ItemResource.class, ItemResource::new);
         registry.register(PaintResource.class, PaintResource::new);
+        registry.register(DoorResource.class, DoorResource::new);
+        registry.register(HallResource.class, HallResource::new);
     }
 
     private final ResourceClient client = new ResourceClient(registry, ResourceClient.Options.of(new JdkConverter()));
@@ -53,6 +71,20 @@ class ResourceClientTest {
     void theBodyFillsTheHrefAndTheLinkQueryReplacesIt() {
         assertThat(user.get("app://self/item?id=1#link=self:next").content()).isEqualTo(new Item(1, null));
         assertThat(user.get("app://self/item?id=1#link=self:next?id=2&color=dark+blue").content()).isEqualTo(new Item(2, "dark blue"));
+    }
+
+    @Test
+    void aWithheldLinkIsNotFollowed() {
+        assertThat(user.get("app://self/door?withheld=next").resource().withheld()).containsExactly("next");
+        assertThatThrownBy(() -> user.get("app://self/door?withheld=next#link=self:next"))
+                .isInstanceOf(LinkException.class).hasMessageContaining("withholds rel:next");
+        assertThat(user.get("app://self/hall").resource().withheld()).containsExactly("next");
+    }
+
+    @Test
+    void onlyADeclaredLinkIsWithheld() {
+        assertThatThrownBy(() -> user.get("app://self/door?withheld=nxet"))
+                .isInstanceOfSatisfying(ResourceException.class, e -> assertThat(e.code()).isEqualTo(500));
     }
 
     @Test

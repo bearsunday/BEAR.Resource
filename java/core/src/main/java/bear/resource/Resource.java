@@ -19,7 +19,6 @@ import org.jspecify.annotations.Nullable;
 public final class Resource<T> implements Serializable {
     public static final String LOCATION = "Location";
 
-
     private final int code;
     private final Map<String, String> headers;
     private final @Nullable T body;

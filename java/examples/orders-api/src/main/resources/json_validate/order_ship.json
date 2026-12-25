@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "doShipOrder",
+  "type": "object",
+  "required": [
+    "orderId",
+    "trackingNumber"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "trackingNumber": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50,
+      "pattern": "[^\\s\\u3000]"
+    }
+  }
+}

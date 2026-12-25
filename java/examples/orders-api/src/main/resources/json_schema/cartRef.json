@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CartRef",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cartId"
+  ],
+  "properties": {
+    "cartId": {
+      "type": "string",
+      "description": "Cart ID"
+    }
+  }
+}

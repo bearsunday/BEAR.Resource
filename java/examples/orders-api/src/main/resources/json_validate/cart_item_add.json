@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "doAddToCart",
+  "type": "object",
+  "required": [
+    "cartId",
+    "productId",
+    "quantity"
+  ],
+  "properties": {
+    "cartId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "productId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+    }
+  }
+}
