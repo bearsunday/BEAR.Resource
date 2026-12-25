@@ -74,9 +74,34 @@ public interface TodoCommand {
 
 ## 確かめたデータベース
 
-SQLite と、H2 の標準、PostgreSQL、MySQL の各モードで、同じテストが通ります。**PostgreSQL と MySQL の本物では試していません。** H2 のモードは文法の一部をまねるだけで、型の厳しさまでは同じになりません。
+SQLite、H2（標準、PostgreSQL、MySQL の各モード）、PostgreSQL 18、MySQL 8.4 で、同じテストが通ります。
 
-`Instant` と `LocalDate` は文字列、`Boolean` は 1 か 0 で渡します。SQLite と H2 は列の型に変えますが、PostgreSQL は `timestamp` や `boolean` の列に、そのままでは受け付けないはずです（`CAST(:doneAt AS timestamp)` か、接続の `stringtype=unspecified` が要る見込み）。
+本物の PostgreSQL と MySQL のテストは、接続先を渡したときだけ動き、渡さなければ Skipped と出ます。
+
+```sh
+docker run -d --rm --name media-query-postgres -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:18-alpine
+docker run -d --rm --name media-query-mysql -e MYSQL_ROOT_PASSWORD=test -e MYSQL_DATABASE=test -p 127.0.0.1:53306:3306 mysql:8.4
+export POSTGRESQL_URL='jdbc:postgresql://127.0.0.1:55432/postgres?user=postgres&password=test'
+export MYSQL_URL='jdbc:mysql://127.0.0.1:53306/test?user=root&password=test'
+mvn -pl media-query -am test
+docker stop media-query-postgres media-query-mysql
+```
+
+### この module が合わせる違い
+
+- 日付と時刻は文字列で渡す。文字列を受け付けない PostgreSQL にだけ、日付と時刻として渡す。
+- `Instant` は、PostgreSQL と H2 ではタイムゾーンの有る列（`timestamptz`）にも無い列にも、セッションのタイムゾーンによらず同じ時点で入る。
+- NULL に、引数の型を付けて渡す。PostgreSQL は、型の無い NULL の `:done IS NULL` を断るため。
+
+### SQL や表の側で合わせる違い
+
+| データベース | すること |
+|---|---|
+| PostgreSQL | 真偽の列は `BOOLEAN` にし、SQL には `TRUE` と `FALSE` を書く（`INTEGER` の列に `boolean` は入らない）。`TRUE` と `FALSE` は、ほかの 3 つでもそのまま通る |
+| PostgreSQL | 時刻を条件から外すときは `CAST(:from AS timestamp) IS NULL` と書く。書かないと、値があっても無くても例外になる。`LocalDate` と、時刻でない型には要らない |
+| MySQL | 時点は `DATETIME` の列に入れる。`TIMESTAMP` の列は、セッションが UTC でないと**黙って違う時点になる**。使うなら、接続に `connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true` を付ける |
+
+PostgreSQL の `enum` や `jsonb` の列は試していません。文字列は型付きで渡るので、SQL に `CAST` が要るはずです。
 
 ## 設定
 
