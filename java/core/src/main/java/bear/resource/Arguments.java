@@ -34,6 +34,20 @@ final class Arguments {
         return names;
     }
 
+    /** The parameters a request fills, one for each of {@link #names}. */
+    static List<Parameter> inputs(Executable handler) {
+        var inputs = new ArrayList<Parameter>();
+        for (var parameter : handler.getParameters()) {
+            if (parameter.getType().isRecord() && parameter.getType() != UploadedFile.class) {
+                inputs.addAll(inputs(constructor(parameter.getType())));
+            } else {
+                inputs.add(parameter);
+            }
+        }
+
+        return inputs;
+    }
+
     /** The names a request has to give. */
     static List<String> required(Executable handler) {
         var names = new ArrayList<String>();

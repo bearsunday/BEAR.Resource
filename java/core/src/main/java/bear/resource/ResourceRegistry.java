@@ -2,6 +2,7 @@ package bear.resource;
 
 import java.lang.reflect.Executable;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Parameter;
 import java.lang.reflect.ParameterizedType;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -40,6 +41,16 @@ public final class ResourceRegistry {
         /** The names a request gives the parameters of the method by. */
         public Set<String> parameters(Method method) {
             return Set.copyOf(Arguments.names(handler(method)));
+        }
+
+        /** What a request fills: the parameters of the method, with the components of a record in the place of the record. */
+        public List<Parameter> inputs(Method method) {
+            return Arguments.inputs(handler(method));
+        }
+
+        /** The names a request has to give: what is neither {@code @Nullable} nor has a {@link Default}. */
+        public Set<String> required(Method method) {
+            return Set.copyOf(Arguments.required(handler(method)));
         }
 
         public List<Link> links(Method method) {

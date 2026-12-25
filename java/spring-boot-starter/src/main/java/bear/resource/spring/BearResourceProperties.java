@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param jsonValidateDir the classpath directory of the schemas of parameters
  */
 @ConfigurationProperties("bear.resource")
-record BearResourceProperties(
+public record BearResourceProperties(
         @DefaultValue("") String http,
         @DefaultValue("json_schema/") String jsonSchemaDir,
         @DefaultValue("json_validate/") String jsonValidateDir) {

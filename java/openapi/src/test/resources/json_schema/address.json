@@ -1,0 +1,1 @@
+{"type": "object", "$defs": {"line": {"type": "string", "minLength": 3}}}

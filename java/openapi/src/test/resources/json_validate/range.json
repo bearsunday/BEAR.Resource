@@ -1,0 +1,5 @@
+{
+  "type": "object",
+  "properties": {"from": {"type": ["integer", "null"]}, "to": {"type": ["integer", "null"]}},
+  "anyOf": [{"properties": {"from": {"type": "integer"}}}, {"properties": {"to": {"type": "integer"}}}]
+}
