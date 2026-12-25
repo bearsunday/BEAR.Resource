@@ -9,6 +9,7 @@ import bear.resource.ResourceObserver;
 import bear.resource.ResourceRegistry;
 import bear.resource.ResourceUri;
 import jakarta.servlet.DispatcherType;
+import jakarta.validation.Validator;
 import java.util.List;
 import java.util.Map;
 import org.apache.tomcat.util.http.InvalidParameterException;
@@ -169,6 +170,22 @@ public class BearResourceAutoConfiguration {
         @Bean
         static RollbackOnRefusal rollbackOnRefusal(ObjectProvider<TransactionAttributeSource> transactions) {
             return new RollbackOnRefusal(transactions);
+        }
+    }
+
+    /** What a resource declares with Bean Validation, on an input or a parameter, is checked before the method is called. */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(Validator.class)
+    static class Validation {
+        @Bean
+        @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+        static Advisor validInputAdvisor(ObjectProvider<Validator> validator) {
+            return ValidInput.advisor(validator);
+        }
+
+        @Bean
+        SmartInitializingSingleton validatorOfResources(ResourceRegistry registry, ObjectProvider<Validator> validator) {
+            return () -> ValidInput.requireValidator(registry, validator);
         }
     }
 
