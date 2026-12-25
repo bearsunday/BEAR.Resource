@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.AuthenticationEntryPoint;
@@ -31,6 +32,13 @@ class SecurityConfig {
     SecurityConfig(@Value("${bear.resource.http:}") String http, JsonMapper json) {
         this.api = http.equals("app");
         this.json = json;
+    }
+
+    /** A browser asks for the icon by itself. The chains below would give it a session of its own, which would replace the user's. */
+    @Bean
+    @Order(0)
+    SecurityFilterChain icon(HttpSecurity http) {
+        return http.securityMatcher("/favicon.ico").authorizeHttpRequests(requests -> requests.anyRequest().permitAll()).build();
     }
 
     /** Until the sign-in of the company is connected (oauth2Login goes here), no organizer can sign in. */

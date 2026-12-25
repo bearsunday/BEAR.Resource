@@ -5,9 +5,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import bear.resource.story.HttpStoryRunner;
 import bear.resource.story.Story;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lending.domain.SampleData;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
@@ -54,6 +61,27 @@ abstract class AbstractPageTest {
 
     static Document html(HttpStoryRunner.Page page) {
         return Jsoup.parse(page.view());
+    }
+
+    /** The browser asks for the icon by itself, without the session the sign-in has just begun. */
+    @Test
+    void theIconOfABrowserDoesNotEndTheSessionOfTheSignIn() throws Exception {
+        var origin = "http://localhost:" + port;
+        try (var http = HttpClient.newHttpClient(); var icons = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()) {
+            var login = http.send(HttpRequest.newBuilder(URI.create(origin + "/login")).build(), HttpResponse.BodyHandlers.ofString());
+            var icon = icons.send(HttpRequest.newBuilder(URI.create(origin + "/favicon.ico")).build(), HttpResponse.BodyHandlers.discarding());
+            var session = Stream.of(login, icon).flatMap(answer -> answer.headers().allValues("Set-Cookie").stream())
+                    .filter(cookie -> cookie.startsWith("JSESSIONID=")).map(cookie -> cookie.split(";")[0]).reduce((first, last) -> last).orElseThrow();
+            var form = Jsoup.parse(login.body()).select("main form:has([name=id])").first();
+            var body = form.select("[name=id], [name=_csrf]").stream()
+                    .map(field -> field.attr("name") + '=' + URLEncoder.encode(field.attr("value"), StandardCharsets.UTF_8)).collect(Collectors.joining("&"));
+            var answer = http.send(HttpRequest.newBuilder(URI.create(origin + "/login")).header("Cookie", session)
+                    .header("Content-Type", "application/x-www-form-urlencoded").POST(HttpRequest.BodyPublishers.ofString(body)).build(),
+                    HttpResponse.BodyHandlers.discarding());
+
+            assertThat(answer.statusCode()).isEqualTo(302);
+            assertThat(icon.statusCode()).isEqualTo(404);
+        }
     }
 
     @ParameterizedTest
