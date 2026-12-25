@@ -52,4 +52,9 @@ class ApiStoryTest extends AbstractHttpStoryTest {
         assertThat(page.code()).isEqualTo(400);
         assertThat(page.view()).contains("dueDate");
     }
+
+    @Test
+    void aTitleThatIsTooLongIsRefused() {
+        assertThat(user().send("POST", "/todos", Map.of("listId", "1", "title", "a".repeat(1000))).code()).isEqualTo(400);
+    }
 }

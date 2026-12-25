@@ -203,3 +203,4 @@ new StoryRunner(registry, options).run(story, "/kata/golden");
 - [ ] 断る応答は、すべて `message` を持つ
 - [ ] `Instant.now()` と `UUID.randomUUID()` が、リソースに無い
 - [ ] Fake と実 DB の両方で、同じストーリーが通る
+- [ ] 条件の付いた DELETE と UPDATE は、対象でない行が残ることも確かめた（ストーリーの終わりの状態には出ないことがある）
