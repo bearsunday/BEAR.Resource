@@ -33,7 +33,7 @@ Creating a list with the existing name "Work" is refused with 409.
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
+Todo (/lists)
 My Lists
 Work 18
 Personal 7
@@ -56,9 +56,9 @@ Create a list
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
+Todo (/lists)
 List name is already used
-See my lists
+See my lists (/lists)
 ```
 
 </details>

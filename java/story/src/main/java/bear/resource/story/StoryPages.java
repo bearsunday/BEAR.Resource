@@ -32,6 +32,9 @@ final class StoryPages {
     /** What the page a story starts at calls itself, by its URI: a story of the API alone starts at the same data. */
     private final Map<String, String> starts = new LinkedHashMap<>();
 
+    /** What is around most of the pages of an actor, as the header is. It is told once, and not again with each screen. */
+    private final Map<@Nullable Integer, List<ScreenWords.Part>> everywhere = new LinkedHashMap<>();
+
     record Page(String title, String markdown) {
     }
 
@@ -53,6 +56,14 @@ final class StoryPages {
                 starts.putIfAbsent(start(report), report.screens().getFirst().heading());
             }
         }
+
+        var screens = new LinkedHashMap<@Nullable Integer, List<StoryReport.Screen>>();
+        reports.forEach(report -> screens.computeIfAbsent(report.story().actor(), actor -> new ArrayList<>()).addAll(report.screens()));
+        screens.forEach((actor, seen) -> {
+            var times = new LinkedHashMap<ScreenWords.Part, Integer>();
+            seen.forEach(screen -> screen.around().stream().distinct().forEach(part -> times.merge(part, 1, Integer::sum)));
+            everywhere.put(actor, times.keySet().stream().filter(part -> times.get(part) * 2 > seen.size()).toList());
+        });
     }
 
     private static String start(StoryReport report) {
@@ -164,6 +175,7 @@ final class StoryPages {
             untagged.forEach(report -> text.append(indexRow(report)));
         }
 
+        text.append(everywhere());
         if (!alps.transitions().isEmpty()) {
             text.append("\n<a id=\"unfollowed\"></a>\n\n## ").append(say("Unfollowed Transitions", "たどられていない遷移")).append(" (").append(unfollowed().size()).append(")\n\n");
             unfollowed().forEach(id -> text.append("- `").append(id).append('`').append(titled(id)).append('\n'));
@@ -176,6 +188,23 @@ final class StoryPages {
         }
 
         return text.toString();
+    }
+
+    private String everywhere() {
+        var text = new StringBuilder();
+        everywhere.forEach((actor, parts) -> {
+            if (!parts.isEmpty()) {
+                text.append(everywhere.size() == 1 ? "" : "**" + (actor == null ? say("Nobody signed in", "ログインしていない人") : inline(actor(actor))) + "**\n\n")
+                        .append(fenced(parts.stream().map(ScreenWords.Part::words).collect(Collectors.joining("\n"))));
+            }
+        });
+
+        return text.isEmpty() ? "" : "\n<a id=\"everywhere\"></a>\n\n## " + say("Words on Every Page", "どの画面にもある言葉") + "\n\n"
+                + say("The stories tell them only where a page has others.", "ストーリーのページには、これと違う画面のときだけ書く。") + "\n\n" + text.toString().stripTrailing() + '\n';
+    }
+
+    private String actor(Integer actor) {
+        return rules.actors().getOrDefault(actor, actor.toString());
     }
 
     private void count(StringBuilder text, String what, List<StoryReport> which) {
@@ -254,6 +283,9 @@ final class StoryPages {
         }
 
         var message = report.checks().get("message");
+        if (report.checks().isEmpty() && !report.story().screen().isEmpty()) {
+            return "`" + report.story().code() + "` " + report.story().screen().stream().map(StoryPages::inline).collect(Collectors.joining("<br>"));
+        }
 
         return "`" + report.story().code() + "` " + (message == null
                 ? report.checks().entrySet().stream().map(check -> inline(check.getKey()) + ": " + inline(check.getValue())).collect(Collectors.joining("<br>"))
@@ -305,8 +337,7 @@ final class StoryPages {
         var name = starts.get(start(report));
         var text = new StringBuilder("**").append(say("Steps", "たどった道")).append("**\n\n");
         if (report.story().actor() != null) {
-            var actor = rules.actors().get(report.story().actor());
-            text.append(say("Signed in as: ", "ログインしている人: ")).append(inline(actor == null ? report.story().actor().toString() : actor)).append("\n\n");
+            text.append(say("Signed in as: ", "ログインしている人: ")).append(inline(actor(report.story().actor()))).append("\n\n");
         }
 
         text.append("1. ").append(say("Open", "開く")).append(": ").append(name == null ? "" : "**" + inline(name) + "** ").append('`').append(start.path()).append('`').append(inputs(StoryReport.texts(start.query()))).append('\n');
@@ -334,6 +365,15 @@ final class StoryPages {
             report.checks().forEach((name, value) -> text.append("| ").append(inline(name)).append(" | ").append(inline(value))
                     .append(screen == null ? "" : " | " + inline(screen.shown(name))).append(" |\n"));
             text.append('\n');
+            if (report.passed() && !report.isCompared()) {
+                text.append("> ").append(say("The values were not compared: this run followed the story on the pages alone.", "値は比べていない。この実行では、画面だけでたどった。")).append("\n\n");
+            }
+        }
+
+        if (!report.story().screen().isEmpty()) {
+            text.append(say("On the screen:", "画面にある言葉:")).append("\n\n");
+            report.story().screen().forEach(words -> text.append("- ").append(inline(words)).append('\n'));
+            text.append('\n');
         }
 
         return text.toString();
@@ -346,6 +386,11 @@ final class StoryPages {
         }
 
         var text = new StringBuilder("<details open><summary>").append(say("Screen Log", "画面")).append(" (").append(report.screens().size()).append(")</summary>\n\n");
+        var known = everywhere.getOrDefault(report.story().actor(), List.of());
+        if (!known.isEmpty()) {
+            text.append(say("[Words on every page](index.md#everywhere) are left out.", "[どの画面にもある言葉](index.md#everywhere)は省いた。")).append("\n\n");
+        }
+
         for (var screen : report.screens()) {
             if (screen.number() > 0) {
                 var step = report.steps().get(screen.number() - 1);
@@ -357,8 +402,12 @@ final class StoryPages {
                 text.append("<p><a href=\"").append(source(report, screen)).append("\">").append(picture(report, screen, 1280)).append("</a></p>\n\n");
             }
 
+            var tags = screen.around().stream().map(ScreenWords.Part::tag).toList();
+            known.stream().filter(part -> !tags.contains(part.tag())).forEach(part -> text.append("> ")
+                    .append(say("Not here, though on every page: ", "どの画面にもあるのに、ここには無い言葉: ")).append(inline(part.words().replace("\n", " / "))).append("\n\n"));
+
             text.append(forBrowser ? "<details><summary>" : "<details open><summary>").append(say("The words on the screen", "画面の言葉")).append("</summary>\n\n")
-                    .append(fenced(screen.words())).append("</details>\n\n");
+                    .append(fenced(screen.words(known))).append("</details>\n\n");
         }
 
         return text.append("</details>\n\n").toString();

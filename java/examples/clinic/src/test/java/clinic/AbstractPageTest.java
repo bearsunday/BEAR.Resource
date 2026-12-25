@@ -143,7 +143,7 @@ abstract class AbstractPageTest {
     void theSignInLeadsBackToTheChosenSlot() {
         var browser = browser();
         var asked = browser.follow("app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=09%3A00");
-        assertThat(asked.location()).endsWith("/login");
+        assertThat(asked.path()).isEqualTo("/login");
         assertThat(signIn(browser, ActingUser.NAKAMURA)).isEqualTo("/questionnaire");
 
         assertThat(signIn(browser(), ActingUser.NAKAMURA)).isEqualTo("/my-bookings");

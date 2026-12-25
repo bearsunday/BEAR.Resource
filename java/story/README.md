@@ -126,6 +126,16 @@ open examples/todo-bear/docs/stories/index.html
 
 Node.js か Playwright が無ければ、画像の代わりに画面の言葉が出ます。`.md` は、画像を撮っても撮らなくても同じです。
 
+### リンクの行き先と、どの画面にもある言葉
+
+画面の言葉では、リンクのうしろに行き先を書きます。`1 / 2 次へ (/inbox?sort=amount&page=2)` のようになるので、「次へ」が並べ方の引数を忘れると、その行の差分に出ます。
+
+- 一覧の行（`li`、`tr`）の中のリンクには書きません。どの行も、ID だけが違う同じ行き先になるためです。`nav` の中なら、`li` でも書きます。**行のリンクの行き先の間違いは、差分に出ません。** そのリンクをたどるストーリーで確かめます。
+- UUID と時刻は `…`、名前に `token`、`csrf`、`secret`、`passw` を含む値は `***` にします。自分のサーバーの名前とポート、`#` だけのリンク、`tel:` や `mailto:` は書きません。
+- フォームの送り先と、隠した項目は書きません。
+
+`body` のすぐ下の `header`、`nav`、`footer` は、ログインしている人ごとに、半分より多くの画面で同じ言葉なら、index の「どの画面にもある言葉」に 1 度だけ書きます。ストーリーのページでは省き、違う言葉の画面にはその言葉を、まるごと無い画面には無いことを書きます。上の帯を変えたときの差分は、ログインしている人ごとに 1 か所と、それと違う画面の分だけになります。だれの画面に何が増えたかも、そこで見比べられます。
+
 ### 載せない値
 
 `docs/stories` は Git に入るので、個人の情報に当たる値は、テストのときに名前で伏せます。
@@ -149,10 +159,81 @@ new HttpStoryRunner(base, headers, "/kata", Set.of("birthDate", "phone"))      /
 
 パスを変えるときは、`bear.resource.story.StoryDocs` に渡します（括弧は既定）。
 
-- `--stories=`（`src/test/resources/kata/stories.json`）、`--golden=`（`src/test/resources/kata/golden`）
+- `--stories=`（`src/test/resources/kata/stories.json`。無ければ `--rules` の隣の `stories.json`）、`--golden=`（`src/test/resources/kata/golden`）
 - `--rules=`（`src/test/resources/stories.md`）、`--alps=`（`src/test/resources/alps.json`）
 - `--public=`（`src/main/resources/static`。画面の CSS と画像）
 - `--out=`（`docs/stories`）、`--node=`（`node`。空なら画像を撮らない）
+
+## リソースを使わないアプリに足す
+
+`@Controller` と Thymeleaf で書いたアプリでも、リソースを 1 つも書かずに、画面をたどるストーリーと Story Docs を足せます。本体のクラスパスには何も増えません。Spring Boot 4 と Java 21 で確かめています。Spring Boot 3.5 では、`jackson-annotations` を 2.21 に上げれば動きました（小さなアプリで確かめただけです）。
+
+**1. 依存を 1 行足す。** ほかに付いてくるのは、テストの範囲の core、jsoup、commonmark だけです。
+
+```xml
+<dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-story</artifactId><version>0.1.0-SNAPSHOT</version><scope>test</scope></dependency>
+```
+
+**2. たどるリンクとフォームに、名前を class で付ける。** 開くものは `go…`、変えるものは `do…` とします。
+
+```html
+<a class="goArticle" th:href="@{/articles/{id}(id=${article.id})}" th:text="${article.title}"></a>
+<form class="doCreateArticle" th:action="@{/articles}" method="post">
+```
+
+**3. 決まりを `src/test/resources/stories.md` に、ストーリーを `stories.json` に書く。** 画面では `body` を比べません。代わりに `screen` に、終わりの画面にある言葉を書きます。
+
+```json
+[{"name": "Employee writes an article", "actor": 1, "code": 200, "path": "/articles/4",
+  "uri": "app://self/articles#link=self:goNewArticle,self:doCreateArticle?title=Holidays&body=Ask+early.&authorId=2",
+  "screen": ["Holidays\nby Abe\nAsk early."]}]
+```
+
+- `app://self` は、そのアプリ自身です。後ろは最初に開く URL、`#link=` は押す順です。
+- `screen` の 1 つは、画面の言葉の 1 行そのまま、または続いた数行です。1 度動かすと、失敗の文と Story Docs に画面の言葉が出るので、それを読んで写します。`次へ (/inbox?page=2)` のように行き先ごと写すと、行き先も比べます。行の間に何も無いことも確かめるので、「下書きは一覧に出ない」は、一覧の行を続けて書けば確かめられます。
+- **`screen` を必ず書いてください。** 書かなければ、番号とパスしか比べません。Spring の画面は、断るときも 200 を返すことが多いので、番号では断りと成功を区別できません。
+- 一覧の行は、値で選びます。`self:goArticle?articleId=2` は、パスか `href` の query か隠しフィールドに `2` を持つ `goArticle` を押します。値を持つ行が無ければ失敗します。
+
+**4. テストを 1 つ書く。**
+
+```java
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@Import(FixedTime.class)                  // 止めた Clock の @Primary の Bean
+@Sql({"/reset.sql", "/data.sql"})         // 1 件ごとに、見本のデータに戻す
+class StoryTest {
+    @LocalServerPort
+    private int port;
+
+    static List<Story> stories() {
+        return Story.load("/stories.json");
+    }
+
+    @ParameterizedTest
+    @MethodSource("stories")
+    void story(Story story) {
+        var browser = new HttpStoryRunner(URI.create("http://localhost:" + port), Map.of("Accept", "text/html", "Accept-Language", "en"));
+        if (story.actor() != null) {      // Spring Security が作るログイン画面のフォームの class は login-form
+            browser.follow("app://self/login#link=self:login-form?username=user&password=password");
+        }
+
+        browser.run(story);
+    }
+}
+```
+
+- サーバーは別のスレッドで動くので、テストに `@Transactional` を付けても、見本のデータは見えず、元にも戻りません。`@Sql` で消して入れ直します。自動で振る番号も戻します（H2 なら `TRUNCATE TABLE article RESTART IDENTITY`）。
+- 本体が `UUID.randomUUID()` や `LocalDate.now()` を直接呼んでいれば、そこだけは本体を直します。`Clock` と、Spring の `org.springframework.util.IdGenerator` を Bean にして受け取り、テストで `() -> new UUID(0, 1)` に替えます。
+- 自分で作ったログイン画面なら、そのフォームに `class="doLogin"` を付けて、同じようにたどります。CSRF のトークンは、ブラウザーと同じように、フォームのものを送ります。
+
+**5. 作る。** `docs/stories/*.md` を Git に入れ、`*.html` と `screens/` は入れません。
+
+```bash
+mvn test exec:java -Dexec.mainClass=bear.resource.story.StoryDocs -Dexec.classpathScope=test
+```
+
+`src/test/resources/alps.json` は無くても作れます。遷移の一覧を書いて置くと、「たどられていない遷移」と、画面の状態の名前が出ます。
+
+**たどれないもの。** JavaScript が書き換える画面と、JavaScript が送るフォームはたどれません。リンクを返さない JSON の API は、1 回の GET だけを確かめられます（`Accept` を `application/json` にし、`body` と比べる）。API や、画面にボタンが無いことで守っている決まりには、今ある MockMvc のテストを `Test:` でつなぎます。
 
 ## 変わった所を読む
 
@@ -176,6 +257,8 @@ cp target/story/received/<ストーリー>.stree.txt src/test/resources/kata/gol
 - PHP 版の Markdown は記録と画像も含む。こちらの Markdown は差分で読む分だけを持ち、記録と画像は HTML に出す。
 - ストーリーのページは、画面を先、記録を後に置く。押したボタンの文字、入れた値、画面での値の見え方も書く。
 - 画像はページ全体を 2 倍の細かさで撮る（PHP 版は 1280×900）。
+- 画面の言葉では、リンクの行き先を書き、どの画面にもある言葉を index にまとめる。
+- 画面の言葉では、選べるボタンを `[ ]`、選んであるものを `[*]`、選べないものを `[-]` と書く。
 - 画面の値の見え方は、値の名前と同じ class の要素から取る。
 - ALPS の遷移の図（作るには Node.js の `asd` が別に要る）、`--alps-url`、`--source-url`、`story-accept` は無い。
 - 記録を PHP 版の `story-docs` に読ませると、index の道すじと、たどられていない遷移は同じになる（ToDo と稟議で確かめた）。golden の木を描く `stree` には、今も PHP が要る。文書を作るだけなら要らない。

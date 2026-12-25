@@ -44,7 +44,7 @@ The user opens the list "Work" from the list of lists. Open todos come in order 
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
+Todo (/lists)
 My Lists
 Work 18
 Personal 7
@@ -67,10 +67,10 @@ Create a list
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
-My Lists
+Todo (/lists)
+My Lists (/lists)
 Work
-All Open Done
+All (/todos?listId=1) Open (/todos?listId=1&done=0) Done (/todos?listId=1&done=1)
 Todo Title []
 Note
 Due Date []
@@ -116,7 +116,7 @@ done Book a meeting room (2) 2026-01-11 normal
 Reopen
 done Write the release notes (2) 2026-01-22 high
 Reopen
-1 / 2 Next
+1 / 2 Next (/todos?listId=1&done=&page=2)
 Clear completed todos
 List Name [Work]
 Rename the list

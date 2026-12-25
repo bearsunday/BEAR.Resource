@@ -51,8 +51,11 @@ public final class StoryDocs {
         new StoryDocs(options).write();
     }
 
+    /** The stories of an application that does not take its goldens from a kata are beside its rules. */
     private Path path(String option) {
-        return Path.of(options.get(option));
+        var path = Path.of(options.get(option));
+
+        return option.equals("stories") && !Files.exists(path) ? path("rules").resolveSibling("stories.json") : path;
     }
 
     private void write() {
@@ -73,7 +76,7 @@ public final class StoryDocs {
         for (var story : stories) {
             var received = read(StoryOutput.DIR.resolve(StoryOutput.RECEIVED).resolve(story.slug() + TREE));
             var tree = received.isEmpty() ? read(path("golden").resolve(story.slug() + TREE)) : received;
-            reports.add(StoryReport.of(story, rules.of(story), failures(story), tree, log("http", story), log("html", story), states));
+            reports.add(StoryReport.of(story, rules.of(story), failures(story), isCompared(story), tree, log("http", story), log("html", story), states));
         }
 
         var differences = AlpsContract.Told.read(read(StoryOutput.DIR.resolve(StoryOutput.CONTRACT)));
@@ -93,7 +96,7 @@ public final class StoryDocs {
     private static @Nullable String failures(Story story) {
         @Nullable String failures = null;
         for (var way : List.of("resource", "http", "html")) {
-            var file = StoryOutput.DIR.resolve(StoryOutput.RESULTS).resolve(story.slug() + '.' + way + ".txt");
+            var file = result(story, way);
             if (Files.exists(file)) {
                 var failure = read(file).strip();
                 failures = (failures == null ? "" : failures) + (failure.isEmpty() ? "" : way + ": " + failure + '\n');
@@ -101,6 +104,14 @@ public final class StoryDocs {
         }
 
         return failures;
+    }
+
+    private static boolean isCompared(Story story) {
+        return Files.exists(result(story, "resource")) || Files.exists(result(story, "http"));
+    }
+
+    private static Path result(Story story, String way) {
+        return StoryOutput.DIR.resolve(StoryOutput.RESULTS).resolve(story.slug() + '.' + way + ".txt");
     }
 
     private static String log(String way, Story story) {

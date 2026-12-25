@@ -33,10 +33,10 @@ None.
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
-My Lists
+Todo (/lists)
+My Lists (/lists)
 Moving
-All Open Done
+All (/todos?listId=6) Open (/todos?listId=6&done=0) Done (/todos?listId=6&done=1)
 Todo Title []
 Note
 Due Date []
@@ -62,7 +62,7 @@ Delete the list
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
+Todo (/lists)
 My Lists
 Work 18
 Personal 7

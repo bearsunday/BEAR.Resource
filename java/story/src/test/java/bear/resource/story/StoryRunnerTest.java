@@ -53,7 +53,7 @@ class StoryRunnerTest {
     /** The tree that is left for the reader to accept is one to commit. */
     @Test
     void whatIsHiddenIsNotInTheTree() throws IOException {
-        var story = new Story("A secret", "app://self/guest?partnerPhone=0123", 200, "/guest", Map.of(), null, null, null, null, null, false);
+        var story = new Story("A secret", "app://self/guest?partnerPhone=0123", 200, "/guest", Map.of(), null, null, null, null, null, false, null);
         var runner = new StoryRunner(ResourceClient.of(new Guest()), Set.of("phone"));
 
         assertThatThrownBy(() -> runner.run(story, "/kata/golden")).hasMessageContaining("[FILTERED]").message().doesNotContain("0123");
@@ -72,7 +72,7 @@ class StoryRunnerTest {
     void norIsItInTheReasonOfAFailure() {
         var runner = new StoryRunner(ResourceClient.of(new Host()), Set.of("phone"));
         for (var key : new String[] {"home", "home.phone", "home.token"}) {
-            var story = new Story("A secret", "app://self/host", 200, "/host", Map.of(key, 1), null, null, null, null, null, false);
+            var story = new Story("A secret", "app://self/host", 200, "/host", Map.of(key, 1), null, null, null, null, null, false, null);
 
             assertThatThrownBy(() -> runner.run(story, "/kata/golden")).isInstanceOf(AssertionError.class)
                     .hasMessageContaining(key).hasMessageNotContainingAny("0123", "s3cret");
@@ -83,7 +83,7 @@ class StoryRunnerTest {
     @Test
     void theFileOfARowIsSentAndADownloadCanBeTheEnd() {
         var runner = new StoryRunner(ResourceClient.of(new Start(), new File()));
-        var story = new Story("No golden", "app://self/start#link=self:doAttach", 200, "/file", Map.of(), Map.of("attachment", "tests/fixtures/note.txt"), null, null, null, null, false);
+        var story = new Story("No golden", "app://self/start#link=self:doAttach", 200, "/file", Map.of(), Map.of("attachment", "tests/fixtures/note.txt"), null, null, null, null, false, null);
 
         assertThatThrownBy(() -> runner.run(story, "/kata/golden")).isInstanceOf(AssertionError.class).hasMessageContaining("No /kata/golden/no-golden");
         assertThat(received).isEqualTo("note.txt text/plain hello");

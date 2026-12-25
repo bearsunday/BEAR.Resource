@@ -329,7 +329,7 @@ var end = user.request(Method.GET, "app://self/todos?listId=1#link=self:goTodo?t
 
 `StoryRunner` は golden と比べるので、PHP と `tools/stree` が要ります。
 
-**`HttpStoryRunner`** は、同じ行を HTTP でたどります。フォームからは、ブラウザーと同じように、画面が値を入れた項目を拾います。利用者が書く値は行に書きます。ログインは、たどる前に `send("POST", "/login", …)` で済ませます。画面に出た値は見ないので、題名や入力欄の中身は別に確かめます。
+**`HttpStoryRunner`** は、同じ行を HTTP でたどります。フォームからは、ブラウザーと同じように、画面が値を入れた項目を拾います。利用者が書く値は行に書きます。ログインは、たどる前に `send("POST", "/login", …)` で済ませます。行に `screen` を書くと、終わりの画面に出た言葉も比べます。`次へ (/inbox?page=2)` のように行き先ごと書くと、行き先も比べます。
 
 **記録に残さない値**は、名前で伏せます。`birthDate` と書けば、`partner_birth_date` や、行の中の `birthDate` も伏せます。golden では `[FILTERED]` になります。
 

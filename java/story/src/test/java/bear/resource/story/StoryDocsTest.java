@@ -13,6 +13,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,8 @@ import org.junit.jupiter.api.io.TempDir;
 class StoryDocsTest {
     private static final String ROWS = """
             [{"name": "Docs: a memo is written", "uri": "app://self/memos#link=self:doWrite?text=Milk", "code": 200, "path": "/memos",
-              "body": {"memos.0.text": "Milk"}, "description": "It comes first.", "actor": 1, "flow": ["flow-write"], "apiOnly": false},
+              "body": {"memos.0.text": "Milk"}, "description": "It comes first.", "actor": 1, "flow": ["flow-write"],
+              "screen": ["Memos\\nMemos of Hanako"]},
              {"name": "Docs: an empty memo is refused", "uri": "app://self/memos#link=self:doWrite?text=", "code": 400, "path": "/memos",
               "body": {}, "flow": ["flow-write"], "apiOnly": false},
              {"name": "Docs: nobody ran this", "uri": "app://self/memos", "code": 200, "path": "/memos", "body": {}, "flow": [], "apiOnly": true}]""";
@@ -39,6 +41,8 @@ class StoryDocsTest {
     private static final String ALPS = """
             {"alps": {"descriptor": [{"id": "Memos", "title": "My memos"}, {"id": "goMemos", "type": "safe", "rt": "#Memos"},
               {"id": "doWrite", "type": "unsafe", "rt": "#Memos", "title": "Write"}, {"id": "doDelete", "type": "idempotent", "rt": "#Memos"}]}}""";
+
+    private static final String HEADER = "<header><a href=\"/\">Notebook</a></header>";
 
     @TempDir
     private Path dir;
@@ -96,9 +100,11 @@ class StoryDocsTest {
                 .contains("- [A new memo comes first.](rules.md#a-new-memo-comes-first)")
                 .contains("1. **Add** `doWrite`\n    - Text: Milk\n")
                 .contains("| memos.0.text | Milk |  |")
+                .contains("> The values were not compared")
+                .contains("On the screen:\n\n- Memos<br>Memos of Hanako\n")
                 .contains("Signed in as: Hanako")
                 .contains("<b>Memos of Hanako</b> <code>Memos</code>")
-                .contains("```text\nMemos\nMemos of Hanako\nMilk\nText []\nAdd\n```");
+                .contains("```text\nMemos (/memos?sort=new)\nMemos of Hanako\nMilk\nText []\nAdd\n```");
         assertThat(Files.readString(dir.resolve("out/docs-a-memo-is-written.html")))
                 .contains("<a href=\"rules.html#a-new-memo-comes-first\">").contains("--data-urlencode 'text=Milk'").doesNotContain("t0ken");
     }
@@ -123,6 +129,14 @@ class StoryDocsTest {
     }
 
     @Test
+    void aFieldThatWasLeftEmptyIsToldToo() throws IOException {
+        run("Milk");
+        docs();
+
+        assertThat(doc("docs-an-empty-memo-is-refused")).contains("1. **Add** `doWrite`\n    - Text: (empty)\n");
+    }
+
+    @Test
     void aFailureIsNotHidden() throws IOException {
         assertThatThrownBy(() -> run(null)).isInstanceOf(AssertionError.class);
         docs();
@@ -144,6 +158,61 @@ class StoryDocsTest {
         assertThat(dir.resolve("out/mine.md")).exists();
     }
 
+    /** A row of an application without an API has no body: the rules tell what the screen says. */
+    @Test
+    void theEndOfAStoryWithoutABodyIsItsScreen() throws IOException {
+        Files.writeString(dir.resolve("stories.json"), ROWS.replace("\"body\": {\"memos.0.text\": \"Milk\"},", ""));
+        run("Milk");
+        // And they are found beside the rules, without an option
+        StoryDocs.main("--rules=" + dir.resolve("stories.md"), "--alps=" + dir.resolve("alps.json"), "--out=" + dir.resolve("out"), "--node=");
+
+        assertThat(doc("rules")).contains("It comes first. | `200` Memos<br>Memos of Hanako |");
+        assertThat(doc("docs-a-memo-is-written")).doesNotContain("were not compared");
+    }
+
+    /** Who sees what on every page is told once, and a page tells only what is another there. */
+    @Test
+    void whatIsOnEveryPageIsToldOnce() throws IOException {
+        run("Milk");
+        docs();
+
+        assertThat(doc("index")).contains("## Words on Every Page\n").contains("**Hanako**\n\n```text\nNotebook (/)\n```\n\n**Nobody signed in**\n\n```text\nNotebook (/)\n```\n");
+        assertThat(doc("docs-a-memo-is-written")).doesNotContain("Notebook").contains("[Words on every page](index.md#everywhere)");
+
+        // Three of the four pages Hanako sees have it
+        Files.writeString(dir.resolve("stories.json"), ROWS.replace("\"code\": 400", "\"actor\": 1, \"code\": 400"));
+        run("Milk", "<header>Closed</header>");
+        docs();
+        assertThat(doc("docs-a-memo-is-written")).contains("```text\nClosed\nMemos (/memos?sort=new)\n");
+
+        run("Milk", "");
+        docs();
+        assertThat(doc("docs-a-memo-is-written")).containsOnlyOnce("> Not here, though on every page: Notebook (/)\n");
+    }
+
+    @Test
+    void theWordsTellWhatCanBeChosen() {
+        assertThat(ScreenWords.of("""
+                <label><input type="radio" value="9">09:00</label><label><input type="radio" value="10" disabled>10:00</label>
+                <label><input type="checkbox" value="1" checked>All</label>""")).isEqualTo("[ ] 09:00\n[-] 10:00\n[*] All");
+    }
+
+    @Test
+    void aChoiceIsNamedByItsLegend() {
+        var log = """
+                curl -s -i 'http://localhost:8080/slots'
+
+                HTTP/1.1 200
+                Content-Type: text/html
+
+                <form class="goAsk"><fieldset><legend>Time</legend><label><input type="radio" name="time" value="9"><span>09:00</span></label></fieldset>
+                <input type="radio" name="kind" value="a"><button>Next</button></form>
+                """;
+        var story = Story.of("[{\"name\": \"s\", \"uri\": \"app://self/slots#link=self:goAsk?time=9&kind=a\", \"code\": 200, \"path\": \"/ask\"}]").getFirst();
+
+        assertThat(StoryReport.of(story, List.of(), "", false, "", "", log, Map.of()).steps().getFirst().inputs()).containsOnly(Map.entry("Time", "9"), Map.entry("kind", "a"));
+    }
+
     private void docs() {
         StoryDocs.main("--stories=" + dir.resolve("stories.json"), "--rules=" + dir.resolve("stories.md"), "--alps=" + dir.resolve("alps.json"),
                 "--golden=" + dir, "--out=" + dir.resolve("out"), "--node=");
@@ -155,6 +224,11 @@ class StoryDocsTest {
 
     /** @param shown the memo the page shows, or null to answer the first memo with an error */
     private void run(String shown) throws IOException {
+        run(shown, HEADER);
+    }
+
+    /** @param header of the pages that have a memo */
+    private void run(String shown, String header) throws IOException {
         var memos = new String[] {""};
         var server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/memos", exchange -> {
@@ -167,9 +241,9 @@ class StoryDocsTest {
             }
 
             var page = """
-                    <a class="goMemos" href="/memos">Memos</a><h1>Memos of Hanako</h1>%s
+                    %s<main><nav><a class="goMemos" href="/memos?sort=new">Memos</a></nav><h1>Memos of Hanako</h1>%s
                     <form class="doWrite" method="post" action="/memos"><input type="hidden" name="_csrf" value="t0ken%d"/>
-                    <label>Text <input name="text"></label><button>Add</button></form>""".formatted(posts ? "" : memos[0], System.nanoTime()).getBytes(StandardCharsets.UTF_8);
+                    <label>Text <input name="text"></label><button>Add</button></form>""".formatted(posts || memos[0].isEmpty() ? HEADER : header, posts ? "" : memos[0], System.nanoTime()).getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "text/html");
             exchange.sendResponseHeaders(posts ? empty ? 400 : shown == null ? 500 : 303 : 200, page.length);
             exchange.getResponseBody().write(page);
