@@ -125,17 +125,18 @@ final class CacheInterceptor implements MethodInterceptor {
         var kept = cache.find(key);
         if (kept != null) {
             if (outer != null) {
-                outer.include(kept.versions(), kept.complete());
+                outer.include(kept);
             }
 
             return kept.resource();
         }
 
         var reading = new Reading(declared(invocation.getMethod()));
-        reading.dependOn(cache.versions(key.tags()));
+        cache.dependOn(key.tags(), reading);
         var own = reading.versions().size();
         var purges = cache.purges();
         var onlyEmbedsMayNotBeShared = false;
+        Entry keptNow = null;
         Reading.setCurrent(reading);
         try {
             var result = invocation.proceed();
@@ -165,6 +166,7 @@ final class CacheInterceptor implements MethodInterceptor {
             // one, and what was read before it the old state
             if (versions.size() == own || cache.purges().equals(purges)) {
                 cache.keep(key, entry);
+                keptNow = entry;
             }
 
             onlyEmbedsMayNotBeShared = true;
@@ -172,9 +174,18 @@ final class CacheInterceptor implements MethodInterceptor {
             return entry.resource();
         } finally {
             Reading.setCurrent(outer);
-            if (outer != null) {
+            if (outer == null) {
+                if (keptNow == null) {
+                    cache.forget(reading.unneeded());
+                }
+            } else {
                 // Also of a refused request: a 404 that was embedded can become a 200
-                outer.include(reading.versions(), reading.isComplete());
+                if (keptNow == null) {
+                    outer.include(reading);
+                } else {
+                    outer.include(keptNow);
+                }
+
                 if (!onlyEmbedsMayNotBeShared && !reading.isShareable()) {
                     var unpurged = reading.unpurged();
                     if (unpurged == null) {
@@ -206,7 +217,7 @@ final class CacheInterceptor implements MethodInterceptor {
         values.putAll(arguments);
         for (var depends : handler.getAnnotationsByType(DependsOnResource.class)) {
             for (var uri : expand(LinkTemplate.parse(depends.uri()), values)) {
-                reading.dependOn(cache.versions(cache.tagsOfState(uri.base(), uri.query())));
+                cache.dependOn(cache.tagsOfState(uri.base(), uri.query()), reading);
             }
         }
     }

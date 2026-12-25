@@ -67,6 +67,7 @@ public class CacheApplication {
         final Map<String, String> names = new ConcurrentHashMap<>();
         final Map<String, AtomicInteger> reads = new ConcurrentHashMap<>();
         volatile Runnable afterRead = () -> { };
+        volatile Runnable missing = () -> { };
 
         String name(String id) {
             return names.getOrDefault(id, "none");
@@ -108,6 +109,8 @@ public class CacheApplication {
         Resource<Author> onGet(String id) {
             store.read("author");
             if (!store.names.containsKey(id)) {
+                store.missing.run();
+
                 return Resource.notFound(Map.of("message", "none"));
             }
 

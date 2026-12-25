@@ -15,6 +15,7 @@ import bear.resource.cache.CacheApplication.Store;
 import bear.resource.cache.CacheApplication.Title;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -113,6 +114,48 @@ class ResourceCacheTest {
         assertThat(get("app://self/author?id=9").code()).isEqualTo(404);
         store.names.put("9", "New");
         assertThat(get("app://self/author?id=9").code()).isEqualTo(200);
+    }
+
+    private Set<?> keys() {
+        var cache = caches.getCache(ResourceCache.CACHE).getNativeCache();
+
+        return Set.copyOf((cache instanceof com.github.benmanes.caffeine.cache.Cache<?, ?> caffeine ? caffeine.asMap() : (Map<?, ?>) cache).keySet());
+    }
+
+    /** Anybody may ask for any id, and one that is not there must leave nothing behind. */
+    @ParameterizedTest
+    @ValueSource(strings = {"author?id=", "greeting?header=Vary&value=", "pocket?id=", "byline?id=1&unknown="})
+    void whatIsNotKeptLeavesNothing(String uri) {
+        get("app://self/" + uri + "first");
+        var keys = keys();
+        for (var i = 0; i < 100; i++) {
+            get("app://self/" + uri + "none" + i);
+        }
+
+        assertThat(keys()).isEqualTo(keys);
+    }
+
+    @Test
+    void norDoesOneThatFails() {
+        get(ALICE);
+        store.afterRead = () -> {
+            throw new IllegalStateException("no database");
+        };
+        var keys = keys();
+        assertThatThrownBy(() -> get("app://self/author?id=2")).hasMessage("no database");
+        assertThat(keys()).isEqualTo(keys);
+    }
+
+    /** The version of what was refused stays when a state is kept with it: a 404 may become a 200. */
+    @Test
+    void whatIsKeptWithSomethingRefusedIsKeptUntilThatChanges() {
+        assertThat(get("app://self/byline?id=9").body()).isEqualTo(new Title("By nobody"));
+        var reads = store.reads("author");
+        assertThat(get("app://self/byline?id=9").body()).isEqualTo(new Title("By nobody"));
+        assertThat(store.reads("author")).isEqualTo(reads);
+        get("app://self/author?id=9");
+        rename("9", "Ivy");
+        assertThat(get("app://self/byline?id=9").body()).isEqualTo(new Title("By Ivy"));
     }
 
     @Test

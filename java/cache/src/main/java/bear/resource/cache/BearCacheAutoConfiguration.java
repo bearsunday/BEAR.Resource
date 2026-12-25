@@ -8,6 +8,8 @@ import bear.resource.ResourceRegistry;
 import bear.resource.ResourceUri;
 import bear.resource.spring.BearResourceAutoConfiguration;
 import java.util.Arrays;
+import java.util.concurrent.ConcurrentHashMap;
+import org.jspecify.annotations.Nullable;
 import org.springframework.aop.Advisor;
 import org.springframework.aop.support.DefaultPointcutAdvisor;
 import org.springframework.aop.support.StaticMethodMatcherPointcut;
@@ -15,7 +17,9 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
+import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Role;
@@ -29,7 +33,41 @@ public class BearCacheAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     CacheManager cacheManager() {
-        return new ConcurrentMapCacheManager();
+        return new ConcurrentMapCacheManager() {
+            @Override
+            protected Cache createConcurrentMapCache(String name) {
+                return name.equals(ResourceCache.CACHE) ? new ConcurrentMapCache(name, new Limited(), isAllowNullValues()) : super.createConcurrentMapCache(name);
+            }
+        };
+    }
+
+    /**
+     * Starts again when it is full: anybody may ask for one page after another. A state or a version that is not there is
+     * read or made again, so nothing is out of date for it.
+     */
+    private static final class Limited extends ConcurrentHashMap<Object, Object> {
+        private static final long serialVersionUID = 1L;
+        private static final int MOST = 10_000;
+
+        @Override
+        public Object put(Object key, Object value) {
+            makeRoom();
+
+            return super.put(key, value);
+        }
+
+        @Override
+        public @Nullable Object putIfAbsent(Object key, Object value) {
+            makeRoom();
+
+            return super.putIfAbsent(key, value);
+        }
+
+        private void makeRoom() {
+            if (mappingCount() >= MOST) {
+                clear();
+            }
+        }
     }
 
     @Bean
