@@ -27,6 +27,7 @@
     <module>examples/approval</module>
     <module>examples/event</module>
     <module>examples/street-notices</module>
+    <module>examples/clinic</module>
   </modules>
   <dependencyManagement>
     <dependencies>

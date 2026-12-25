@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "doBook",
+  "description": "Input for POST app://self/bookings.",
+  "type": "object",
+  "required": [
+    "date",
+    "time",
+    "patientName",
+    "phone"
+  ],
+  "properties": {
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    },
+    "patientName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50,
+      "pattern": "[^\\s\\u3000]"
+    },
+    "phone": {
+      "type": "string",
+      "pattern": "^0[0-9]{1,4}-?[0-9]{1,4}-?[0-9]{3,4}$"
+    }
+  }
+}
