@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -189,13 +190,28 @@ final class ResourceEndpoint {
     }
 
     private static @Nullable String text(JsonNode value) {
-        return value.isNull() ? null : value.isValueNode() ? value.asString() : value.toString();
+        return value.isNull() ? null : value.isValueNode() ? legible(value.asString()) : value.toString();
+    }
+
+    /** No one can enter a NUL, and PostgreSQL would fail on it. */
+    private static String legible(String text) {
+        if (text.indexOf('\0') >= 0) {
+            throw new ResourceException(400, "A text has a NUL character");
+        }
+
+        return text;
+    }
+
+    /** A browser sends the end of a line as CR LF, and counts it as one character for {@code maxlength}. */
+    private static String entered(String value) {
+        return legible(value.replace("\r\n", "\n"));
     }
 
     /** The query, the fields of a form and the fields of a JSON object. A null in the JSON is a field that was not sent. */
     private Map<String, @Nullable Object> query(AppUri uri, HttpServletRequest request) {
         var parameters = new LinkedHashMap<String, Object>();
-        request.getParameterMap().forEach((name, values) -> parameters.put(name, values.length == 1 ? values[0] : List.of(values)));
+        request.getParameterMap().forEach((name, values) -> parameters.put(
+                name, values.length == 1 ? entered(values[0]) : Arrays.stream(values).map(ResourceEndpoint::entered).toList()));
         // By the names a list has, so that one in the JSON takes the place of the one in the query
         var query = new LinkedHashMap<String, @Nullable Object>(uri.withQuery(parameters).query());
         if (!isJson(request)) {
