@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The pages of the Story Docs in Markdown: the index and a page of each story as BEAR.DevTools has them, and the page of the
@@ -22,6 +23,7 @@ final class StoryPages {
     private final Rules rules;
     private final List<StoryReport> reports;
     private final AlpsProfile alps;
+    private final @Nullable List<AlpsContract.Told> differences;
     private final boolean forBrowser;
 
     /** The words on the button of each transition, for the stories no screen offers it to. */
@@ -34,13 +36,15 @@ final class StoryPages {
     }
 
     /**
+     * @param differences between the design and the application, or null when no test compared them
      * @param forBrowser with the pictures and the logs. Without them the pages are what is kept in Git: a picture is not read
      *     as a difference, and a log says again, in every page, what the words of the screens say once.
      */
-    StoryPages(Rules rules, List<StoryReport> reports, AlpsProfile alps, boolean forBrowser) {
+    StoryPages(Rules rules, List<StoryReport> reports, AlpsProfile alps, @Nullable List<AlpsContract.Told> differences, boolean forBrowser) {
         this.rules = rules;
         this.reports = reports;
         this.alps = alps;
+        this.differences = differences;
         this.forBrowser = forBrowser;
         for (var report : reports) {
             report.steps().stream().filter(step -> !step.label().isEmpty() && !alps.isSafe(step.rel()))
@@ -76,7 +80,9 @@ final class StoryPages {
                 %d of %d transitions not followed""".formatted(
                 rules.all().size(), told().size(), tested().size(), unchecked().size(),
                 reports.size(), reports.stream().filter(StoryReport::passed).count(), failed().size(), notRun().size(), unruled().size(),
-                unfollowed().size(), alps.transitions().size());
+                unfollowed().size(), alps.transitions().size())
+                + (differences == null ? "" : "\n%d not as the design says, %d of them not settled".formatted(
+                        differences.size(), differences.stream().filter(it -> it.reason().isEmpty()).count()));
     }
 
     private String say(String english, String japanese) {
@@ -140,6 +146,10 @@ final class StoryPages {
                     .append(say("Not followed", "たどられていない")).append("**](#unfollowed): ").append(unfollowed().size()).append('\n');
         }
 
+        if (differences != null) {
+            text.append("- [**").append(say("Not as the design says", "設計と違う")).append("**](#differences): ").append(differences.size()).append('\n');
+        }
+
         text.append("\n| " + say("Story | Flow", "ストーリー | 通った道") + " |\n| --- | --- |\n");
         var flows = new LinkedHashMap<String, List<StoryReport>>();
         reports.forEach(report -> report.story().flow().forEach(flow -> flows.computeIfAbsent(flow, name -> new ArrayList<>()).add(report)));
@@ -157,6 +167,12 @@ final class StoryPages {
         if (!alps.transitions().isEmpty()) {
             text.append("\n<a id=\"unfollowed\"></a>\n\n## ").append(say("Unfollowed Transitions", "たどられていない遷移")).append(" (").append(unfollowed().size()).append(")\n\n");
             unfollowed().forEach(id -> text.append("- `").append(id).append('`').append(titled(id)).append('\n'));
+        }
+
+        if (differences != null) {
+            text.append("\n<a id=\"differences\"></a>\n\n## ").append(say("Not as the Design Says", "設計と違う所")).append(" (").append(differences.size()).append(")\n\n");
+            differences.forEach(it -> text.append("- ").append(inline(it.text())).append("<br>")
+                    .append(it.reason().isEmpty() ? say("**not settled**", "**直していない**") : say("Meant: ", "わざと: ") + inline(it.reason())).append('\n'));
         }
 
         return text.toString();

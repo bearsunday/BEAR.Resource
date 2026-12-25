@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Compares the design, an ALPS profile, with the resources of {@code app://}: the states with the resources, the transitions
@@ -75,6 +76,8 @@ public final class AlpsContract {
     /** @throws AssertionError with every difference, and where each is in the design and in the code */
     public void verify() {
         var differences = new Comparison().run();
+        StoryOutput.write(StoryOutput.DIR.resolve(StoryOutput.CONTRACT), JsonMapper.shared().writeValueAsString(
+                differences.stream().map(it -> new Told(it.text(), exceptions.getOrDefault(it.text(), ""))).toList()));
         var told = differences.stream().map(Difference::text).toList();
         var problems = new ArrayList<String>();
         differences.stream().filter(it -> !exceptions.containsKey(it.text())).forEach(it -> problems.add(it.toString()));
@@ -82,6 +85,18 @@ public final class AlpsContract {
         if (!problems.isEmpty()) {
             throw new AssertionError("The application is not what " + alpsFile + " says:\n\n  " + String.join("\n\n  ", problems)
                     + "\n\nWhat is meant: .except(\"the line\", \"why\")");
+        }
+    }
+
+    /**
+     * A difference, as the last run left it for {@link StoryDocs}.
+     *
+     * @param reason why it is meant, or nothing when it is not
+     */
+    record Told(String text, String reason) {
+        /** @return null when no test compared the design */
+        static @Nullable List<Told> read(String json) {
+            return json.isEmpty() ? null : List.of(JsonMapper.shared().readValue(json, Told[].class));
         }
     }
 

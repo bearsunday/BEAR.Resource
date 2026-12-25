@@ -29,6 +29,7 @@ new HttpStoryRunner(URI.create("http://localhost:" + port), Map.of("Accept", "te
 |---|---|
 | `results/` | 通ったか。失敗なら、その文 |
 | `html/`、`http/` | やり取りの記録。[BEAR.DevTools](https://github.com/bearsunday/BEAR.DevTools) の `HttpResource` と同じ形で、`story-docs` と `story-screens` も読める |
+| `contract.json` | 設計との違いと、わざとならその理由 |
 | `received/` | golden と違った、または golden がまだ無い木 |
 
 **毎回同じ結果になるように、時刻と ID をテストで固定してください。** 固定しないと、Story Docs の差分に毎回それが出ます。ポート、日付、Cookie、CSRF のトークンは、記録するときに落とします。`Map.of` は起動のたびに並びが変わるので、断りの本文は項目の名前の順に並べ直して記録します。成功の本文には record を使ってください。
@@ -60,7 +61,7 @@ void theApplicationIsWhatTheDesignSays() {
 
 ```
 doBook takes doctorId, and POST app://self/bookings does not
-    design: alps.json:148
+    design: alps.json:80
     code:   clinic.resource.app.BookingsResource.onPost
 ```
 
@@ -121,7 +122,7 @@ open examples/todo-bear/docs/stories/index.html
 | `*.md` | **Git に入れ、差分で読む** | 決まり、たどった道、確かめた値、画面の言葉。画面の無いストーリーは API のやり取り |
 | `*.html` と `screens/` | ブラウザーで読む。Git には入れない | 上のものに、画面の画像、HTTP の記録、通った道の木を足したもの |
 
-ブラウザーでは `index.html` → 決まりの一覧 → ストーリー、の順に読みます。index の最後の Unfollowed Transitions（たどられていない遷移）は、ALPS にあるのに、どのストーリーもたどっていない遷移です。400 以上で終わったストーリーと失敗したストーリーは、たどったことに数えません。
+ブラウザーでは `index.html` → 決まりの一覧 → ストーリー、の順に読みます。index の最後の Unfollowed Transitions（たどられていない遷移）は、ALPS にあるのに、どのストーリーもたどっていない遷移です。400 以上で終わったストーリーと失敗したストーリーは、たどったことに数えません。その隣の Not as the Design Says（設計と違う所）は、`AlpsContract` が見つけた違いです。`.except` に書いた理由も出ます。照らし合わせるテストが無ければ、この節も出ません。
 
 Node.js か Playwright が無ければ、画像の代わりに画面の言葉が出ます。`.md` は、画像を撮っても撮らなくても同じです。
 
