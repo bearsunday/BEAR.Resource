@@ -1,0 +1,1 @@
+SELECT * FROM tasks ORDER BY id LIMIT 1

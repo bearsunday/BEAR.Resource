@@ -2,11 +2,12 @@ package bear.mediaquery;
 
 import java.util.List;
 import java.util.function.IntSupplier;
+import org.jspecify.annotations.Nullable;
 
 /** Pages of rows that can be counted and sliced. */
-record SlicedPages<T>(int perPage, IntSupplier counter, Slice<T> slice) implements Pages<T> {
+record SlicedPages<T extends @Nullable Object>(int perPage, IntSupplier counter, Slice<T> slice) implements Pages<T> {
     @FunctionalInterface
-    interface Slice<T> {
+    interface Slice<T extends @Nullable Object> {
         List<T> rows(int limit, long offset);
     }
 

@@ -4,12 +4,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import bear.mediaquery.app.App;
+import bear.mediaquery.app.Readings;
 import bear.mediaquery.app.Tasks;
 import bear.mediaquery.app.Tasks.Priority;
 import bear.mediaquery.app.Tasks.Task;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
+import java.util.TimeZone;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,12 +29,15 @@ class MediaQueryTest {
     private Tasks tasks;
 
     @Autowired
+    private Readings readings;
+
+    @Autowired
     private JdbcClient jdbc;
 
     @BeforeEach
     void table() {
         jdbc.sql("DROP TABLE IF EXISTS tasks").update();
-        jdbc.sql("CREATE TABLE tasks (id INTEGER, title VARCHAR(9), due_date DATE, priority VARCHAR(9), open INTEGER, done_at DATETIME, file BLOB)").update();
+        jdbc.sql("CREATE TABLE tasks (id INTEGER, title VARCHAR(9), due_date DATE, priority VARCHAR(9), open INTEGER, done_at TIMESTAMP, file BINARY LARGE OBJECT, note TEXT)").update();
     }
 
     private static Task task(int id) {
@@ -41,9 +48,8 @@ class MediaQueryTest {
     void aRecordIsWrittenAndReadBack() {
         tasks.add(new Task(1, "one", LocalDate.parse("2026-01-20"), Priority.HIGH, false, NOW, new byte[] {1, 2}));
 
-        assertThat(jdbc.sql("SELECT due_date, priority, open, done_at FROM tasks").query().singleRow())
-                .containsEntry("due_date", "2026-01-20").containsEntry("priority", "high")
-                .containsEntry("open", 0).containsEntry("done_at", "2026-01-15 09:00:00");
+        assertThat(jdbc.sql("SELECT CAST(due_date AS VARCHAR(30)) AS a, priority, CAST(open AS VARCHAR(9)) AS b, CAST(done_at AS VARCHAR(30)) AS c FROM tasks")
+                .query().listOfRows().getFirst().values()).containsExactly("2026-01-20", "high", "0", "2026-01-15 09:00:00");
         assertThat(tasks.item(1)).get().usingRecursiveComparison()
                 .isEqualTo(new Task(1, "one", LocalDate.parse("2026-01-20"), Priority.HIGH, false, NOW, new byte[] {1, 2}));
     }
@@ -60,7 +66,9 @@ class MediaQueryTest {
     }
 
     @Test
-    void aTimeIsReadInBothForms() {
+    void aTimeInTextIsReadInBothForms() {
+        jdbc.sql("DROP TABLE tasks").update();
+        jdbc.sql("CREATE TABLE tasks (id INTEGER, title VARCHAR(9), due_date DATE, priority VARCHAR(9), open INTEGER, done_at VARCHAR(40), file BINARY LARGE OBJECT)").update();
         tasks.add(task(1));
         for (var text : List.of("2026-01-15T09:00:00Z", "2026-01-15 09:00:00", "2026-01-15T18:00:00+09:00")) {
             jdbc.sql("UPDATE tasks SET done_at = ?").param(text).update();
@@ -114,5 +122,77 @@ class MediaQueryTest {
         jdbc.sql("INSERT INTO tasks (title, priority, open) VALUES ('x', 'low', 1)").update();
 
         assertThatThrownBy(() -> tasks.list(null)).hasMessageContaining("Task.id is NULL");
+    }
+
+    @Test
+    void aNullIsAValueOfAListAndOfAPage() {
+        tasks.add(task(1));
+        jdbc.sql("INSERT INTO tasks (id) VALUES (2)").update();
+
+        assertThat(readings.titles()).containsExactly("task1", null);
+        assertThat(readings.titlePages().page(1).items()).containsExactly("task1", null);
+        assertThat(Pages.of(Arrays.asList("task1", null), 2).page(1)).isEqualTo(readings.titlePages().page(1));
+    }
+
+    @Test
+    void anInstantIsUtcAndALocalDateTimeIsWhatTheColumnSays() {
+        tasks.add(task(1));
+        var zone = TimeZone.getDefault();
+        try {
+            // Where 02:30 does not exist on that day
+            TimeZone.setDefault(TimeZone.getTimeZone("America/New_York"));
+            tasks.complete(1, Instant.parse("2026-03-08T02:30:00Z"));
+
+            assertThat(tasks.doneAt(1)).contains(Instant.parse("2026-03-08T02:30:00Z"));
+            assertThat(readings.localDoneAt(1)).contains(LocalDateTime.parse("2026-03-08T02:30:00"));
+            assertThat(readings.textDoneAt(1)).contains("2026-03-08 02:30:00");
+            assertThat(readings.countDoneAt(LocalDateTime.parse("2026-03-08T02:30:00"))).isEqualTo(1);
+        } finally {
+            TimeZone.setDefault(zone);
+        }
+    }
+
+    @Test
+    void aFractionIsNotCutOff() {
+        tasks.add(task(2));
+        assertThat(readings.averageId()).isEqualTo(2);
+        tasks.add(task(3));
+
+        assertThat(readings.exactAverageId()).isEqualByComparingTo("2.5");
+        assertThatThrownBy(() -> readings.averageId()).hasMessageContaining("is not a int: 2.5");
+    }
+
+    @Test
+    void aLongTextIsText() {
+        jdbc.sql("INSERT INTO tasks (id, note) VALUES (1, 'long text')").update();
+
+        assertThat(readings.note(1)).isEqualTo("long text");
+    }
+
+    @Test
+    void aBlobIsNotText() {
+        tasks.add(new Task(1, "one", null, Priority.HIGH, false, null, new byte[] {1, 2}));
+
+        assertThatThrownBy(() -> readings.fileAsText(1)).hasMessageContaining("is not a String");
+    }
+
+    @Test
+    void anIntNeedsARow() {
+        assertThatThrownBy(() -> readings.idOf(1)).hasMessageContaining("idOf").hasMessageContaining("no row");
+    }
+
+    @Test
+    void aColumnThatIsThereTwiceIsNotGuessed() {
+        // Said even before there is a row
+        assertThatThrownBy(() -> readings.pairs()).hasMessageContaining("More than one column for Pair.id");
+        assertThat(readings.pairTitles()).isEmpty();
+    }
+
+    @Test
+    void zeroRowsMeansThatNothingWasWritten() {
+        assertThat(readings.renameLast(1)).isZero();
+        tasks.add(task(1));
+
+        assertThatThrownBy(() -> readings.renameLast(1)).hasMessageContaining("renameLast").hasMessageContaining("wrote 1");
     }
 }

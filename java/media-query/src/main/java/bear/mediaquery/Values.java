@@ -1,22 +1,32 @@
 package bear.mediaquery;
 
-import java.sql.Blob;
+import java.math.BigDecimal;
+import java.math.BigInteger;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
 import java.util.Collection;
 import java.util.Locale;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.support.JdbcUtils;
 import org.springframework.util.ClassUtils;
 import org.springframework.util.NumberUtils;
 
-/** Java values as the database keeps them: a time in UTC, an enum as its name in lower case, a boolean as 1 or 0. */
+/** Java values as the database keeps them: an {@link Instant} in UTC, a {@link LocalDateTime} as it is, an enum as its name in lower case, a boolean as 1 or 0. */
 final class Values {
     private static final DateTimeFormatter DATETIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final DateTimeFormatter DATETIME_WITH_FRACTION = new DateTimeFormatterBuilder()
+            .append(DateTimeFormatter.ISO_LOCAL_DATE).appendLiteral(' ').append(DateTimeFormatter.ISO_LOCAL_TIME).toFormatter(Locale.ROOT);
+
+    private static final Set<Class<?>> INTEGERS = Set.of(Byte.class, Short.class, Integer.class, Long.class, BigInteger.class);
 
     private Values() {
     }
@@ -24,6 +34,7 @@ final class Values {
     static @Nullable Object toDb(@Nullable Object value) {
         return switch (value) {
             case Instant time -> DATETIME.format(time.atOffset(ZoneOffset.UTC));
+            case LocalDateTime time -> DATETIME.format(time);
             case LocalDate date -> date.toString();
             case Enum<?> constant -> constant.name().toLowerCase(Locale.ROOT);
             case Boolean flag -> flag ? 1 : 0;
@@ -33,7 +44,13 @@ final class Values {
     }
 
     /** @param where names the value in the message of a value that does not fit */
-    static @Nullable Object fromDb(@Nullable Object value, Class<?> type, String where) {
+    static @Nullable Object read(ResultSet row, int column, Class<?> type, String where) throws SQLException {
+        var value = JdbcUtils.getResultSetValue(row, column);
+        if (value instanceof Timestamp) {
+            // A Timestamp is in the zone of the JVM, where the time of the column may not exist
+            value = row.getObject(column, LocalDateTime.class);
+        }
+
         if (value == null) {
             if (type.isPrimitive()) {
                 throw new IllegalStateException(where + " is NULL, which a " + type + " cannot be");
@@ -45,23 +62,28 @@ final class Values {
         var target = ClassUtils.resolvePrimitiveIfNecessary(type);
         try {
             return target.isInstance(value) ? value : convert(value, target);
-        } catch (IllegalArgumentException | java.time.DateTimeException | SQLException e) {
+        } catch (IllegalArgumentException | ArithmeticException | DateTimeException e) {
             throw new IllegalStateException(where + " is not a " + type.getSimpleName() + ": " + value, e);
         }
     }
 
     @SuppressWarnings("unchecked")
-    private static Object convert(Object value, Class<?> type) throws SQLException {
-        if (value instanceof Blob blob && type == byte[].class) {
-            return blob.getBytes(1, Math.toIntExact(blob.length()));
+    private static Object convert(Object value, Class<?> type) {
+        if (value instanceof byte[]) {
+            throw new IllegalArgumentException("It is binary");
         }
 
         if (type == String.class) {
-            return value.toString();
+            return value instanceof LocalDateTime time ? DATETIME_WITH_FRACTION.format(time) : value.toString();
         }
 
         if (type == Instant.class) {
             return instant(value);
+        }
+
+        if (type == LocalDateTime.class) {
+            // Text with a zone is refused, because the zone would be lost
+            return LocalDateTime.parse(value.toString().replace(' ', 'T'));
         }
 
         if (type == LocalDate.class) {
@@ -79,11 +101,10 @@ final class Values {
                 }
             }
         } else if (Number.class.isAssignableFrom(type)) {
-            var number = (Class<? extends Number>) type;
+            var number = new BigDecimal(value.toString().strip());
 
-            return value instanceof Number from
-                    ? NumberUtils.convertNumberToTargetClass(from, number)
-                    : NumberUtils.parseNumber(value.toString(), number);
+            return NumberUtils.convertNumberToTargetClass(
+                    INTEGERS.contains(type) ? number.toBigIntegerExact() : number, (Class<? extends Number>) type);
         }
 
         throw new IllegalArgumentException("A " + value.getClass().getName() + " does not become a " + type.getName());
@@ -92,7 +113,6 @@ final class Values {
     /** A DATETIME has no zone and is in UTC. */
     private static Instant instant(Object value) {
         return switch (value) {
-            case Timestamp timestamp -> timestamp.toLocalDateTime().toInstant(ZoneOffset.UTC);
             case LocalDateTime time -> time.toInstant(ZoneOffset.UTC);
             default -> {
                 var text = value.toString().replace(' ', 'T');
