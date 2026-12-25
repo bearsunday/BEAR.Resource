@@ -22,7 +22,7 @@ class TodoResource {
 }
 ```
 
-はじめての人は [`tutorial.md`](tutorial.md) から。書き方は [`kata.md`](kata.md) にあります。
+はじめての人は [`tutorial.md`](tutorial.md) から。書き方は [`kata.md`](kata.md) に、作りながら分かったことは [`journal.md`](journal.md) にあります。
 
 ## 動かす
 
