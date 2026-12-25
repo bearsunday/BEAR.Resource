@@ -1,0 +1,1 @@
+{"$defs": {"any": {"$anchor": "party", "type": "object", "properties": {"place": {"$ref": "../place.json"}}}}}

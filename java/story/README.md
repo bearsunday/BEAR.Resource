@@ -51,8 +51,8 @@ void theApplicationIsWhatTheDesignSays() {
 | 設計 | コード |
 |---|---|
 | 状態と、そこから出る遷移 | リソースの `onGet` と、その `@Link` の rel |
-| `safe`、`unsafe`、`idempotent` | GET、POST、PUT か DELETE |
-| 遷移の下の項目 | 行き先のメソッドの引数（record は開く）と、`@Link` の href |
+| `safe`、`unsafe`、`idempotent` | GET、POST、PUT か DELETE。PATCH は `unsafe` でも `idempotent` でもよい |
+| 遷移の下の項目 | 行き先のメソッドの引数（record と、`List<record>` の行は開く）と、`@Link` の href |
 | 状態の下の項目 | `@JsonSchema` のスキーマ。無ければ本文の型 |
 
 どのリソースがどの状態かは、書かなくて構いません。`goTodo` の行き先が ALPS では `#Todo` なので、rel が `goTodo` の `@Link` の先がその状態です。どのリンクも行かない状態だけ、`.state("NoticeFeed", "app://self/notice-feed")` と教えます。
@@ -74,6 +74,7 @@ new AlpsContract(registry)
 ```
 
 - `?token={applicationToken}` のように名前を変えて渡すと、`token` は設計の `applicationToken` と見なします。
+- 一覧の行ごとの遷移は、行のグループの中に書けます（`{"id": "slots", "descriptor": [{"href": "#time"}, {"href": "#doBook"}]}`）。そのグループを持つ状態の遷移と見なします。
 - 設計が `#lines` とだけ書いた一覧の中身は、比べません。
 - href は、本文にある値を渡しているかと、GET が必須とする引数を書いているかを見ます。PUT の項目と、`@Default` のある引数は見ません。
 - **見るのは名前だけです。** 受け取った `doctorId` を SQL が使っているか、値が正しいか、だれが見られるかは、ストーリーで確かめます。同じ名前が本文と一覧の行の両方にあると、片方が消えても分かりません。

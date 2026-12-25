@@ -1,0 +1,2 @@
+{"type": "object",
+  "properties": {"parties": {"$ref": "common/party.json#/$defs/party"}}}

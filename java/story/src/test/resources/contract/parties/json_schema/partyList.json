@@ -1,0 +1,1 @@
+{"type": "object", "properties": {"parties": {"type": "array", "items": {"$ref": "common/party.json#party"}}}}

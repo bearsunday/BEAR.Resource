@@ -1,0 +1,24 @@
+{"alps": {"descriptor": [
+  {"id": "name"}, {"id": "age"}, {"id": "place"},
+  {"id": "parties", "descriptor": [
+    {"href": "#place"},
+    {"href": "#doMove"},
+    {"href": "#doRename"}
+  ]},
+  {"id": "guests", "descriptor": [
+    {"href": "#name"},
+    {"href": "#age"}
+  ]},
+  {"id": "PartyList", "descriptor": [
+    {"href": "#parties"},
+    {"href": "#goPartyList"},
+    {"href": "#doInvite"}
+  ]},
+  {"id": "goPartyList", "type": "safe", "rt": "#PartyList"},
+  {"id": "doInvite", "type": "unsafe", "rt": "#PartyList", "descriptor": [
+    {"href": "#place"},
+    {"href": "#guests"}
+  ]},
+  {"id": "doMove", "type": "unsafe", "rt": "#PartyList", "descriptor": [{"href": "#place"}]},
+  {"id": "doRename", "type": "idempotent", "rt": "#PartyList", "descriptor": [{"href": "#place"}]}
+]}}

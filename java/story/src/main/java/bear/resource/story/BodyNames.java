@@ -6,6 +6,9 @@ import bear.resource.LinkTemplate;
 import bear.resource.Method;
 import bear.resource.ResourceRegistry;
 import java.lang.reflect.ParameterizedType;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -13,8 +16,10 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.BeanProperty;
 import tools.jackson.databind.JavaType;
 import tools.jackson.databind.JsonNode;
@@ -27,7 +32,7 @@ import tools.jackson.databind.jsonFormatVisitors.JsonObjectFormatVisitor;
 /**
  * The names of what a method answers: those of its {@link JsonSchema}, or of the type of its body when it declares none.
  *
- * @param from the schema or the type
+ * @param from the schema or the type; nothing for a Resource that does not say its type
  * @param embedded what is embedded in it, by the rel
  */
 record BodyNames(String from, Names names, Map<String, BodyNames> embedded) {
@@ -37,9 +42,11 @@ record BodyNames(String from, Names names, Map<String, BodyNames> embedded) {
         var schema = handler.getAnnotation(JsonSchema.class);
         BodyNames body;
         if (schema != null && !schema.value().isEmpty()) {
-            body = new BodyNames(schemaDir + schema.value(), new Schemas(schemaDir).names(schema.value()), new LinkedHashMap<>());
+            body = new BodyNames(schemaDir + schema.value(), Schemas.names(schemaDir + schema.value()), new LinkedHashMap<>());
+        } else if (!(handler.getGenericReturnType() instanceof ParameterizedType resource)) {
+            body = new BodyNames("", new Names(), new LinkedHashMap<>());
         } else {
-            var type = ((ParameterizedType) handler.getGenericReturnType()).getActualTypeArguments()[0];
+            var type = resource.getActualTypeArguments()[0];
             var names = new Names();
             JsonMapper.shared().acceptJsonFormatVisitor(JsonMapper.shared().constructType(type), new Types(names, new ArrayDeque<>()));
             body = new BodyNames(type.getTypeName(), names, new LinkedHashMap<>());
@@ -66,37 +73,88 @@ record BodyNames(String from, Names names, Map<String, BodyNames> embedded) {
         return all;
     }
 
-    /** Reads the properties of schema files, and follows their references. */
-    private record Schemas(String dir) {
-        private Names names(String file) {
-            var root = read(file);
+    /**
+     * A schema file, whose properties are read with what it refers to.
+     *
+     * @param path on the class path
+     */
+    private record Schemas(String path, String text, JsonNode root) {
+        private static Names names(String path) {
+            var file = read(path, new String(Fixtures.read('/' + path), StandardCharsets.UTF_8));
 
-            return names(root, root, file, Set.of());
+            return file.names(file.root, Set.of());
         }
 
-        private JsonNode read(String file) {
-            return JsonMapper.shared().readTree(new String(Fixtures.read('/' + dir + file), StandardCharsets.UTF_8));
+        private static Schemas read(String path, String text) {
+            try {
+                return new Schemas(path, text, JsonMapper.shared().readTree(text));
+            } catch (JacksonException e) {
+                throw new AssertionError(path + ':' + e.getLocation().getLineNr() + " is not JSON: " + e.getOriginalMessage(), e);
+            }
         }
 
-        private Names names(JsonNode schema, JsonNode root, String file, Set<String> above) {
+        private Names names(JsonNode schema, Set<String> above) {
             var names = new Names();
-            schema.path("properties").propertyStream().forEach(it -> names.add(it.getKey(), names(it.getValue(), root, file, above)));
-            names.addAll(schema.path("items").isObject() ? names(schema.path("items"), root, file, above) : new Names());
+            schema.path("properties").propertyStream().forEach(it -> names.add(it.getKey(), names(it.getValue(), above)));
+            names.addAll(schema.path("items").isObject() ? names(schema.path("items"), above) : new Names());
             for (var part : List.of("allOf", "anyOf", "oneOf")) {
-                schema.path(part).forEach(one -> names.addAll(names(one, root, file, above)));
+                schema.path(part).forEach(one -> names.addAll(names(one, above)));
             }
 
-            var reference = schema.path("$ref").asString("").split("#", 2);
             var seen = new HashSet<>(above);
-            if (!schema.path("$ref").isString() || !seen.add(file + schema.path("$ref").asString())) {
-                return names;
+            if (schema.path("$ref").isString() && seen.add(path + ' ' + schema.path("$ref").asString())) {
+                var reference = schema.path("$ref").asString();
+                var hash = reference.indexOf('#');
+                var file = hash < 0 ? reference : reference.substring(0, hash);
+                var other = file.isEmpty() ? this : other(reference, file);
+                names.addAll(other.names(other.at(hash < 0 ? "" : reference.substring(hash + 1), this, reference), seen));
             }
-
-            var other = reference[0].isEmpty() ? file : reference[0].substring(reference[0].lastIndexOf('/') + 1);
-            var target = reference[0].isEmpty() ? root : read(other);
-            names.addAll(names(reference.length == 1 ? target : target.at(reference[1]), target, other, seen));
 
             return names;
+        }
+
+        /** The file a reference names, from where this one is. One by a whole URL is the file of its name beside this one. */
+        private Schemas other(String reference, String file) {
+            String other;
+            try {
+                var uri = URI.create(file);
+                other = new URI(null, null, path, null).resolve(uri.isAbsolute() ? URI.create(file.substring(file.lastIndexOf('/') + 1)) : uri).getPath();
+            } catch (IllegalArgumentException | URISyntaxException e) {
+                throw new AssertionError(place(reference) + ", which is not a URI", e);
+            }
+
+            var content = Fixtures.find('/' + other);
+            if (content == null) {
+                throw new AssertionError(place(reference) + ", and there is no " + other);
+            }
+
+            return read(other, new String(content, StandardCharsets.UTF_8));
+        }
+
+        /** @param fragment a JSON Pointer, the name of an {@code $anchor}, or nothing for the whole file */
+        private JsonNode at(String fragment, Schemas from, String reference) {
+            var name = URLDecoder.decode(fragment.replace("+", "%2B"), StandardCharsets.UTF_8);
+            var found = name.isEmpty() || name.startsWith("/") ? root.at(name) : anchored(root, name);
+            if (found == null || found.isMissingNode()) {
+                throw new AssertionError(from.place(reference) + ", and " + path + " has no such place");
+            }
+
+            return found;
+        }
+
+        /** Before 2019-09 an anchor is the {@code $id} {@code #name}. */
+        private static @Nullable JsonNode anchored(JsonNode node, String name) {
+            if (node.path("$anchor").asString("").equals(name) || node.path("$id").asString("").equals('#' + name)) {
+                return node;
+            }
+
+            return node.valueStream().map(child -> anchored(child, name)).filter(Objects::nonNull).findFirst().orElse(null);
+        }
+
+        private String place(String reference) {
+            var line = text.lines().takeWhile(it -> !it.contains('"' + reference + '"')).count() + 1;
+
+            return path + ':' + line + " refers to " + reference;
         }
     }
 

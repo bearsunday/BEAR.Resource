@@ -5,6 +5,8 @@ import bear.resource.Link;
 import bear.resource.LinkTemplate;
 import bear.resource.Method;
 import bear.resource.ResourceRegistry;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -117,7 +119,7 @@ public final class AlpsContract {
     }
 
     private final class Comparison {
-        private final AlpsProfile alps = new AlpsProfile(new String(Fixtures.read('/' + alpsFile), StandardCharsets.UTF_8));
+        private final AlpsProfile alps = new AlpsProfile(new String(Fixtures.read('/' + alpsFile), StandardCharsets.UTF_8), resources.keySet());
         private final List<Placed> links = new ArrayList<>();
         private final Map<String, String> uris = new TreeMap<>(resources);
         private final List<Difference> differences = new ArrayList<>();
@@ -184,6 +186,11 @@ public final class AlpsContract {
                     continue;
                 }
 
+                if (body.from().isEmpty()) {
+                    add(uri + " does not say what it answers: it has no @JsonSchema, and its Resource has no type", state, "", uri, Method.GET);
+                    continue;
+                }
+
                 design.missingIn(body.all()).forEach(it -> add(state + " has " + it + ", and " + file + " does not", state, it, body.from()));
                 body.names().asFarAs(design).missingIn(design).forEach(it -> add(file + " has " + it + ", and " + state + " does not", state, "", body.from()));
                 body.embedded().forEach((rel, embedded) -> {
@@ -212,7 +219,7 @@ public final class AlpsContract {
                     continue;
                 }
 
-                if (!(method == Method.GET ? "safe" : method == Method.POST ? "unsafe" : "idempotent").equals(type)) {
+                if (!types(method).contains(type)) {
                     add(rel + " is " + type + ", and the @Link of " + placed.uri() + " is " + method, rel, "", placed.uri(), placed.method());
                 }
             }
@@ -231,9 +238,9 @@ public final class AlpsContract {
                 var design = takes.all();
                 // ?token={applicationToken}: the link says which name of the design the parameter is
                 var parameters = new Names();
-                target.parameters(method).stream().filter(it -> !placed.template().constants().containsKey(it)).forEach(it -> {
-                    var value = placed.template().variables().getOrDefault(it, it);
-                    parameters.add(design.contains(value) ? value : it, new Names());
+                target.inputs(method).stream().filter(it -> !placed.template().constants().containsKey(it.getName())).forEach(it -> {
+                    var value = placed.template().variables().getOrDefault(it.getName(), it.getName());
+                    parameters.add(design.contains(value) ? value : it.getName(), columns(it.getParameterizedType(), Set.of()));
                 });
                 var where = method + " " + target.uri();
                 takes.missingIn(parameters).forEach(it -> add(rel + " takes " + it + ", and " + where + " does not", rel, it, target.uri(), method));
@@ -262,6 +269,31 @@ public final class AlpsContract {
             forgotten.removeAll(placed.template().names());
 
             return forgotten;
+        }
+
+        /** HTTP leaves it to the resource whether a PATCH can be repeated. */
+        private static List<String> types(Method method) {
+            return switch (method) {
+                case GET -> List.of("safe");
+                case POST -> List.of("unsafe");
+                case PATCH -> List.of("unsafe", "idempotent");
+                case PUT, DELETE -> List.of("idempotent");
+            };
+        }
+
+        /** The names in a row of a list; none for anything else. */
+        private static Names columns(Type type, Set<Class<?>> above) {
+            var columns = new Names();
+            if (type instanceof ParameterizedType list && list.getRawType() == List.class
+                    && list.getActualTypeArguments()[0] instanceof Class<?> row && row.isRecord() && !above.contains(row)) {
+                var deeper = new HashSet<>(above);
+                deeper.add(row);
+                for (var column : row.getRecordComponents()) {
+                    columns.add(column.getName(), columns(column.getGenericType(), deeper));
+                }
+            }
+
+            return columns;
         }
 
         private void add(String text, String id, String child, String uri, @Nullable Method method) {
