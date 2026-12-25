@@ -7,6 +7,8 @@ import bear.resource.LinkTemplate;
 import bear.resource.Method;
 import bear.resource.Resource;
 import bear.resource.ResourceClient;
+import bear.resource.ResourceObserver;
+import bear.resource.ResourceRegistry;
 import bear.resource.ResourceUri;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -17,7 +19,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
+import java.util.Objects;
 import java.util.UUID;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
@@ -26,17 +28,20 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpHeaders;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-/** Answers {@code onGet} of a {@link Cacheable} resource with the kept state, and purges after the other methods. */
+/** Answers {@code onGet} of a {@link CacheableResource} resource with the kept state, and purges after the other methods. */
 final class CacheInterceptor implements MethodInterceptor {
     private static final String CACHE_CONTROL = "private, no-cache";
 
     private final ObjectProvider<ResourceCache> caches;
-    private final ObjectProvider<ResourceClient> clients;
+    private final ObjectProvider<ResourceRegistry> registry;
+    private final ObjectProvider<ResourceClient.Options> options;
     private final ThreadLocal<@Nullable Reading> current = new ThreadLocal<>();
 
-    CacheInterceptor(ObjectProvider<ResourceCache> caches, ObjectProvider<ResourceClient> clients) {
+    CacheInterceptor(
+            ObjectProvider<ResourceCache> caches, ObjectProvider<ResourceRegistry> registry, ObjectProvider<ResourceClient.Options> options) {
         this.caches = caches;
-        this.clients = clients;
+        this.registry = registry;
+        this.options = options;
     }
 
     /** A state that is being read, and what it has been found to depend on. */
@@ -80,7 +85,9 @@ final class CacheInterceptor implements MethodInterceptor {
         var values = new HashMap<>(BodyValues.of(resource.content()));
         values.putAll(arguments);
         for (var purge : invocation.getMethod().getAnnotationsByType(Purge.class)) {
-            addTags(cache, LinkTemplate.parse(purge.uri()), values, tags);
+            for (var uri : expand(LinkTemplate.parse(purge.uri()), values)) {
+                tags.add(cache.tag(uri.base(), uri.query()));
+            }
         }
 
         cache.purge(tags);
@@ -88,25 +95,28 @@ final class CacheInterceptor implements MethodInterceptor {
         return result;
     }
 
-    private static void addTags(ResourceCache cache, LinkTemplate template, Map<String, Object> values, Set<String> tags) {
+    /** One URI, or one for each value of a list. */
+    private static List<AppUri> expand(LinkTemplate template, Map<String, Object> values) {
         for (var variable : template.variables().values()) {
             if (values.get(variable) instanceof Collection<?> list) {
-                for (var value : list) {
-                    if (value != null) {
-                        var one = new HashMap<>(values);
-                        one.put(variable, value);
-                        addTags(cache, template, one, tags);
-                    }
-                }
+                return list.stream().filter(Objects::nonNull).flatMap(value -> {
+                    var one = new HashMap<>(values);
+                    one.put(variable, value);
 
-                return;
+                    return expand(template, one).stream();
+                }).toList();
             }
         }
 
-        tags.add(cache.tag(template.base(), template.expand(values).query()));
+        return List.of(template.expand(values));
     }
 
     private @Nullable Object read(MethodInvocation invocation, String base) throws Throwable {
+        var cache = caches.getObject();
+        if (cache.isOff()) {
+            return invocation.proceed();
+        }
+
         var outer = current.get();
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             // It may see its own writes, which nobody else may, or not see what has been committed since it began
@@ -117,7 +127,6 @@ final class CacheInterceptor implements MethodInterceptor {
             return invocation.proceed();
         }
 
-        var cache = caches.getObject();
         var arguments = ResourceCache.arguments(invocation.getMethod(), invocation.getArguments());
         var key = cache.key(base, arguments);
         var kept = cache.find(key);
@@ -131,7 +140,9 @@ final class CacheInterceptor implements MethodInterceptor {
         }
 
         var reading = new Reading();
-        reading.dependOn(cache.versions(key));
+        reading.dependOn(cache.versions(key.tags()));
+        var own = reading.versions.size();
+        var purges = cache.purges();
         current.set(reading);
         try {
             var result = invocation.proceed();
@@ -150,9 +161,15 @@ final class CacheInterceptor implements MethodInterceptor {
             }
 
             // What is embedded is not in this state, so it only decides about the ETag
+            dependOnDeclared(cache, invocation.getMethod(), resource, arguments, reading);
             readEmbeds(cache, invocation.getMethod().getAnnotationsByType(Embed.class), resource, arguments, reading);
-            var entry = new Entry(withValidators(resource, reading.complete && cache.hasEtag(base)), Map.copyOf(reading.versions), reading.complete);
-            cache.keep(key, entry);
+            var entry = new Entry(withValidators(resource, reading.complete), Map.copyOf(reading.versions), reading.complete);
+            // What was found to depend on only while it was read may have been purged since: the version is then the new
+            // one, and what was read before it the old state
+            if (reading.versions.size() == own || cache.purges().equals(purges)) {
+                cache.keep(key, entry);
+            }
+
             reading.shareable = true;
 
             return entry.resource();
@@ -169,7 +186,22 @@ final class CacheInterceptor implements MethodInterceptor {
         }
     }
 
-    /** Requests the embeds before the client does, which then finds them kept: the ETag has to change when they do. */
+    private static void dependOnDeclared(
+            ResourceCache cache, java.lang.reflect.Method handler, Resource<?> resource, Map<String, Object> arguments, Reading reading) {
+        var values = new HashMap<>(BodyValues.of(resource.content()));
+        values.putAll(arguments);
+        for (var depends : handler.getAnnotationsByType(DependsOnResource.class)) {
+            for (var uri : expand(LinkTemplate.parse(depends.uri()), values)) {
+                reading.dependOn(cache.versions(cache.tagsOfState(uri.base(), uri.query())));
+            }
+        }
+    }
+
+    /**
+     * Requests the embeds before the client does, which then finds them kept: the ETag has to change when they do.
+     *
+     * <p>An observer is not told: the log of a request is the same with and without a cache.
+     */
     private void readEmbeds(ResourceCache cache, Embed[] embeds, Resource<?> resource, Map<String, Object> arguments, Reading reading) {
         if (resource.code() >= 300) {
             return;
@@ -184,7 +216,8 @@ final class CacheInterceptor implements MethodInterceptor {
             }
 
             if (cache.keeps(uri.base())) {
-                clients.getObject().request(Method.GET, uri.base(), uri.query());
+                new ResourceClient(registry.getObject(), options.getObject().withObserver(ResourceObserver.NONE).withEmbeds(Runnable::run))
+                        .request(Method.GET, uri.base(), uri.query());
             } else {
                 reading.complete = false;
             }

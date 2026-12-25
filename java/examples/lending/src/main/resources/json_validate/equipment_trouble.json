@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "doReportTrouble",
+  "type": "object",
+  "required": [
+    "trouble"
+  ],
+  "properties": {
+    "trouble": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "[^\\s\\u3000]"
+    }
+  }
+}

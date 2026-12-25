@@ -4,7 +4,6 @@ import java.io.Serializable;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -20,7 +19,6 @@ import org.jspecify.annotations.Nullable;
 public final class Resource<T> implements Serializable {
     public static final String LOCATION = "Location";
 
-    private static final String CACHE_CONTROL = "Cache-Control";
 
     private final int code;
     private final Map<String, String> headers;
@@ -124,20 +122,9 @@ public final class Resource<T> implements Serializable {
         return new Resource<>(code, headers, body, problem, all);
     }
 
-    /**
-     * This state for a page that shows it: with the headers of the page, which win, and without what either withholds.
-     * Only a {@code no-store} stays in any case: a page of what must not be kept must not be kept.
-     */
-    Resource<T> shownBy(Resource<?> page) {
-        var laid = withhold(page.withheld.toArray(String[]::new));
-        for (var header : page.headers.entrySet()) {
-            var kept = header.getKey().equalsIgnoreCase(CACHE_CONTROL) ? headers.get(CACHE_CONTROL) : null;
-            if (kept == null || !kept.toLowerCase(Locale.ROOT).contains("no-store")) {
-                laid = laid.withHeader(header.getKey(), header.getValue());
-            }
-        }
-
-        return laid;
+    /** The same state with these headers alone. */
+    Resource<T> withHeaders(Map<String, String> headers) {
+        return new Resource<>(code, headers, body, problem, withheld);
     }
 
     /** The same state after something was added to its body. */

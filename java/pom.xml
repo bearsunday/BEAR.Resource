@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+<project child.project.url.inherit.append.path="false" xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <parent>
     <groupId>org.springframework.boot</groupId>
@@ -11,8 +11,33 @@
   <artifactId>bear-resource-parent</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <packaging>pom</packaging>
+  <name>BEAR.Resource-Java</name>
+  <description>Every state of an application is a resource with a URI, and the resources are linked.</description>
+  <!-- Without these, the modules would inherit the license, the developers and the scm of Spring Boot -->
+  <url>https://github.com/bearsunday/BEAR.Resource-Java</url>
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/license/mit</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <id>koriym</id>
+      <name>Akihito Koriyama</name>
+      <url>https://github.com/koriym</url>
+    </developer>
+  </developers>
+  <scm child.scm.connection.inherit.append.path="false" child.scm.developerConnection.inherit.append.path="false" child.scm.url.inherit.append.path="false">
+    <connection>scm:git:https://github.com/bearsunday/BEAR.Resource-Java.git</connection>
+    <developerConnection>scm:git:git@github.com:bearsunday/BEAR.Resource-Java.git</developerConnection>
+    <url>https://github.com/bearsunday/BEAR.Resource-Java</url>
+  </scm>
   <properties>
     <java.version>21</java.version>
+    <!-- A module is distributed only when its own pom says false, so that an example never is -->
+    <maven.deploy.skip>true</maven.deploy.skip>
   </properties>
   <modules>
     <module>core</module>
@@ -20,6 +45,7 @@
     <module>media-query</module>
     <module>story</module>
     <module>cache</module>
+    <module>openapi</module>
     <module>examples/plain</module>
     <module>examples/todo-domain</module>
     <module>examples/todo-bear</module>
@@ -28,14 +54,70 @@
     <module>examples/approval</module>
     <module>examples/event</module>
     <module>examples/street-notices</module>
+    <module>examples/lending</module>
   </modules>
   <dependencyManagement>
     <dependencies>
       <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-core</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-spring-boot-starter</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-media-query</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-cache</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-story</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-openapi</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-openapi</artifactId><version>${project.version}</version><type>test-jar</type></dependency>
       <dependency><groupId>io.github.bearsunday</groupId><artifactId>todo-domain</artifactId><version>${project.version}</version></dependency>
     </dependencies>
   </dependencyManagement>
+  <profiles>
+    <profile>
+      <!-- What a distribution needs besides the jars: the sources, the javadoc, and poms that stand without a parent -->
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>sources</id>
+                <goals><goal>jar-no-fork</goal></goals>
+                <configuration><skipSource>${maven.deploy.skip}</skipSource></configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>javadoc</id>
+                <goals><goal>jar</goal></goals>
+                <configuration>
+                  <skip>${maven.deploy.skip}</skip>
+                  <doclint>all,-missing</doclint>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>flatten-maven-plugin</artifactId>
+            <version>1.10.1</version>
+            <executions>
+              <execution>
+                <id>flatten</id>
+                <phase>process-resources</phase>
+                <goals><goal>flatten</goal></goals>
+                <configuration>
+                  <skip>${maven.deploy.skip}</skip>
+                  <flattenMode>ossrh</flattenMode>
+                  <outputDirectory>${project.build.directory}</outputDirectory>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

@@ -127,7 +127,7 @@ final class ResourceEndpoint {
         try {
             var response = request(method, uri, request);
 
-            return response.content() instanceof Download file ? download(response, file) : pages.render(response, http);
+            return response.content() instanceof Download file ? download(response, file) : pages.render(response, request, http);
         } catch (ResourceException e) {
             // The error page of Spring Boot, templates/error.html, shows it, with the errors from InputErrorAttributes
             throw e.code() >= 500 ? e : new ResponseStatusException(HttpStatusCode.valueOf(e.code()), e.getMessage(), e);

@@ -2,6 +2,7 @@ package street.resource.app;
 
 import bear.resource.Resource;
 import bear.resource.ResourceUri;
+import bear.resource.cache.Purge;
 import street.domain.NoticeWriter;
 
 /** Deleting a notice that is already gone answers the same: the notice is not there. */
@@ -13,6 +14,9 @@ class NoticeDeleteResource {
         this.writer = writer;
     }
 
+    @Purge(uri = "app://self/notices")
+    @Purge(uri = "app://self/notice-feed")
+    @Purge(uri = "app://self/notice?noticeId={noticeId}")
     Resource<Void> onDelete(String noticeId) {
         writer.delete(noticeId);
 

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "loanRef",
+  "description": "The loan that was made.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "loanId"
+  ],
+  "properties": {
+    "loanId": {
+      "type": "string",
+      "description": "Loan ID",
+      "minLength": 1
+    }
+  }
+}

@@ -21,7 +21,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Role;
 import org.springframework.util.ClassUtils;
 
-/** Keeps the {@link Cacheable} resources in the {@link CacheManager} of the application, or in memory when it has none. */
+/** Keeps the {@link CacheableResource} resources in the {@link CacheManager} of the application, or in memory when it has none. */
 @AutoConfiguration(
         after = BearResourceAutoConfiguration.class,
         afterName = "org.springframework.boot.cache.autoconfigure.CacheAutoConfiguration")
@@ -44,8 +44,9 @@ public class BearCacheAutoConfiguration {
 
     @Bean
     @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
-    static Advisor resourceCacheAdvisor(ObjectProvider<ResourceCache> cache, ObjectProvider<ResourceClient> client) {
-        var advisor = new DefaultPointcutAdvisor(new Handlers(), new CacheInterceptor(cache, client));
+    static Advisor resourceCacheAdvisor(
+            ObjectProvider<ResourceCache> cache, ObjectProvider<ResourceRegistry> registry, ObjectProvider<ResourceClient.Options> options) {
+        var advisor = new DefaultPointcutAdvisor(new Handlers(), new CacheInterceptor(cache, registry, options));
         advisor.setOrder(ResourceCache.ORDER);
 
         return advisor;
@@ -62,7 +63,7 @@ public class BearCacheAutoConfiguration {
 
             var verb = Arrays.stream(Method.values()).filter(value -> value.handlerName().equals(method.getName())).findFirst();
 
-            return verb.isPresent() && (type.isAnnotationPresent(Cacheable.class)
+            return verb.isPresent() && (type.isAnnotationPresent(CacheableResource.class)
                     || verb.get() != Method.GET && method.getAnnotationsByType(Purge.class).length > 0);
         }
     }

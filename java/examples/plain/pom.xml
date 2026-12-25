@@ -6,6 +6,8 @@
   <artifactId>plain-bear</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <properties>
+    <!-- No parent to say it: an example is never distributed -->
+    <maven.deploy.skip>true</maven.deploy.skip>
     <maven.compiler.release>21</maven.compiler.release>
     <!-- A request fills the parameters of a resource method by name -->
     <maven.compiler.parameters>true</maven.compiler.parameters>

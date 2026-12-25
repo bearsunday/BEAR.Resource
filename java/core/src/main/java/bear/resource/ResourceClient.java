@@ -340,17 +340,18 @@ public final class ResourceClient {
         var requests = request(uris.values()).iterator();
         uris.keySet().forEach(rel -> embedded.put(rel, requests.next()));
         var self = embedded.remove(Embed.SELF);
-        if (self == null) {
-            return new Response(response.method(), response.uri(), response.resource(), response.declared(), embedded);
+        var state = response.resource();
+        var links = new ArrayList<>(response.declared());
+        if (self != null) {
+            self.embedded().forEach(embedded::putIfAbsent);
+            var own = links.stream().map(Link::rel).toList();
+            self.declared().stream().filter(link -> !own.contains(link.rel())).forEach(links::add);
+            state = self.resource().withhold(state.withheld().toArray(String[]::new));
         }
 
-        self.embedded().forEach(embedded::putIfAbsent);
+        var headers = AnswerHeaders.of(response.resource(), self == null ? null : self.resource(), embedded.values());
 
-        var links = new ArrayList<>(response.declared());
-        var own = links.stream().map(Link::rel).toList();
-        self.declared().stream().filter(link -> !own.contains(link.rel())).forEach(links::add);
-
-        return new Response(response.method(), response.uri(), self.resource().shownBy(response.resource()), links, embedded);
+        return new Response(response.method(), response.uri(), state.withHeaders(headers), links, embedded);
     }
 
     private List<Response> request(Collection<AppUri> uris) {

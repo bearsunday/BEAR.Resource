@@ -6,13 +6,23 @@ import bear.resource.Link;
 import bear.resource.Resource;
 import bear.resource.ResourceClient;
 import bear.resource.ResourceUri;
+import java.io.Serializable;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.aopalliance.intercept.MethodInvocation;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authorization.AuthorizationResult;
+import org.springframework.security.authorization.method.HandleAuthorizationDenied;
+import org.springframework.security.authorization.method.MethodAuthorizationDeniedHandler;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -23,6 +33,7 @@ import org.springframework.transaction.support.DefaultTransactionStatus;
 
 @SpringBootApplication
 @EnableTransactionManagement
+@EnableMethodSecurity
 public class CacheApplication {
     @Bean
     PlatformTransactionManager transactionManager() {
@@ -66,17 +77,23 @@ public class CacheApplication {
         }
     }
 
-    record Author(String id, String name) {
+    /** Everyone may ask; the methods say who gets an answer. */
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        return http.authorizeHttpRequests(requests -> requests.anyRequest().permitAll()).csrf(AbstractHttpConfigurer::disable).build();
     }
 
-    record Title(String title) {
+    record Author(String id, String name) implements Serializable {
+    }
+
+    record Title(String title) implements Serializable {
     }
 
     record AuthorInput(String id, String name) {
     }
 
     @ResourceUri("app://self/author")
-    @Cacheable
+    @CacheableResource
     static class AuthorResource {
         private final Store store;
 
@@ -113,7 +130,7 @@ public class CacheApplication {
     }
 
     @ResourceUri("app://self/authors")
-    @Cacheable
+    @CacheableResource
     static class AuthorsResource {
         private final Store store;
 
@@ -130,7 +147,7 @@ public class CacheApplication {
 
     /** Embeds an author. */
     @ResourceUri("app://self/post")
-    @Cacheable
+    @CacheableResource
     static class PostResource {
         private final Store store;
 
@@ -148,7 +165,7 @@ public class CacheApplication {
 
     /** Embeds a resource that embeds an author. */
     @ResourceUri("app://self/blog")
-    @Cacheable
+    @CacheableResource
     static class BlogResource {
         @Embed(rel = "post", src = "app://self/post{?authorId}")
         Resource<Title> onGet(String authorId) {
@@ -158,7 +175,7 @@ public class CacheApplication {
 
     /** Reads another resource for its own body. */
     @ResourceUri("app://self/byline")
-    @Cacheable
+    @CacheableResource
     static class BylineResource {
         private final ResourceClient client;
 
@@ -197,7 +214,7 @@ public class CacheApplication {
     }
 
     @ResourceUri("app://self/home")
-    @Cacheable
+    @CacheableResource
     static class HomeResource {
         private final Store store;
 
@@ -224,7 +241,7 @@ public class CacheApplication {
     }
 
     @ResourceUri("app://self/tagline")
-    @Cacheable
+    @CacheableResource
     static class TaglineResource {
         Resource<Title> onGet() {
             return Resource.ok(new Title("A line"));
@@ -232,7 +249,7 @@ public class CacheApplication {
     }
 
     @ResourceUri("app://self/greeting")
-    @Cacheable
+    @CacheableResource
     static class GreetingResource {
         private final Store store;
 
@@ -247,17 +264,100 @@ public class CacheApplication {
         }
     }
 
-    record Draft(@Nullable String authorId) {
+    record Draft(@Nullable String authorId) implements Serializable {
     }
 
     /** May have no author to embed. */
     @ResourceUri("app://self/draft")
-    @Cacheable
+    @CacheableResource
     static class DraftResource {
         @Embed(rel = "author", src = "app://self/author?id={authorId}")
         @Link(rel = "author", href = "app://self/author?id={authorId}")
         Resource<Draft> onGet(@Default("") String by) {
             return by.isEmpty() ? Resource.ok(new Draft(null)).withhold("author") : Resource.ok(new Draft(by));
+        }
+    }
+
+    record Shelf(List<String> names, List<String> ids) implements Serializable {
+    }
+
+    /** Shows the names of authors it reads itself. */
+    @ResourceUri("app://self/shelf")
+    @CacheableResource
+    static class ShelfResource {
+        private final Store store;
+
+        ShelfResource(Store store) {
+            this.store = store;
+        }
+
+        @DependsOnResource(uri = "app://self/author?id={ids}")
+        @DependsOnResource(uri = "app://self/authors")
+        Resource<Shelf> onGet() {
+            store.read("shelf");
+            var ids = List.of("1", "2");
+            var shelf = new Shelf(ids.stream().map(store::name).toList(), ids);
+            store.afterRead.run();
+
+            return Resource.ok(shelf);
+        }
+    }
+
+    /** Only for a chief. */
+    @ResourceUri("app://self/secret")
+    @CacheableResource
+    static class SecretResource {
+        private final Store store;
+
+        SecretResource(Store store) {
+            this.store = store;
+        }
+
+        @PreAuthorize("hasRole('CHIEF')")
+        Resource<Title> onGet() {
+            store.read("secret");
+
+            return Resource.ok(new Title("A secret"));
+        }
+    }
+
+    /** The same, but the others get an answer that says so. */
+    @ResourceUri("app://self/salary")
+    @CacheableResource
+    static class SalaryResource {
+        @PreAuthorize("hasRole('CHIEF')")
+        @HandleAuthorizationDenied(handlerClass = Denied.class)
+        Resource<Title> onGet() {
+            return Resource.ok(new Title("A salary"));
+        }
+    }
+
+    @Component
+    static class Denied implements MethodAuthorizationDeniedHandler {
+        @Override
+        public Object handleDeniedInvocation(MethodInvocation invocation, AuthorizationResult result) {
+            return Resource.refused(403, Map.of("message", "Only for a chief"));
+        }
+    }
+
+    /** For everyone, with a part that is not. */
+    @ResourceUri("app://self/office")
+    @CacheableResource
+    static class OfficeResource {
+        @Embed(rel = "salary", src = "app://self/salary")
+        Resource<Title> onGet() {
+            return Resource.ok(new Title("An office"));
+        }
+    }
+
+    record NotSerializable(String value) {
+    }
+
+    @ResourceUri("app://self/not-serializable")
+    @CacheableResource
+    static class NotSerializableResource {
+        Resource<NotSerializable> onGet() {
+            return Resource.ok(new NotSerializable("a"));
         }
     }
 }

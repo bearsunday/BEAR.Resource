@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:fragment="page(pageTitle, pageContent)">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:replace="${pageTitle}">備品の貸し出し</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header th:with="user=${@viewer.user}">
+    <a href="/equipments">備品の貸し出し</a>
+    <form th:if="${user}" method="post" th:action="@{/logout}">
+      <a th:if="${user.staff}" href="/desk" class="goDesk">今日の窓口</a>
+      <a href="/loans" class="goMyLoanList">自分の貸し出し</a>
+      <span class="userName" th:text="${user.name}">佐藤由美</span>
+      <button type="submit" title="ログアウト">ログアウト</button>
+    </form>
+  </header>
+  <main>
+    <section th:replace="${pageContent}"></section>
+  </main>
+</body>
+</html>

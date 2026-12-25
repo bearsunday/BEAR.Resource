@@ -5,19 +5,26 @@ import bear.resource.BodyValues;
 import bear.resource.LinkTemplate;
 import bear.resource.Resource;
 import bear.resource.Response;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
  * A page resource as the view of its path: {@code page://self/todos} is {@code templates/page/todos.html}.
  *
  * <p>A request that is refused, on any page, is {@code templates/problem.html}, with the names of the problem.
+ *
+ * <p>A page with an {@code ETag} answers 304 without drawing the view. It has one only when the page itself says so, not
+ * the resource it shows: the view may add what is only for its reader, such as the CSRF token of a form.
  *
  * <p>The template sees the names of the body as the API gives them, and an embedded resource under its rel. One that was
  * refused is not there, so that {@code th:if="${author}"} tells it from an author.
@@ -36,7 +43,7 @@ final class PageRenderer {
         this.places = places;
     }
 
-    Object render(Response response, HttpServletResponse http) {
+    Object render(Response response, HttpServletRequest request, HttpServletResponse http) {
         var resource = response.resource();
         if (resource.isError()) {
             return refusal(resource, http);
@@ -48,6 +55,13 @@ final class PageRenderer {
             places.headers(response).forEach(redirect::header);
 
             return redirect.build();
+        }
+
+        var headers = new HttpHeaders();
+        resource.headers().forEach(headers::add);
+        if (response.code() == 200 && headers.getETag() != null
+                && new ServletWebRequest(request).checkNotModified(headers.getETag(), headers.getLastModified())) {
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).headers(headers).build();
         }
 
         return view("page" + response.uri().path(), model(response), resource, http);

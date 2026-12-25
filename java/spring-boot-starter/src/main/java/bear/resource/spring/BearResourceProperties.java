@@ -9,7 +9,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param jsonValidateDir the classpath directory of the schemas of parameters
  */
 @ConfigurationProperties("bear.resource")
-record BearResourceProperties(
+public record BearResourceProperties(
         @DefaultValue Http http,
         @DefaultValue("json_schema/") String jsonSchemaDir,
         @DefaultValue("json_validate/") String jsonValidateDir) {
@@ -17,6 +17,6 @@ record BearResourceProperties(
      * @param app the path the app resources are below, as HAL: {@code /api}, or {@code /}; when empty they are not on HTTP
      * @param page the path the pages are below, as a rule {@code /}; when empty they are not on HTTP
      */
-    record Http(@DefaultValue("") String app, @DefaultValue("") String page) {
+    public record Http(@DefaultValue("") String app, @DefaultValue("") String page) {
     }
 }

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title th:text="|${equipmentName}を借りる人 - 備品の貸し出し|">借りる人</title></head>
+<body>
+<main><section class="EquipmentLoanList">
+  <nav><a th:href="@{/equipment(equipmentId=${equipmentId})}" class="goEquipment" th:text="${equipmentName}">プロジェクター 1 号機</a></nav>
+  <h1>借りている人と、次に借りる人</h1>
+  <p th:if="${trouble}" class="notice">使えません: <span class="trouble" th:text="${trouble}">ランプがつきません</span>
+    <th:block th:unless="${#lists.isEmpty(loans)}">次の人に、電話で知らせてください。</th:block></p>
+  <p th:if="${#lists.isEmpty(loans)}">いません</p>
+  <ul th:replace="~{parts :: loans(${loans}, true)}"></ul>
+</section></main>
+</body>
+</html>

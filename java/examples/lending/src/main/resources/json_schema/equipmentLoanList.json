@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "equipmentLoanList",
+  "description": "Who has a piece of equipment and who comes next.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "equipmentId",
+    "equipmentName",
+    "trouble",
+    "loans"
+  ],
+  "properties": {
+    "equipmentId": {
+      "type": "string",
+      "description": "Equipment ID",
+      "minLength": 1
+    },
+    "equipmentName": {
+      "type": "string",
+      "description": "Equipment name",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "trouble": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "What is broken"
+    },
+    "loans": {
+      "type": "array",
+      "description": "Not over, by the first day",
+      "items": {
+        "$ref": "loan.json"
+      }
+    }
+  }
+}

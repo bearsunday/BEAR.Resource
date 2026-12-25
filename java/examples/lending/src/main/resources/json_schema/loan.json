@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "loan",
+  "description": "A reservation and the loan it becomes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "loanId",
+    "equipmentId",
+    "equipmentName",
+    "borrowerName",
+    "phone",
+    "startOn",
+    "endOn",
+    "state",
+    "daysLate",
+    "obstacle",
+    "returnedOn"
+  ],
+  "properties": {
+    "loanId": {
+      "type": "string",
+      "description": "Loan ID",
+      "minLength": 1
+    },
+    "equipmentId": {
+      "type": "string",
+      "description": "Equipment ID",
+      "minLength": 1
+    },
+    "equipmentName": {
+      "type": "string",
+      "description": "Equipment name",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "borrowerName": {
+      "type": "string",
+      "description": "Who borrows"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Phone of the borrower"
+    },
+    "startOn": {
+      "type": "string",
+      "description": "First day",
+      "format": "date"
+    },
+    "endOn": {
+      "type": "string",
+      "description": "Last day",
+      "format": "date"
+    },
+    "state": {
+      "type": "string",
+      "description": "On this day",
+      "enum": [
+        "reserved",
+        "ready",
+        "lapsed",
+        "lent",
+        "overdue",
+        "returned",
+        "cancelled"
+      ]
+    },
+    "daysLate": {
+      "type": "integer",
+      "description": "Days since the last day while overdue, or 0",
+      "minimum": 0
+    },
+    "obstacle": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "What keeps a reservation from being handed over",
+      "enum": [
+        "broken",
+        "not_returned",
+        null
+      ]
+    },
+    "returnedOn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Day it was returned",
+      "format": "date"
+    }
+  }
+}

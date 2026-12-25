@@ -17,9 +17,12 @@ import java.lang.annotation.Target;
 @Repeatable(Embeds.class)
 public @interface Embed {
     /**
-     * The rel by which the state of the embedded resource becomes the state of this one, its code included. The method
-     * returns {@code Resource<Void>}: a body of its own would be lost. The headers it sets are laid over those of the
-     * embedded resource, except that a {@code no-store} there stays.
+     * The rel by which the state of the embedded resource becomes the state of this one, its code, its headers and its
+     * links included. The method returns {@code Resource<Void>}: a body of its own would be lost.
+     *
+     * <p>A header this resource sets itself stays. {@code ETag}, {@code Cache-Control} and the like are of the embedded
+     * resource alone and are not taken over, except that one for a single reader makes this answer {@code no-store},
+     * whatever this resource says.
      */
     String SELF = "_self";
 

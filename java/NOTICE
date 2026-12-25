@@ -1,0 +1,30 @@
+BEAR.Resource-Java
+Copyright (c) 2012-2026 Akihito Koriyama
+Licensed under the MIT License (see LICENSE).
+
+The examples and the tests hold copies of the material below. None of it is in the distributed jars.
+
+BEAR.Kata
+  https://github.com/bearsunday/BEAR.Kata (ff66382)
+  MIT License, Copyright (c) 2026 Akihito Koriyama and contributors
+  The license is at examples/todo-domain/src/main/resources/kata/LICENSE.
+  In examples/todo-domain, todo-bear, approval and sales-import: the SQL, the sample data, the JSON
+  Schemas, the ALPS profiles, the goldens, the fixtures, and the style sheet of the ToDo application.
+  In examples/event: the ALPS profile. The stories.json files are written from the Stories.php of
+  the applications.
+
+MyVendor.StreetNotices
+  https://github.com/bearsunday/MyVendor.StreetNotices (106ca99)
+  MIT License, Copyright (c) 2026 Akihito Koriyama (the text is the one of LICENSE)
+  In examples/street-notices: the SQL, the sample data, the JSON Schemas, the ALPS profile, the
+  goldens, the samples and the style sheets. The Java code is ported from its PHP code.
+
+BEAR.Resource
+  https://github.com/bearsunday/BEAR.Resource
+  MIT License, Copyright (c) 2012-2026 Akihito Koriyama (the text is the one of LICENSE)
+  spring-boot-starter/src/test/resources/conformance.json is what its test resources answer.
+
+Apache Maven Wrapper
+  https://maven.apache.org/wrapper/
+  Apache License 2.0, The Apache Software Foundation
+  mvnw and mvnw.cmd

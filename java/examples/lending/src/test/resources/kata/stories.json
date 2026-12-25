@@ -1,0 +1,401 @@
+[
+  {
+    "name": "利用者が備品の一覧を開くと今日空いているかが分かる",
+    "uri": "app://self/equipments",
+    "code": 200,
+    "path": "/equipments",
+    "body": {
+      "count": 10,
+      "lastPage": 2,
+      "equipments.#": 8,
+      "startOn": null,
+      "equipments.0.name": "クーラーボックス",
+      "equipments.0.availability": "free",
+      "equipments.2.name": "プロジェクター 1 号機",
+      "equipments.2.availability": "taken",
+      "equipments.7.name": "集会用テント 1 号"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者が期間と種類で絞り込み、空いている備品だけを見る",
+    "uri": "app://self/equipments#link=self:goEquipmentList?category=event&startOn=2026-01-18&endOn=2026-01-19&free=true",
+    "code": 200,
+    "path": "/equipments",
+    "body": {
+      "count": 2,
+      "category": "event",
+      "startOn": "2026-01-18",
+      "endOn": "2026-01-19",
+      "free": true,
+      "equipments.0.equipmentId": "table-1",
+      "equipments.1.equipmentId": "tent-1"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者が条件を付けたまま次のページに進む",
+    "uri": "app://self/equipments#link=self:goEquipmentList?startOn=2026-01-26&free=true,self:goEquipmentList?page=2",
+    "code": 200,
+    "path": "/equipments",
+    "body": {
+      "count": 9,
+      "page": 2,
+      "startOn": "2026-01-26",
+      "endOn": "2026-01-26",
+      "free": true,
+      "equipments.#": 1
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者が返す日を借りる日より前にして探すと断られる",
+    "uri": "app://self/equipments#link=self:goEquipmentList?startOn=2026-01-19&endOn=2026-01-18",
+    "code": 400,
+    "path": "/equipments",
+    "body": {
+      "message": "返す日は、借りる日以降にしてください"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者が選んだ期間を持って備品を開く",
+    "uri": "app://self/equipments#link=self:goEquipmentList?keyword=%E3%83%97%E3%83%AD%E3%82%B8%E3%82%A7%E3%82%AF%E3%82%BF%E3%83%BC&startOn=2026-01-20&endOn=2026-01-21,self:goEquipment?equipmentId=projector-1",
+    "code": 200,
+    "path": "/equipment",
+    "body": {
+      "startOn": "2026-01-20",
+      "endOn": "2026-01-21",
+      "availability": "taken",
+      "taken.#": 2,
+      "taken.0.startOn": "2026-01-13",
+      "taken.1.startOn": "2026-01-19",
+      "taken.1.endOn": "2026-01-20"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者が備品から一覧に戻っても期間が残る",
+    "uri": "app://self/equipments#link=self:goEquipmentList?keyword=%E3%83%97%E3%83%AD%E3%82%B8%E3%82%A7%E3%82%AF%E3%82%BF%E3%83%BC&startOn=2026-01-20&endOn=2026-01-21,self:goEquipment?equipmentId=projector-1,self:goEquipmentList",
+    "code": 200,
+    "path": "/equipments",
+    "body": {
+      "startOn": "2026-01-20",
+      "endOn": "2026-01-21",
+      "keyword": null
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者が古くなった期間のリンクを開くと、期間を選んでいないときと同じに出る",
+    "uri": "app://self/equipment?equipmentId=table-1&startOn=2026-01-10&endOn=2026-01-12",
+    "code": 200,
+    "path": "/equipment",
+    "body": {
+      "startOn": null,
+      "endOn": null,
+      "availability": "free"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者が探した期間のまま予約する",
+    "uri": "app://self/equipments#link=self:goEquipmentList?keyword=%E6%9C%BA&startOn=2026-01-24&endOn=2026-01-25,self:goEquipment?equipmentId=table-1,self:doReserve",
+    "code": 200,
+    "path": "/loan",
+    "body": {
+      "equipmentName": "折りたたみ机 10 台",
+      "startOn": "2026-01-24",
+      "endOn": "2026-01-25",
+      "state": "reserved",
+      "borrowerName": "佐藤由美"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者はほかの予約と 1 日でも重なる期間を予約できない",
+    "uri": "app://self/equipment?equipmentId=projector-1#link=self:doReserve?startOn=2026-01-17&endOn=2026-01-19",
+    "code": 409,
+    "path": "/loans",
+    "body": {
+      "message": "その期間は、もう予約か貸し出しが入っています",
+      "availability": "taken"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者は壊れている備品を予約できない",
+    "uri": "app://self/equipment?equipmentId=tent-2#link=self:doReserve?startOn=2026-02-01&endOn=2026-02-02",
+    "code": 409,
+    "path": "/loans",
+    "body": {
+      "message": "この備品は壊れているため、予約できません",
+      "availability": "broken"
+    },
+    "actor": 1,
+    "apiOnly": true
+  },
+  {
+    "name": "延滞している利用者は新しく予約できない",
+    "uri": "app://self/equipment?equipmentId=table-1#link=self:doReserve?startOn=2026-01-24&endOn=2026-01-25",
+    "code": 409,
+    "path": "/loans",
+    "body": {
+      "message": "返していない備品があるため、予約できません。先に返してください"
+    },
+    "actor": 2,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者は決められた日数より長く予約できない",
+    "uri": "app://self/equipment?equipmentId=tent-1#link=self:doReserve?startOn=2026-02-01&endOn=2026-02-04",
+    "code": 400,
+    "path": "/loans",
+    "body": {
+      "message": "この備品を借りられるのは 3 日までです"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者は過ぎた日から予約できない",
+    "uri": "app://self/equipment?equipmentId=table-1#link=self:doReserve?startOn=2026-01-14&endOn=2026-01-15",
+    "code": 400,
+    "path": "/loans",
+    "body": {
+      "message": "借りる日は、今日から 3 か月先までにしてください"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "延滞中の備品は明日からなら予約できる",
+    "uri": "app://self/equipment?equipmentId=speaker-1#link=self:doReserve?startOn=2026-01-17&endOn=2026-01-18",
+    "code": 200,
+    "path": "/loan",
+    "body": {
+      "state": "reserved",
+      "obstacle": null
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者が借りている物と予約を見る",
+    "uri": "app://self/loans",
+    "code": 200,
+    "path": "/loans",
+    "body": {
+      "past": false,
+      "loans.#": 3,
+      "loans.0.loanId": "sato-projector",
+      "loans.0.state": "lent",
+      "loans.1.loanId": "sato-speaker",
+      "loans.1.state": "ready",
+      "loans.1.obstacle": "not_returned",
+      "loans.2.loanId": "sato-tent",
+      "loans.2.obstacle": null
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者が済んだものを見ると、流れた予約もある",
+    "uri": "app://self/loans#link=self:goMyLoanList?past=true",
+    "code": 200,
+    "path": "/loans",
+    "body": {
+      "past": true,
+      "loans.#": 3,
+      "loans.0.state": "cancelled",
+      "loans.1.state": "lapsed",
+      "loans.2.state": "returned",
+      "loans.2.returnedOn": "2025-12-28"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者が予約を取り消す",
+    "uri": "app://self/loans#link=self:goLoan?loanId=sato-tent,self:doCancelLoan",
+    "code": 200,
+    "path": "/loan",
+    "body": {
+      "state": "cancelled"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者は流れた予約を取り消せない",
+    "uri": "app://self/loans#link=self:goMyLoanList?past=true,self:goLoan?loanId=sato-drill,self:doCancelLoan",
+    "code": 409,
+    "path": "/loan-cancel",
+    "body": {
+      "message": "この予約は取り消せません（受け取らないまま、期間が過ぎました）",
+      "state": "lapsed"
+    },
+    "actor": 1,
+    "apiOnly": true
+  },
+  {
+    "name": "利用者が次の予約の前まで延ばす",
+    "uri": "app://self/loans#link=self:goLoan?loanId=sato-projector,self:doExtendLoan?endOn=2026-01-18",
+    "code": 200,
+    "path": "/loan",
+    "body": {
+      "endOn": "2026-01-18",
+      "state": "lent"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者は次の予約に重なる日まで延ばせない",
+    "uri": "app://self/loans#link=self:goLoan?loanId=sato-projector,self:doExtendLoan?endOn=2026-01-19",
+    "code": 409,
+    "path": "/loan-extend",
+    "body": {
+      "message": "延ばした期間に、次の予約が入っています",
+      "state": "lent"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者は延滞してからは延ばせない",
+    "uri": "app://self/loans#link=self:goLoan?loanId=suzuki-speaker,self:doExtendLoan?endOn=2026-01-16",
+    "code": 409,
+    "path": "/loan-extend",
+    "body": {
+      "message": "この貸し出しは延ばせません（返す日が過ぎています）",
+      "state": "overdue"
+    },
+    "actor": 2,
+    "apiOnly": true
+  },
+  {
+    "name": "利用者はほかの人の貸し出しを開けない",
+    "uri": "app://self/loan?loanId=suzuki-speaker",
+    "code": 404,
+    "path": "/loan",
+    "body": {
+      "message": "その貸し出しは見つかりません"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "窓口の人が今日の仕事を見る",
+    "uri": "app://self/desk",
+    "code": 200,
+    "path": "/desk",
+    "body": {
+      "today": "2026-01-15",
+      "ready.#": 2,
+      "ready.0.obstacle": "not_returned",
+      "ready.1.obstacle": null,
+      "due.#": 1,
+      "due.0.borrowerName": "田中一郎",
+      "overdue.#": 1,
+      "overdue.0.daysLate": 3,
+      "overdue.0.phone": "090-0000-0002"
+    },
+    "actor": 3,
+    "apiOnly": false
+  },
+  {
+    "name": "利用者は窓口の画面を使えない",
+    "uri": "app://self/desk",
+    "code": 403,
+    "path": "/desk",
+    "body": {
+      "message": "この画面は窓口の人だけが使えます"
+    },
+    "actor": 1,
+    "apiOnly": false
+  },
+  {
+    "name": "窓口の人が受け取りに来た人に渡す",
+    "uri": "app://self/desk#link=self:goLoan?loanId=sato-tent,self:doHandOver",
+    "code": 200,
+    "path": "/loan",
+    "body": {
+      "state": "lent"
+    },
+    "actor": 3,
+    "apiOnly": false
+  },
+  {
+    "name": "窓口の人は前の人から返っていない備品を渡せない",
+    "uri": "app://self/desk#link=self:goLoan?loanId=sato-speaker,self:doHandOver",
+    "code": 409,
+    "path": "/loan-hand-over",
+    "body": {
+      "message": "まだ渡せません（前の人から返っていません）",
+      "state": "ready"
+    },
+    "actor": 3,
+    "apiOnly": true
+  },
+  {
+    "name": "窓口の人が延滞していた備品を受け取り、待っていた人に渡す",
+    "uri": "app://self/desk#link=self:goLoan?loanId=suzuki-speaker,self:doReturnLoan,self:goDesk,self:goLoan?loanId=sato-speaker,self:doHandOver",
+    "code": 200,
+    "path": "/loan",
+    "body": {
+      "state": "lent",
+      "borrowerName": "佐藤由美"
+    },
+    "actor": 3,
+    "apiOnly": false
+  },
+  {
+    "name": "窓口の人が早く返しに来た備品を受け取る",
+    "uri": "app://self/equipments#link=self:goEquipment?equipmentId=projector-1,self:goEquipmentLoanList,self:goLoan?loanId=sato-projector,self:doReturnLoan",
+    "code": 200,
+    "path": "/loan",
+    "body": {
+      "state": "returned",
+      "returnedOn": "2026-01-15"
+    },
+    "actor": 3,
+    "apiOnly": false
+  },
+  {
+    "name": "窓口の人が壊れたことを書くと、電話する相手が分かる",
+    "uri": "app://self/equipment?equipmentId=projector-2#link=self:doReportTrouble?trouble=%E3%83%A9%E3%83%B3%E3%83%97%E3%81%8C%E3%81%A4%E3%81%8D%E3%81%BE%E3%81%9B%E3%82%93",
+    "code": 200,
+    "path": "/equipment-loans",
+    "body": {
+      "trouble": "ランプがつきません",
+      "loans.#": 1,
+      "loans.0.borrowerName": "田中一郎",
+      "loans.0.obstacle": "broken"
+    },
+    "actor": 3,
+    "apiOnly": false
+  },
+  {
+    "name": "窓口の人が直った備品を戻す",
+    "uri": "app://self/equipment?equipmentId=tent-2#link=self:doRepairEquipment",
+    "code": 200,
+    "path": "/equipment",
+    "body": {
+      "trouble": null,
+      "availability": "free",
+      "taken.#": 1
+    },
+    "actor": 3,
+    "apiOnly": false
+  }
+]

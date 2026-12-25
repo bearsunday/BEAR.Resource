@@ -17,6 +17,7 @@ Spring Boot のアプリを、BEAR の考え方で書くときの型です。例
 | SQL ファイル | `bear-media-query`、`spring-boot-starter-jdbc` と JDBC ドライバー |
 | 画面 | `spring-boot-starter-thymeleaf` |
 | ログイン、CSRF | `spring-boot-starter-security` |
+| キャッシュ | `bear-resource-cache` |
 | ストーリーのテスト | `bear-resource-story`、`spring-boot-starter-webmvc-test`（どちらも test） |
 
 置き場所は次のとおりです。
@@ -59,6 +60,8 @@ class TodoResource {
 - enum と日付は、そのままの型で本文と引数に使う。enum は `@JsonProperty("low")` のように外の名前を付ける。URI では大小を区別しない。
 
 - 一覧の `page` は、リンクの `{?page}` に入れない。入れると、今のページで埋まる。たどる側が `?page=2` を渡す。
+
+- 絞り込みの条件（期間、種類）は本文にも入れる。一覧から詳細、予約へのリンクが、それで埋まる。
 
 **しない:** エンティティが見つからないときに例外を投げる。リンクを文字列で本文に入れる。
 
@@ -113,6 +116,12 @@ Resource<Void> onPut(String todoId) {
 
 書き込みが 2 つ以上あるときは `@Transactional`（Spring のもの）を付けます。リソースのメソッドに、そのまま付けられます。
 
+`WHERE` で守れるのは、更新する行そのものの状態です。「重なる行が無いこと」は、書き込みが 1 つずつ進む SQLite では守れますが、ほかのデータベースでは排他制約かロックが要るはずです（まだ試していません）。
+
+### 日付だけで変わる状態
+
+「延滞」のように、だれも何もしなくても変わる状態は保存しません。人がしたこと（貸した、返した）だけを保存し、`loan.state(today)` の 1 か所で決めます。SQL には `:today` を渡し、時計を読む Bean は 1 つにします（例: [`Loan`](examples/lending/src/main/java/lending/domain/Loan.java)）。
+
 ## 4. データベース（BDR）
 
 インターフェイスと SQL ファイルを結びます。実装クラスは書きません。
@@ -145,6 +154,8 @@ public interface TodoCommand {
 - 文が 2 つ以上ある書き込みは、前の文にも最後の文と同じ条件を書く。最後の文だけが 0 行だと例外になる。取り消すのは呼び出し側の `@Transactional`。
 - `AVG` や割り算は `BigDecimal` か `double` で受ける。
 - `LocalDateTime` は列の値そのまま、`Instant` は UTC の時点。迷ったら `Instant`。
+- SQL に書く真偽は `TRUE` と `FALSE` にする。PostgreSQL は、真偽の列に 1 と 0 を受けない。
+- PostgreSQL では、外せる時刻の条件に `CAST(:from AS timestamp) IS NULL` と書く。MySQL では、時点を `DATETIME` の列に入れる（`TIMESTAMP` は、サーバーの時間帯で黙ってずれる）。
 - SQLite は接続の URL に `foreign_keys=on&busy_timeout=5000&transaction_mode=IMMEDIATE` を付ける。外部キーは既定で効かず、読んでから書くトランザクションは同時に走ると失敗する。
 - SQL ファイルが無い、引数の名前が合わない、などは起動時に落ちる。
 - 設定: `bear.media-query.sql-dir`（既定は `sql/`）、`bear.media-query.packages`（`@SpringBootApplication` の下にインターフェイスが無いとき）。
@@ -263,6 +274,20 @@ var end = user.request(Method.GET, "app://self/todos?listId=1#link=self:goTodo?t
 **`HttpStoryRunner`** は、同じ行を HTTP でたどります。フォームから拾うのは hidden の項目だけなので、利用者が書く値は行に書きます。ログインは、たどる前に `send("POST", "/login", …)` で済ませます。画面に出た値は見ないので、題名や入力欄の中身は別に確かめます。
 
 例: [`AbstractStoryTest`](examples/todo-bear/src/test/java/todo/AbstractStoryTest.java)（Fake と SQL の両方）、[`ApiStoryTest`](examples/todo-bear/src/test/java/todo/ApiStoryTest.java)、[`PageStoryTest`](examples/todo-bear/src/test/java/todo/PageStoryTest.java)。
+
+## 12. キャッシュ
+
+```java
+@ResourceUri("app://self/notice")
+@CacheableResource
+class NoticeResource { … }
+```
+
+- `@CacheableResource` は、だれにでも同じ状態の GET にだけ付ける。ログイン中の人や Cookie を読むもの、フォームのあるページには付けない。フォームには、その人だけの CSRF トークンが入る。
+- 書き込みは、変わったものを `@Purge` で宣言する。自分の URI と、`@Embed` した親は、宣言しなくても古くなる。
+- 自分の SQL で、ほかのリソースの状態でもある行を読んだら、`@DependsOnResource` で宣言する。
+- 消えるのは `@Transactional` のコミットのあと。
+- golden はキャッシュなし（`NoOpCacheManager`）で比べる。
 
 ## 確かめること
 

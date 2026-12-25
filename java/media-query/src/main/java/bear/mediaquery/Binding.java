@@ -33,7 +33,7 @@ final class Binding {
         var parameters = method.getParameters();
         for (var i = 0; i < parameters.length; i++) {
             if (!parameters[i].getType().isRecord()) {
-                values.put(parameters[i].getName(), Values.toDb(arguments[i]));
+                values.put(parameters[i].getName(), Values.toDb(arguments[i], parameters[i].getType()));
 
                 continue;
             }
@@ -41,7 +41,7 @@ final class Binding {
             for (var component : parameters[i].getType().getRecordComponents()) {
                 try {
                     component.getAccessor().setAccessible(true);
-                    values.put(component.getName(), Values.toDb(component.getAccessor().invoke(arguments[i])));
+                    values.put(component.getName(), Values.toDb(component.getAccessor().invoke(arguments[i]), component.getType()));
                 } catch (IllegalAccessException | InvocationTargetException e) {
                     throw new IllegalStateException("Cannot read " + component, e);
                 }

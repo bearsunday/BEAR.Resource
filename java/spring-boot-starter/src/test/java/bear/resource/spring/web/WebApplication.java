@@ -60,10 +60,10 @@ public class WebApplication {
         @Link(rel = "edit", href = "page://self/event{?title}")
         @JsonSchema("event.json")
         Resource<Map<String, Object>> onGet(String title) {
-            var event = Map.<String, Object>of("title", title);
+            var event = Resource.ok(Map.<String, Object>of("title", title)).withHeader("ETag", "\"state\"")
+                    .withHeader("Cache-Control", title.equals("p") ? "private" : "public, max-age=60").withHeader("X-Of", "app");
 
-            return title.equals("missing") ? Resource.notFound(Map.of("message", "none"))
-                    : title.equals("over") ? Resource.ok(event).withhold("rename") : Resource.ok(event);
+            return title.equals("missing") ? Resource.notFound(Map.of("message", "none")) : title.equals("over") ? event.withhold("rename") : event;
         }
 
         @JsonSchema(value = "event.json", params = "event_create.json")
@@ -127,7 +127,7 @@ public class WebApplication {
     static class EventPage {
         @Embed(rel = Embed.SELF, src = "app://self/event{?title}")
         Resource<Void> onGet(String title) {
-            return Resource.empty();
+            return title.equals("own") ? Resource.<Void>empty().withHeader("ETag", "\"page\"").withHeader("x-of", "page") : Resource.empty();
         }
 
         Resource<Void> onPost(String title) {
