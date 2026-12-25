@@ -1,0 +1,10 @@
+{
+    "name": "bear/java-story-stree",
+    "description": "The PHP stree that renders a semantic log as the golden tree; the Java tests do not reimplement it",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "bear/event-sourcing": "^0.5",
+        "koriym/semantic-logger": "^0.11.1"
+    }
+}

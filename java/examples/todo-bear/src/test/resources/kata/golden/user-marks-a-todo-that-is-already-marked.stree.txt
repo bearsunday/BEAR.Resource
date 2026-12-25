@@ -1,0 +1,31 @@
+link_request get 'app://self/todo#link=self:doCompleteTodo'
+├── uri: app://self/todo
+├── method: GET
+├── links[0]: self:doCompleteTodo
+├── resource_request get 'app://self/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd'
+│   ├── uri: app://self/todo
+│   ├── method: GET
+│   ├── params.todoId: 0a85731b-741b-466b-8e2b-6553bf1da7bd
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request put 'app://self/todo-complete?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd'
+│   ├── uri: app://self/todo-complete
+│   ├── method: PUT
+│   ├── params.todoId: 0a85731b-741b-466b-8e2b-6553bf1da7bd
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 303
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd'
+│   ├── uri: app://self/todo
+│   ├── method: GET
+│   ├── params.todoId: 0a85731b-741b-466b-8e2b-6553bf1da7bd
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

@@ -15,6 +15,7 @@
 /rector.php         export-ignore
 /.github            export-ignore
 /docs               export-ignore
+/java               export-ignore
 /vendor-bin         export-ignore
 /CLAUDE.md          export-ignore
 

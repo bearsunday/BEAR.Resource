@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS lists (id INTEGER PRIMARY KEY, name VARCHAR(50) NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS todos (
+    id VARCHAR(36) PRIMARY KEY,
+    list_id INTEGER NOT NULL REFERENCES lists (id),
+    title VARCHAR(100) NOT NULL,
+    note VARCHAR(500),
+    due_date DATE,
+    priority VARCHAR(6) NOT NULL,
+    completed_at DATETIME
+);

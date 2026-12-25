@@ -1,0 +1,39 @@
+[
+    {
+        "name": "User marks a finished todo as done",
+        "uri": "app://self/todos?listId=1#link=self:goTodo?todoId=d447aebc-2c14-4666-9879-41d2f4d6914a,self:doCompleteTodo",
+        "code": 200,
+        "path": "/todo",
+        "body": {
+            "done": true,
+            "completedAt": "2026-01-15T09:00:00Z"
+        },
+        "description": "The user marks a finished todo as done. The todo shows the completion time.",
+        "flow": "flow-user-mark-done"
+    },
+    {
+        "name": "User marks a todo as done from the list",
+        "uri": "app://self/todos?listId=1#link=self:doCompleteTodo?todoId=d447aebc-2c14-4666-9879-41d2f4d6914a,self:goTodoList",
+        "code": 200,
+        "path": "/todos",
+        "body": {
+            "todos.16.done": false,
+            "todos.17.todoId": "d447aebc-2c14-4666-9879-41d2f4d6914a",
+            "todos.17.done": true
+        },
+        "description": "The user marks a todo as done from the list. It moves behind the open todos, to the front of the done todos.",
+        "flow": "flow-user-mark-done"
+    },
+    {
+        "name": "User marks a todo that is already marked",
+        "uri": "app://self/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd#link=self:doCompleteTodo",
+        "code": 200,
+        "path": "/todo",
+        "body": {
+            "done": true,
+            "completedAt": "2026-01-04T03:33:08Z"
+        },
+        "description": "Marking a done todo as done again changes nothing. The completion time stays the first one.",
+        "flow": "flow-user-mark-done"
+    }
+]

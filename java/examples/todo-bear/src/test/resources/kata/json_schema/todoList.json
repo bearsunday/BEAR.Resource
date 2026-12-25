@@ -1,0 +1,84 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "TodoList",
+    "description": "Todos of one list, open ones first, then by due date.",
+    "type": "object",
+    "required": [
+        "listId",
+        "listName",
+        "page",
+        "lastPage",
+        "todos"
+    ],
+    "properties": {
+        "listId": {
+            "type": "integer",
+            "description": "List ID",
+            "minimum": 1
+        },
+        "listName": {
+            "type": "string",
+            "description": "List name",
+            "minLength": 1,
+            "maxLength": 50
+        },
+        "page": {
+            "type": "integer",
+            "description": "Page number",
+            "minimum": 1
+        },
+        "lastPage": {
+            "type": "integer",
+            "description": "Last page number",
+            "minimum": 1
+        },
+        "todos": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+                "type": "object",
+                "required": [
+                    "todoId",
+                    "title",
+                    "dueDate",
+                    "priority",
+                    "done"
+                ],
+                "properties": {
+                    "todoId": {
+                        "type": "string",
+                        "description": "Todo ID",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Todo title",
+                        "minLength": 1,
+                        "maxLength": 50
+                    },
+                    "dueDate": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Due date; null when the todo has no deadline",
+                        "format": "date"
+                    },
+                    "priority": {
+                        "type": "string",
+                        "description": "Priority",
+                        "enum": [
+                            "low",
+                            "normal",
+                            "high"
+                        ]
+                    },
+                    "done": {
+                        "type": "boolean",
+                        "description": "True when completedAt is set"
+                    }
+                }
+            }
+        }
+    }
+}

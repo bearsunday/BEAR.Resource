@@ -1,0 +1,71 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Todo",
+    "type": "object",
+    "required": [
+        "todoId",
+        "listId",
+        "title",
+        "note",
+        "dueDate",
+        "priority",
+        "done",
+        "completedAt"
+    ],
+    "properties": {
+        "todoId": {
+            "type": "string",
+            "description": "Todo ID",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "listId": {
+            "type": "integer",
+            "description": "List the todo belongs to",
+            "minimum": 1
+        },
+        "title": {
+            "type": "string",
+            "description": "Todo title",
+            "minLength": 1,
+            "maxLength": 50
+        },
+        "note": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "description": "Note",
+            "minLength": 1,
+            "maxLength": 50
+        },
+        "dueDate": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "description": "Due date; null when the todo has no deadline",
+            "format": "date"
+        },
+        "priority": {
+            "type": "string",
+            "description": "Priority",
+            "enum": [
+                "low",
+                "normal",
+                "high"
+            ]
+        },
+        "done": {
+            "type": "boolean",
+            "description": "True when completedAt is set"
+        },
+        "completedAt": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "description": "Completion time in UTC; null while open",
+            "format": "date-time"
+        }
+    }
+}
