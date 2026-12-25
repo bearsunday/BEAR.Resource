@@ -147,6 +147,10 @@ public final class ResourceClient {
                 continue;
             }
 
+            if (current.resource().withheld().contains(link.rel())) {
+                throw new LinkException("%s withholds rel:%s in this state".formatted(current.uri(), link.rel()));
+            }
+
             if (options.policy == LinkPolicy.SAFE && link.method() != Method.GET) {
                 throw new LinkException("rel:%s is a %s link; this client follows only GET links".formatted(link.rel(), link.method()));
             }
@@ -191,7 +195,9 @@ public final class ResourceClient {
         var scope = options.observer.resourceRequest(method, uri);
         try {
             var entry = registry.get(uri.base());
-            var response = embed(new Response(method, uri, call(entry, entry.handler(method), uri.query(), files), Map.of()), entry);
+            var answer = new Response(method, uri, call(entry, entry.handler(method), uri.query(), files), Map.of());
+            checkWithheld(answer, entry);
+            var response = embed(answer, entry);
             scope.close(response.code());
 
             return response;
@@ -199,6 +205,14 @@ public final class ResourceClient {
             scope.fail(e);
 
             throw e;
+        }
+    }
+
+    private static void checkWithheld(Response response, ResourceRegistry.Entry entry) {
+        for (var rel : response.resource().withheld()) {
+            if (entry.links(response.method()).stream().noneMatch(link -> link.rel().equals(rel))) {
+                throw new ResourceException(500, "%s withholds rel:%s, which it does not declare".formatted(response.uri(), rel));
+            }
         }
     }
 

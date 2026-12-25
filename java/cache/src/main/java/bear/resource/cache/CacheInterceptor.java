@@ -153,7 +153,7 @@ final class CacheInterceptor implements MethodInterceptor {
             // What is embedded is not in this state, so it only decides about the ETag
             readEmbeds(cache, invocation.getMethod().getAnnotationsByType(Embed.class), resource, arguments, reading);
             var entry = new Entry(resource.code(), headers(resource, reading.complete, cache.hasEtag(base)), resource.body(),
-                    Map.copyOf(reading.versions), reading.complete);
+                    Map.copyOf(reading.versions), reading.complete, resource.withheld());
             cache.keep(key, entry);
             reading.shareable = true;
 

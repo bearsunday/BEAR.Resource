@@ -24,6 +24,6 @@ public record Response(Method method, AppUri uri, Resource<?> resource, Map<Stri
     }
 
     Response withBody(Object body) {
-        return new Response(method, uri, new Resource<>(resource.code(), resource.headers(), body, null), embedded);
+        return new Response(method, uri, new Resource<>(resource.code(), resource.headers(), body, null, resource.withheld()), embedded);
     }
 }
