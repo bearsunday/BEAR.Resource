@@ -104,6 +104,16 @@ class ResourceCacheTest {
     }
 
     @Test
+    void aRowWithNothingInItIsARowToo() {
+        assertThat(get("app://self/table?filters[0][column]=a").body()).isEqualTo(-1);
+        assertThat(get("app://self/table?filters[0][column]=a&filters[1][top]=").body()).isEqualTo(-2);
+        assertThat(get("app://self/table?filters[0][column]=a&filters[1][top]=&filters[2][top]=").body()).isEqualTo(-3);
+        assertThat(get("app://self/table").body()).isEqualTo(0);
+        assertThat(get("app://self/table?filters[0][top]=").body()).isEqualTo(-1);
+        assertThat(store.reads("table")).isEqualTo(5);
+    }
+
+    @Test
     void aRefusedRequestIsNotKept() {
         assertThat(get("app://self/author?id=9").code()).isEqualTo(404);
         store.names.put("9", "New");
