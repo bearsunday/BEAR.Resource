@@ -7,13 +7,18 @@ import bear.resource.spring.BearResourceProperties;
 import jakarta.servlet.ServletContext;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Describes the app resources at {@code /openapi.json}, when HTTP answers with them. */
+/**
+ * Describes the app resources at {@code /openapi.json}, when HTTP answers with them. {@code bear.resource.openapi.enabled=false}
+ * turns it off.
+ */
 @AutoConfiguration(after = BearResourceAutoConfiguration.class)
 @ConditionalOnExpression("!'${bear.resource.http.app:}'.isBlank()")
+@ConditionalOnBooleanProperty(name = "bear.resource.openapi.enabled", matchIfMissing = true)
 public class BearOpenApiAutoConfiguration {
     /** Made as the application starts, so that a schema that is not there is found then. */
     @Bean

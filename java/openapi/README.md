@@ -11,6 +11,8 @@
 
 `bear.resource.http.app` を書いたときだけ働きます。`/api` のように置いた場所は `servers` に入り、`paths` はリソースのパスのままです。題と版は、`spring.application.name` と `spring.application.version` です。起動時に作るので、`@JsonSchema` のファイルが無ければ、そこで止まります。
 
+**`/openapi.json` は `/api` の外に出ます。** Spring Security で `/api/**` だけを守ると、全部のリソース、引数、スキーマが、だれにでも見えます。`/openapi.json` も守るか、出さないなら `bear.resource.openapi.enabled=false` にします。
+
 ## 何から作るか
 
 | 宣言 | OpenAPI |
