@@ -19,8 +19,11 @@ class SqlSampleData implements SampleData {
         this.jdbc = jdbc;
         this.data = data;
         this.transaction = transaction;
-        if (jdbc.sql("SELECT COUNT(*) FROM bookings").query(Integer.class).single() == 0) {
+        if (isEmpty("bookings")) {
             reset();
+        } else if (isEmpty("users")) {
+            // A database from before the sign-in: its bookings stay, and somebody has to be able to sign in
+            transaction.executeWithoutResult(status -> addUsers());
         }
     }
 
@@ -29,12 +32,7 @@ class SqlSampleData implements SampleData {
         transaction.executeWithoutResult(status -> {
             jdbc.sql("DELETE FROM bookings").update();
             jdbc.sql("DELETE FROM users").update();
-            for (var user : data.users()) {
-                jdbc.sql("INSERT INTO users (id, name, phone, role) VALUES (?, ?, ?, ?)")
-                        .params(user.id(), user.name(), user.phone(), user.role().name().toLowerCase(Locale.ROOT))
-                        .update();
-            }
-
+            addUsers();
             for (var row : data.bookings()) {
                 var booking = row.booking();
                 jdbc.sql("INSERT INTO bookings (id, patient_id, doctor_id, date, time, patient_name, phone, symptoms, medicine, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
@@ -43,5 +41,17 @@ class SqlSampleData implements SampleData {
                         .update();
             }
         });
+    }
+
+    private void addUsers() {
+        for (var user : data.users()) {
+            jdbc.sql("INSERT INTO users (id, name, phone, role) VALUES (?, ?, ?, ?)")
+                    .params(user.id(), user.name(), user.phone(), user.role().name().toLowerCase(Locale.ROOT))
+                    .update();
+        }
+    }
+
+    private boolean isEmpty(String table) {
+        return jdbc.sql("SELECT COUNT(*) FROM " + table).query(Integer.class).single() == 0;
     }
 }

@@ -71,7 +71,8 @@ class SecurityConfig {
         return http
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/", "/slots", "/css/**").permitAll()
+                        // A browser asks for the icon by itself. Sent to the sign-in, it would get a session of its own and replace the user's
+                        .requestMatchers("/", "/slots", "/css/**", "/favicon.ico").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(handling -> handling.accessDeniedHandler(forbidden()));
     }

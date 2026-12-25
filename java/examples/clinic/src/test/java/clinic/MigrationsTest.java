@@ -29,6 +29,7 @@ class MigrationsTest {
                     assertThat(booking.doctorName()).isEqualTo("桜井先生");
                     assertThat(booking.patientName()).isEqualTo("前からの人");
                 });
+                assertThat(app.getBean(clinic.domain.UserQuery.class).list()).isNotEmpty();
             }
         }
     }

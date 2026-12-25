@@ -6,6 +6,9 @@ import bear.resource.story.HttpStoryRunner;
 import bear.resource.story.Story;
 import clinic.domain.SampleData;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
 import org.jsoup.Jsoup;
@@ -145,6 +148,16 @@ abstract class AbstractPageTest {
 
         assertThat(signIn(browser(), ActingUser.NAKAMURA)).isEqualTo("/my-bookings");
         assertThat(signIn(browser(), ActingUser.RECEPTION)).isEqualTo("/day");
+    }
+
+    @Test
+    void theIconOfABrowserStartsNoSession() throws Exception {
+        try (var http = HttpClient.newHttpClient()) {
+            var answer = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/favicon.ico")).build(), HttpResponse.BodyHandlers.discarding());
+
+            assertThat(answer.statusCode()).isEqualTo(404);
+            assertThat(answer.headers().allValues("Set-Cookie")).isEmpty();
+        }
     }
 
     @Test
