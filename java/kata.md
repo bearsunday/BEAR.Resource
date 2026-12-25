@@ -217,7 +217,7 @@ public interface TodoCommand {
 Resource<TodoRef> onPost(TodoCreateInput input)
 ```
 
-- `params`（`json_validate/`）に合わない入力は 400。文字数や範囲の決まりは、Java でなくここに書く。
+- `params`（`json_validate/`）に合わない入力は 400。文字数や範囲の決まりは、Java でなくここに書く。名前は要求の名前（引数と、record の項目の名前）で、`@JsonProperty` で変えた名前ではない。
 - 利用者に見せる文は、`errorMessage` でその項目の横に書ける。決まりごとに分けるなら `{"minItems": "1 人以上書いてください", "maxItems": "5 人までです"}`。破った決まりにいちばん近い文が、その項目の誤り（`errors` の `message`）になる。
   - 送られない `@Nullable` の項目は、Schema には `null` として届くので、`required` でなく `type` の誤りになる。決まりごとに分けるときは `"type"` の文を書く。`spring.jackson.default-property-inclusion=non_null` なら `null` も届かないので、`required` に挙げた項目だけが、`required` の誤りになる。
   - `@Nullable` でも `@Default` でもない項目が欠けたときは、Schema より前に枠組みが断る。その文は `messages.properties` に書く（`input.title.required=…`）。
@@ -390,10 +390,10 @@ Resource<Void> onPut(Long id, @Valid ArticleUpdate input) {
 }
 ```
 
-- Service に残っている書き込みが例外を投げるなら、リソースは `@Transactional` を付けずに呼び、捕まえて断りに直す。
+- Service に残っている書き込みが例外を投げるなら、リソースで捕まえて断りに直す。`@Transactional` は付けたままでよく、断りを返せば全部戻る。成功を返すと `UnexpectedRollbackException`（500）になる。
 - `th:field` と `BindingResult` を使う入力フォームは、移さない。`th:field` はページのリソースでは動かない。いまの Controller のまま、送る先だけ `client` にできる。
 - `@WebMvcTest` にリソースは入らない。`ResourceClient.of(new OneArticle(), …)` の Bean を、代役のリソースで作る。代役には `@Profile("stand-in")` を付け、ほかのテストのスキャンに拾わせない。
-- `spring.jackson.property-naming-strategy=SNAKE_CASE` は本文の名前だけを変える。引数は `authorId` のまま。
+- `spring.jackson.property-naming-strategy=SNAKE_CASE` は本文の名前だけを変える。引数は `authorId` のままで、`json_validate/` にもその名前で書く。
 
 **しない:** `bear.resource.http.app` を設定する。中だけで使うつもりのリソースも、すべて URL になる。entity を本文にする。
 
