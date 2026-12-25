@@ -85,9 +85,11 @@ Author[id=7, name=夏目漱石]
 - **組み立て**: `ResourceClient.of(...)` に、`@ResourceUri` のオブジェクトと、リンクが名指しする `DataLoader` を渡す。行き先の無いリンクや、名前の合わない引数があれば、ここで `LinkException` になる。
 - **引数**: URI の文字を、引数の型に変える。数、`true` と `false`、enum（大文字と小文字は問わない）、`java.time` の日付と時刻、`UUID`、`BigDecimal` など（[`JdkConverter`](src/main/java/bear/resource/JdkConverter.java)）。省ける引数には、`org.jspecify.annotations.Nullable` か `@Default("1")` を付ける。ほかの `@Nullable` は見ない。
 - **複数の値**: 引数を `List<Integer> ids` と書くと、`?ids=1&ids=2`、`Map.of("ids", List.of(1, 2))` を受ける。リンクは `{?ids*}`。送らないことがあるなら、空のリストにする `@Default({})` か、null にする `@Nullable` を付ける。1 つの値の引数に複数届けば 400。
+- **本文を型で受ける**: `client.get("app://self/book?id=1").body(Book.class)`。断られたときと、型が違うときは例外。断られることがあるなら、先に `code()` を見る。
+- **`@Embed` の相手が無いとき**: 本文の値が null で必須の引数が埋まらなければ、読まない。`embedded()` にその rel は無い。
 - **書き込み**: `client.request(Method.POST, "app://self/books", Map.of("title", "三四郎"))`。
 - **リンク**: `#link=self:author` はリンク先に進み、`new:author` は本文に足し、`crawl:名前` は一覧の各行に足す。`new` と `crawl` の本文は、record ではなく `Map` になる。たどるのは GET のリンクだけ。
-- **断り**: リソースが断れば、`Response` の `code()` と `content()` に出る。リソースに届かなかったとき（引数が合わない 400、URI が無い 404、メソッドが無い 405）は `ResourceException` で、400 なら `errors()` に項目ごとの理由がある。
+- **断り**: リソースが断れば、`Response` の `code()` と `content()` に出る。引数が合わなければ `ResourceException` で、`code()` は 400、`errors()` に項目ごとの理由がある。無い URI や、受け付けないメソッドを呼んだときの `code()` は 500。呼ぶのはプログラムなので、利用者の誤り（404）にはしない。
 
 ## 自分で組み立てる
 

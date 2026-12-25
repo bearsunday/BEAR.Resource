@@ -3,7 +3,10 @@ package bear.resource;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
-/** A request that no resource method answered. {@link #code()} is the HTTP status of the reason. */
+/**
+ * A request that no resource method answered. {@link #code()} is the HTTP status of the reason: 400 for an input that
+ * does not fit, and 500 for a mistake of the program, such as the URI of no resource.
+ */
 public class ResourceException extends RuntimeException {
     private final int code;
     private final String resource;

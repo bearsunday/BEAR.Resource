@@ -5,6 +5,7 @@ import bear.resource.Embed;
 import bear.resource.JsonSchema;
 import bear.resource.Link;
 import bear.resource.Resource;
+import bear.resource.ResourceClient;
 import bear.resource.ResourceUri;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
@@ -121,6 +122,20 @@ public class WebApplication {
 
         Resource<Void> onPost(String title) {
             return title.isEmpty() ? Resource.conflict(Map.of("message", "<empty>")) : Resource.seeOther("/event?title=" + title);
+        }
+    }
+
+    /** Its author named a resource, or a method, that is not there. */
+    @ResourceUri("app://self/mistaken")
+    static class MistakenResource {
+        private final ResourceClient client;
+
+        MistakenResource(ResourceClient client) {
+            this.client = client;
+        }
+
+        Resource<Object> onGet(String uri) {
+            return client.get(uri).forward();
         }
     }
 }

@@ -32,7 +32,8 @@ public final class ResourceRegistry {
         public java.lang.reflect.Method handler(Method method) {
             var handler = handlers.get(method);
             if (handler == null) {
-                throw new ResourceException(405, uri + " does not take " + method);
+                // The method of an HTTP request is known before: only the program asks for one that is not there
+                throw new ResourceException(500, uri + " does not take " + method);
             }
 
             return handler;
@@ -143,7 +144,7 @@ public final class ResourceRegistry {
     public Entry get(String base) {
         var entry = entries.get(base);
         if (entry == null) {
-            throw new ResourceException(404, "No resource " + base);
+            throw new ResourceException(500, "No resource " + base);
         }
 
         return entry;

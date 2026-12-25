@@ -2,6 +2,8 @@ package bear.resource.spring.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import bear.resource.ResourceException;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -86,5 +88,13 @@ class AppEndpointTest {
     void onlyWhatAResourceTakesIsThere() {
         assertThat(http.get().uri("/none")).hasStatus(404);
         assertThat(http.delete().uri("/event")).hasStatus(405);
+    }
+
+    @Test
+    void whatTheProgramAsksForInVainIsNotTheFaultOfTheRequest() {
+        for (var uri : List.of("app://self/none", "page://self/event-of-nobody")) {
+            assertThat(http.get().uri("/mistaken").param("uri", uri)).hasFailed().failure()
+                    .rootCause().isInstanceOfSatisfying(ResourceException.class, e -> assertThat(e.code()).isEqualTo(500));
+        }
     }
 }

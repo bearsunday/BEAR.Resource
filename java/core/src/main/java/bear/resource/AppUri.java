@@ -33,13 +33,14 @@ public record AppUri(String base, Map<String, Object> query, List<LinkStep> link
         links = List.copyOf(links);
     }
 
+    /** @throws ResourceException with 500 for what is no URI: the program wrote it, and gives what a user sent as a query */
     public static AppUri parse(String uri) {
         var hash = uri.indexOf('#');
         var beforeHash = hash < 0 ? uri : uri.substring(0, hash);
         var question = beforeHash.indexOf('?');
         var base = question < 0 ? beforeHash : beforeHash.substring(0, question);
         if (!BASE.matcher(base).matches()) {
-            throw new ResourceException(400, "Not a resource URI: " + uri);
+            throw new ResourceException(500, "Not a resource URI: " + uri);
         }
 
         return new AppUri(
@@ -131,14 +132,14 @@ public record AppUri(String base, Map<String, Object> query, List<LinkStep> link
 
     private static List<LinkStep> parseLinks(String fragment, String uri) {
         if (!fragment.startsWith("link=")) {
-            throw new ResourceException(400, "Not a link fragment: " + uri);
+            throw new ResourceException(500, "Not a link fragment: " + uri);
         }
 
         var steps = new ArrayList<LinkStep>();
         for (var text : fragment.substring("link=".length()).split(",", -1)) {
             var step = STEP.matcher(text);
             if (!step.matches()) {
-                throw new ResourceException(400, "Not a link: '" + text + "' in " + uri);
+                throw new ResourceException(500, "Not a link: '" + text + "' in " + uri);
             }
 
             steps.add(new LinkStep(

@@ -94,8 +94,16 @@ class ResourceClientTest {
     void aRequestThatDoesNotFitIsRefused() {
         assertThat(code("app://self/item")).isEqualTo(400);
         assertThat(code("app://self/item?id=x")).isEqualTo(400);
-        assertThat(code("app://self/none")).isEqualTo(404);
-        assertThat(code("app://self/paint?id=1")).isEqualTo(405);
+    }
+
+    /** Who calls the client is the application itself, so its user must not be told that the fault is his. */
+    @Test
+    void aRequestForWhatIsNotThereIsAnErrorOfTheProgram() {
+        assertThat(code("app://self/none")).isEqualTo(500);
+        assertThat(code("app://self/paint?id=1")).isEqualTo(500);
+        assertThat(code("self/item?id=1")).isEqualTo(500);
+        assertThat(code("app://self/item?id=1#top")).isEqualTo(500);
+        assertThat(code("app://self/item?id=1#link=next")).isEqualTo(500);
     }
 
     @Test
