@@ -24,7 +24,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.convert.ApplicationConversionService;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfiguration;
 import org.springframework.boot.webmvc.error.ErrorAttributes;
@@ -35,8 +34,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Role;
 import org.springframework.core.Ordered;
-import org.springframework.core.ResolvableType;
-import org.springframework.core.convert.TypeDescriptor;
 import org.springframework.transaction.interceptor.TransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.springframework.util.ClassUtils;
@@ -54,7 +51,7 @@ public class BearResourceAutoConfiguration {
     }
 
     @Bean
-    ResourceRegistry resourceRegistry(ListableBeanFactory beans) {
+    ResourceRegistry resourceRegistry(ListableBeanFactory beans, ParameterConverter converter) {
         var registry = new ResourceRegistry();
         for (var name : beans.getBeanNamesForAnnotation(ResourceUri.class)) {
             var type = beans.getType(name, false);
@@ -70,6 +67,7 @@ public class BearResourceAutoConfiguration {
 
         registry.verifyLinks();
         BodyTypes.verify(registry);
+        InputTypes.verify(registry, converter);
 
         return registry;
     }
@@ -91,17 +89,7 @@ public class BearResourceAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     ParameterConverter parameterConverter() {
-        // Takes the name of an enum in any case, so that it is the same text in a URI and in JSON
-        var conversion = new ApplicationConversionService();
-
-        return (value, type, parameter) -> {
-            var converted = conversion.convert(value, new TypeDescriptor(ResolvableType.forClass(type), type, parameter.getAnnotations()));
-            if (converted == null) {
-                throw new IllegalArgumentException("'" + value + "' is empty");
-            }
-
-            return converted;
-        };
+        return new TextConverter();
     }
 
     /** What the JSON of the body has, before it is text. */
