@@ -209,6 +209,11 @@ public final class ResourceRegistry {
 
     /** Unlike a link, nobody can supply what an embed leaves out. */
     private String reasonBroken(Entry entry, Method method, Embed embed) {
+        if (embed.rel().equals(Embed.SELF)
+                && !(entry.handler(method).getGenericReturnType() instanceof ParameterizedType type && type.getActualTypeArguments()[0] == Void.class)) {
+            return "its state takes the place of the body of the method, which has to return Resource<Void>";
+        }
+
         var reason = reasonBroken(Method.GET, embed.src());
         if (!reason.isEmpty()) {
             return reason;

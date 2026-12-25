@@ -272,7 +272,7 @@ public final class ResourceClient {
 
         self.embedded().forEach(embedded::putIfAbsent);
 
-        return new Response(response.method(), response.uri(), self.resource(), embedded);
+        return new Response(response.method(), response.uri(), self.resource().withHeadersOf(response.resource()), embedded);
     }
 
     private List<Response> request(Collection<AppUri> uris) {

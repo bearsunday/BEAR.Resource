@@ -2,6 +2,7 @@ package bear.resource;
 
 import java.io.Serializable;
 import java.util.Collections;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
@@ -15,6 +16,8 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Resource<T> implements Serializable {
     public static final String LOCATION = "Location";
+
+    private static final String CACHE_CONTROL = "Cache-Control";
 
     private final int code;
     private final Map<String, String> headers;
@@ -101,6 +104,22 @@ public final class Resource<T> implements Serializable {
         added.put(name, value);
 
         return new Resource<>(code, added, body, problem);
+    }
+
+    /**
+     * This state for a page that shows it: with the headers of the page, which win. Only a {@code no-store} stays in any
+     * case: a page of what must not be kept must not be kept.
+     */
+    Resource<T> withHeadersOf(Resource<?> page) {
+        var laid = this;
+        for (var header : page.headers.entrySet()) {
+            var kept = header.getKey().equalsIgnoreCase(CACHE_CONTROL) ? headers.get(CACHE_CONTROL) : null;
+            if (kept == null || !kept.toLowerCase(Locale.ROOT).contains("no-store")) {
+                laid = laid.withHeader(header.getKey(), header.getValue());
+            }
+        }
+
+        return laid;
     }
 
     /** The same state after something was added to its body. */

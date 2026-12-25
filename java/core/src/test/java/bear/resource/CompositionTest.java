@@ -338,4 +338,50 @@ class CompositionTest {
         // Without its self a page is nothing, and it is the request that did not say which
         assertThatThrownBy(() -> client.get("page://self/memo")).isInstanceOfSatisfying(ResourceException.class, e -> assertThat(e.code()).isEqualTo(400));
     }
+
+    @ResourceUri("app://self/secret")
+    static class SecretResource {
+        Resource<Map<String, String>> onGet(@Default("no-store") String control) {
+            return Resource.ok(Map.of("name", "x")).withHeader("Cache-Control", control).withHeader("X-App", "app").withHeader("X-Both", "app");
+        }
+    }
+
+    @ResourceUri("page://self/secret")
+    static class SecretPage {
+        @Embed(rel = Embed.SELF, src = "app://self/secret{?control}")
+        Resource<Void> onGet(@Nullable String control, String own) {
+            return Resource.<Void>empty().withHeader("cache-control", own).withHeader("x-both", "page");
+        }
+    }
+
+    @Test
+    void theHeadersOfAPageAreLaidOverThoseOfItsSelf() {
+        var registry = registry();
+        registry.register(SecretResource.class, SecretResource::new);
+        registry.register(SecretPage.class, SecretPage::new);
+        var client = new ResourceClient(registry, ResourceClient.Options.of(CONVERTER));
+
+        assertThat(client.get("page://self/secret?control=public&own=no-store").resource().headers())
+                .containsEntry("Cache-Control", "no-store").containsEntry("X-App", "app").containsEntry("X-Both", "page").hasSize(3);
+        assertThat(client.get("page://self/secret?control=public&own=no-cache").resource().headers()).containsEntry("Cache-Control", "no-cache");
+        assertThat(client.get("page://self/secret?own=no-cache").resource().headers())
+                .as("nobody takes back a no-store").containsEntry("Cache-Control", "no-store");
+    }
+
+    @ResourceUri("page://self/twice")
+    static class TwoStatesPage {
+        @Embed(rel = Embed.SELF, src = "app://self/article{?id}")
+        Resource<Article> onGet(int id) {
+            return Resource.ok(new Article(id, id));
+        }
+    }
+
+    @Test
+    void aBodyTheSelfWouldReplaceIsFoundBeforeTheFirstRequest() {
+        var registry = registry();
+        registry.register(TwoStatesPage.class, TwoStatesPage::new);
+
+        assertThatThrownBy(registry::verifyLinks).isInstanceOf(LinkException.class)
+                .hasMessageContaining("page://self/twice embed:_self").hasMessageContaining("Resource<Void>");
+    }
 }

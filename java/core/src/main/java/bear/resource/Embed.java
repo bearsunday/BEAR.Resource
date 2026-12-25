@@ -16,7 +16,11 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Repeatable(Embeds.class)
 public @interface Embed {
-    /** The rel by which the state of the embedded resource becomes the state of this one, its code included. */
+    /**
+     * The rel by which the state of the embedded resource becomes the state of this one, its code included. The method
+     * returns {@code Resource<Void>}: a body of its own would be lost. The headers it sets are laid over those of the
+     * embedded resource, except that a {@code no-store} there stays.
+     */
     String SELF = "_self";
 
     String rel();
