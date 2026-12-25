@@ -192,6 +192,18 @@ final class ResourceEndpoint {
         return value.isNull() ? null : value.isValueNode() ? value.asString() : value.toString();
     }
 
+    /** A list as a form gives it: an object in it is a row. */
+    private static List<@Nullable Object> items(JsonNode array) {
+        return array.valueStream().<@Nullable Object>map(item -> item.isObject() ? row(item) : text(item)).toList();
+    }
+
+    private static Map<String, @Nullable Object> row(JsonNode object) {
+        var row = new LinkedHashMap<String, @Nullable Object>();
+        object.properties().forEach(cell -> row.put(cell.getKey(), cell.getValue().isArray() ? items(cell.getValue()) : text(cell.getValue())));
+
+        return row;
+    }
+
     /** The query, the fields of a form and the fields of a JSON object. A null in the JSON is a field that was not sent. */
     private Map<String, @Nullable Object> query(AppUri uri, HttpServletRequest request) {
         var parameters = new LinkedHashMap<String, Object>();
@@ -216,7 +228,7 @@ final class ResourceEndpoint {
             for (Map.Entry<String, JsonNode> field : body.properties()) {
                 if (!field.getValue().isNull()) {
                     query.put(field.getKey(), field.getValue().isArray()
-                            ? field.getValue().valueStream().map(ResourceEndpoint::text).toList() : text(field.getValue()));
+                            ? items(field.getValue()) : text(field.getValue()));
                 }
             }
         } catch (JacksonException e) {
