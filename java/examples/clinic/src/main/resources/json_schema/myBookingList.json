@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MyBookingList",
+  "description": "The bookings of the patient who is signed in, latest first.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bookings"
+  ],
+  "properties": {
+    "bookings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "bookingId",
+          "doctorName",
+          "date",
+          "time",
+          "status"
+        ],
+        "properties": {
+          "bookingId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "doctorName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "time": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "booked",
+              "arrived",
+              "finished",
+              "cancelled"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

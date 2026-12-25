@@ -1,6 +1,7 @@
 package bear.resource.story;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -40,15 +41,23 @@ public record Story(
                 throw new IllegalArgumentException("No " + resource);
             }
 
-            return JsonMapper.shared().readValue(rows, new TypeReference<List<Story>>() {
-            });
+            return of(new String(rows.readAllBytes(), StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }
     }
 
+    static List<Story> of(String json) {
+        return JsonMapper.shared().readValue(json, new TypeReference<List<Story>>() {
+        });
+    }
+
     /** The name of the golden, as BEAR.DevTools gives it. */
     public String slug() {
+        return slug(name);
+    }
+
+    static String slug(String name) {
         return name.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]+", "-").replaceAll("^-|-$", "");
     }
 

@@ -25,6 +25,10 @@ public final class StoryRunner {
      * @return the body the story ended in, as JSON, or nothing when it is a download
      */
     public String run(Story story, String goldenDir) {
+        return StoryOutput.recorded(story, "resource", () -> follow(story, goldenDir));
+    }
+
+    private String follow(Story story, String goldenDir) {
         // A log for each story: what one that failed left behind is not the start of the next
         var log = new SemanticLog();
         var response = client.followingWrites(log).request(
@@ -37,8 +41,12 @@ public final class StoryRunner {
             BodyAssert.assertBody(body, story.body());
         }
 
-        var golden = new String(Fixtures.read(goldenDir + '/' + story.slug() + ".stree.txt"), StandardCharsets.UTF_8).stripTrailing();
-        assertThat(unindented(Stree.render(log.flush()))).as("golden").isEqualTo(unindented(golden));
+        var tree = Stree.render(log.flush());
+        var file = goldenDir + '/' + story.slug() + ".stree.txt";
+        var approved = Fixtures.find(file);
+        var golden = approved == null ? "" : new String(approved, StandardCharsets.UTF_8).stripTrailing();
+        StoryOutput.received(story, tree, unindented(tree).equals(unindented(golden)));
+        assertThat(unindented(tree)).as(approved == null ? "No " + file : "golden").isEqualTo(unindented(golden));
 
         return body;
     }

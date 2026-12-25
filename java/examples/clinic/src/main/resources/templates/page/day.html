@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>受付 - さくら診療所</title></head>
+<body>
+<main><section class="Day" th:with="today=${@calendar.isToday(date)}">
+  <h1>受付</h1>
+  <nav class="days">
+    <a th:href="@{/day(date=${@calendar.previous(date)})}" class="goDay" title="前の診療日">前の日</a>
+    <time class="date" th:datetime="${date}" th:text="${@calendar.label(date)}">2026-01-15 (木)</time>
+    <a th:href="@{/day(date=${@calendar.next(date)})}" class="goDay" title="次の診療日">次の日</a>
+  </nav>
+  <p th:if="${#lists.isEmpty(bookings)}" class="notice">予約はありません</p>
+  <table th:unless="${#lists.isEmpty(bookings)}">
+    <thead><tr><th>時間</th><th>医師</th><th>名前</th><th>電話番号</th><th>状態</th><th></th></tr></thead>
+    <tbody>
+      <tr th:each="booking : ${bookings}">
+        <td class="time" th:text="${booking.time}">09:00</td>
+        <td class="doctorName" th:text="${booking.doctorName}">桜井先生</td>
+        <td><a th:href="@{/booking(bookingId=${booking.bookingId})}" class="goBooking patientName" title="予約の控え" th:text="${booking.patientName}">山田花子</a></td>
+        <td class="phone" th:text="${booking.phone}">090-1111-0001</td>
+        <td class="status" th:attr="data-status=${booking.status}" th:text="${@labels.status(booking.status)}">予約</td>
+        <td>
+          <form th:if="${today and booking.status == 'booked'}" method="post" th:action="@{/booking-arrive}" class="doArrive">
+            <input type="hidden" name="bookingId" th:value="${booking.bookingId}">
+            <button type="submit" title="来院を受け付ける">来院した</button>
+          </form>
+          <form th:if="${booking.status == 'arrived'}" method="post" th:action="@{/booking-finish}" class="doFinish">
+            <input type="hidden" name="bookingId" th:value="${booking.bookingId}">
+            <button type="submit" title="診察を終える">診察を終える</button>
+          </form>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</section></main>
+</body>
+</html>

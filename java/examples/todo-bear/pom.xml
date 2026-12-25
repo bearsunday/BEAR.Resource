@@ -9,6 +9,9 @@
   </parent>
   <artifactId>todo-bear</artifactId>
   <description>The story as resources.</description>
+  <properties>
+    <story.docs.skip>false</story.docs.skip>
+  </properties>
   <dependencies>
     <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-spring-boot-starter</artifactId></dependency>
     <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-openapi</artifactId></dependency>

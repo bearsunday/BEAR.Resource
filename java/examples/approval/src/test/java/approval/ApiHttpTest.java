@@ -4,26 +4,60 @@ import static approval.AbstractStoryTest.DRAFT;
 import static approval.AbstractStoryTest.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import approval.domain.SampleData;
 import bear.resource.story.HttpStoryRunner;
+import bear.resource.story.Story;
 import java.io.IOException;
 import java.net.CookieManager;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse.BodyHandlers;
+import java.util.List;
 import java.util.Map;
 import org.jsoup.Jsoup;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 /** The API as HAL. It keeps the CSRF protection, so a client sends the token of its session in a header. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "bear.resource.http.app=/api")
 @ActiveProfiles({"fake", "dev-login"})
+@Import(AbstractGoldenTest.Fixed.class)
 class ApiHttpTest {
+    private static final Map<Integer, String> EMAILS = Map.of(
+            1, "hanako@example.com", 2, "taro@example.com", 3, "ichiro@example.com", 4, "ken@example.com", 5, "mayu@example.com");
+
     @LocalServerPort
     private int port;
+
+    @Autowired
+    private SampleData data;
+
+    @Autowired
+    private StoryWorld.SequentialIds ids;
+
+    static List<Story> stories() {
+        return Story.load("/kata/stories.json");
+    }
+
+    @BeforeEach
+    void startAgain() {
+        data.reset();
+        ids.reset();
+    }
+
+    @ParameterizedTest
+    @MethodSource("stories")
+    void story(Story story) throws Exception {
+        signedIn(EMAILS.get(story.actor())).run(story);
+    }
 
     @Test
     void withoutASignInItAnswers401() {

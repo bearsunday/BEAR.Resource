@@ -76,7 +76,7 @@ class SecurityConfig {
     }
 
     private boolean isApi(HttpServletRequest request) {
-        return !api.isEmpty() && request.getRequestURI().startsWith(request.getContextPath() + api + "/");
+        return !api.isEmpty() && request.getRequestURI().startsWith(request.getContextPath() + api.replaceFirst("/$", "") + "/");
     }
 
     /** A page is shown by error.html. */

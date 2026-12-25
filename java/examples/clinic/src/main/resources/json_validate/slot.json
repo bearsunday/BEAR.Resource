@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "goQuestionnaire",
+  "description": "Input for GET app://self/questionnaire.",
+  "type": "object",
+  "required": [
+    "doctorId",
+    "date",
+    "time"
+  ],
+  "properties": {
+    "doctorId": {
+      "type": "integer"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    }
+  }
+}

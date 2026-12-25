@@ -1,0 +1,7 @@
+{"bookingId":"b0c00001-3c1f-4d52-8a90-5b7e1f2a0001","doctorId":1,"day":0,"time":"09:00","patientName":"山田花子","phone":"090-1111-0001","status":"finished"}
+{"bookingId":"b0c00002-3c1f-4d52-8a90-5b7e1f2a0002","patientId":5,"doctorId":1,"day":0,"time":"10:30","patientName":"鈴木一郎","phone":"090-1111-0002","status":"arrived"}
+{"bookingId":"b0c00003-3c1f-4d52-8a90-5b7e1f2a0003","patientId":3,"doctorId":1,"day":0,"time":"14:00","patientName":"佐藤健","phone":"090-1111-0003","symptoms":"昨日から喉が痛い","medicine":"花粉症の薬","status":"booked"}
+{"bookingId":"b0c00004-3c1f-4d52-8a90-5b7e1f2a0004","doctorId":1,"day":0,"time":"15:00","patientName":"田村恵","phone":"090-1111-0004","status":"cancelled"}
+{"bookingId":"b0c00005-3c1f-4d52-8a90-5b7e1f2a0005","patientId":2,"doctorId":1,"day":1,"time":"09:30","patientName":"高橋美咲","phone":"090-1111-0005","status":"booked"}
+{"bookingId":"b0c00006-3c1f-4d52-8a90-5b7e1f2a0006","doctorId":1,"day":1,"time":"10:00","patientName":"伊藤直子","phone":"090-1111-0006","status":"cancelled"}
+{"bookingId":"b0c00007-3c1f-4d52-8a90-5b7e1f2a0007","doctorId":2,"day":0,"time":"14:00","patientName":"渡辺結衣","phone":"090-1111-0007","status":"booked"}

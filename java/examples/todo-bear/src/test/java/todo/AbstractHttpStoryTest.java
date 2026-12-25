@@ -20,9 +20,13 @@ abstract class AbstractHttpStoryTest {
     @Autowired
     private SampleData data;
 
+    @Autowired
+    private FixedClock.SequentialIds ids;
+
     @BeforeEach
     void startAgain() {
         data.reset();
+        ids.reset();
     }
 
     /** The media type the client asks for. */

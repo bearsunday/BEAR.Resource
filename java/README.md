@@ -24,6 +24,34 @@ class TodoResource {
 
 はじめての人は [`tutorial.md`](tutorial.md) から。書き方は [`kata.md`](kata.md) に、作りながら分かったことは [`journal.md`](journal.md) にあります。
 
+## `@RestController` と何が違うか
+
+`@RestController` は、HTTP の要求とメソッドを結びます。BEAR.Resource は、アプリの情報に URI を付け、そのつながりを宣言します。HTTP に出すのは、その使い道の 1 つです。
+
+| | `@RestController` | BEAR.Resource |
+|---|---|---|
+| 呼べるところ | HTTP | HTTP、画面、ほかのリソース、テスト。どこからも同じ URI |
+| 次に何ができるか | 呼ぶ側が URL を組み立てる | `@Link` に書く。行き先と引数の名前を起動時に検査し、応答にも出す |
+| 何からできているか | メソッドの中で集める | `@Embed` に書く。部品が変われば、合わせた応答のキャッシュも古くなる |
+| 受け取る値と返す形 | 引数の型と Bean Validation。返す形は型から文書にする | 引数の型と JSON Schema。返す形も実行時に検査する |
+| テスト | URL を呼び、結果を比べる | リンクの名前をたどる。同じ 1 本を API でも画面でも使う |
+
+行数と正しさでは、差は付きませんでした（[比較](#ふつうの-spring-で書いたものとの比較)）。詳しい説明と測った結果は [`whitepaper.md`](whitepaper.md) にあります。
+
+**向かないもの:**
+
+- 次の操作も関連も無い、単純な呼び出しの API。`@RestController` で足ります。同じアプリに両方を置けます。
+- 流し続ける応答と WebFlux。
+- `/articles/1` のように、パスの途中に値を置く URL。`/article?id=1` の形になります。
+
+## 人が読む文書にする
+
+`mvn -Pstory-docs -pl examples/approval -am test` で、決まりごとにストーリーと画面を並べた文書（Story Docs）が `examples/approval/docs/stories` にできます。書いてあるのは、テストが実際に見たことだけです。Markdown は Git に入れ、差分で読みます。詳しくは [story/README.md](story/README.md)。
+
+## 約束する型
+
+公開前の版なので、型は変わることがあります。変えないつもりのものは、名前で言うと `Resource`、`Link`、`Embed`、`Method`、`ResourceUri`、`JsonSchema`、`Default` と、パッケージ `bear.resource` です。`public` でないものは、断りなく変えます。
+
 ## 動かす
 
 JDK 21、Maven、PHP 8.2 以上と Composer が要ります。PHP は golden の木を描く `stree` にだけ使います。
@@ -56,6 +84,7 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 | `examples/approval` | 社内の稟議。ログイン、承認者だけの操作、資料の添付 |
 | `examples/sales-import` | 店の売上の CSV の取り込み。ファイルの検査、決まった時刻の処理 |
 | `examples/event` | イベントの告知と参加申込。満席と同時の申込、控えの秘密のリンク。BEAR.Kata には設計だけがあり、PHP 版は無い |
+| `examples/clinic` | 診療所の予約。作ったあとで仕様を 3 回変えた。PHP 版は無い |
 | `examples/lending` | 備品の貸し出し。日付だけで状態が変わる（受け取り待ち、延滞）。仕様から作ったもので、PHP 版は無い |
 | `examples/street-notices` | 商店街のお知らせ。PHP 版のソースを見て移植したもの |
 | `examples/todo-spring` | ストーリー 1 本を Controller と Service で書いたもの（比較用） |

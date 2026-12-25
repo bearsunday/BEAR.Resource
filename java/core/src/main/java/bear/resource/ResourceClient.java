@@ -173,7 +173,7 @@ public final class ResourceClient {
     public Response follow(Response response, String rel, Map<String, ? extends @Nullable Object> values) {
         var link = link(response, rel);
 
-        return locate(invoke(link.method(), target(link, response).withQuery(values)));
+        return locate(invoke(link.method(), target(link, response, values)));
     }
 
     /** Files a user has chosen, which go with one request. */
@@ -239,7 +239,7 @@ public final class ResourceClient {
             throw new LinkException("rel:%s is a %s link; this client follows only GET links".formatted(link.rel(), link.method()));
         }
 
-        return invoke(link.method(), target(link, current).withQuery(step.query()), upload.takeFor(link.method()));
+        return invoke(link.method(), target(link, current, step.query()), upload.takeFor(link.method()));
     }
 
     private static Link link(Response current, String rel) {
@@ -255,8 +255,8 @@ public final class ResourceClient {
                         current.method(), current.uri(), rel, current.links().stream().map(Link::rel).toList()));
     }
 
-    private static AppUri target(Link link, Response current) {
-        return LinkTemplate.parse(link.href()).expand(BodyValues.of(current.origin()));
+    private static AppUri target(Link link, Response current, Map<String, ? extends @Nullable Object> chosen) {
+        return LinkTemplate.parse(link.href()).expand(BodyValues.of(current.origin()), chosen);
     }
 
     /** The response itself, or the resource the Location of a 201 or a 303 names. */

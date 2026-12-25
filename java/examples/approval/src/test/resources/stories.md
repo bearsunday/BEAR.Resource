@@ -1,0 +1,206 @@
+# 承認ワークフロー（稟議）（`approval`）
+
+<!-- BEAR.Kata の stories.md（ff66382）に、操作する人、フロー、ストーリー、テスト、補足で始まる行を足したもの。ストーリーは kata/stories.json の行、テストは JUnit のテストで、すぐ上の決まりを確かめるもの。 -->
+
+申請者が稟議を起票して提出し、承認者が承認・却下・差し戻しを行う。誰がいつ何を決めたかを履歴として残す。
+
+- アクター: 申請者、承認者。社内の人だけが、ログインして使う。申請者が見られて直せるのは、自分の稟議だけ。承認者は何人いてもよく、判断待ちの稟議は、どの承認者でも判断できる（稟議ごとに承認者を決めない）。承認者も申請者として稟議を書けるが、自分の稟議は判断できない。申請者と承認者の名前は、その稟議を見られる人にだけ見せる。お金の決済は扱わず（金額は記録するだけ）、名前のほかの個人情報も扱わない。
+- 操作する人 1: 山田花子（申請者）
+- 操作する人 2: 佐藤太郎（承認者）
+- 操作する人 3: 鈴木一郎（承認者）
+- 操作する人 4: 高橋健（申請者）
+- 操作する人 5: 渡辺真由（申請者）
+- ALPS: [alps.json](alps.json) ／ Kata: [kata.md](kata.md)
+
+## ユーザーストーリー
+
+- 申請者として、稟議を下書きしたい。提出前に内容を固めるため。
+  - フロー: flow-applicant-draft-request
+  - 決まり: 題名・内容・金額は必ず書く。題名は 50 文字まで、内容は 1,000 文字まで。
+    - テスト: approval.AbstractStoryTest#aDraftOutsideTheRulesIsRefused
+    - テスト: approval.AbstractStoryTest#aTitleOrABodyTooLongIsRefused
+    - テスト: approval.AbstractPageTest#badInputIsToldFieldByField
+  - 決まり: 金額は円単位の整数で、0 円以上 10 億円まで。
+    - ストーリー: 申請者は金額 0 円の下書きを書ける
+    - テスト: approval.AbstractStoryTest#theLimitsOfADraftAreAccepted
+    - テスト: approval.AbstractStoryTest#aDraftOutsideTheRulesIsRefused
+  - 決まり: 書き留めた稟議は、下書きの状態から始まる。
+    - ストーリー: 申請者が稟議を下書きとして書き留める
+- 申請者として、下書きの内容を直したい。提出前に誤りを正すため。
+  - フロー: flow-applicant-fix-draft
+  - 決まり: 直せるのは、下書きと、差し戻された稟議だけ。提出済み・承認済み・却下・取り下げの稟議は直せない。
+    - ストーリー: 申請者が下書きの題名だけを直す
+    - ストーリー: 申請者は差し戻された稟議を直せる
+    - ストーリー: 申請者は提出済みの稟議を直せない
+    - ストーリー: 申請者は承認済みの稟議を直せない
+    - ストーリー: 申請者は却下された稟議を直せない
+    - ストーリー: 申請者は取り下げた稟議を直せない
+  - 決まり: 直さなかった項目は元のまま残る。
+    - ストーリー: 申請者が下書きの題名だけを直す
+- 申請者として、稟議に資料を添えたい。判断する人が根拠を確かめられるようにするため。
+  - フロー: flow-applicant-attach-evidence
+  - 決まり: 添えられるのは、下書きと、差し戻された稟議だけ。
+    - ストーリー: 申請者が下書きに資料を添える
+    - テスト: approval.AbstractStoryTest#anApplicantAttachesAFileAndOpensIt
+    - テスト: approval.AbstractStoryTest#nothingIsAttachedToAnythingElse
+  - 決まり: 1 つの稟議に添えられる資料は 5 つまで。1 つあたり 10MB まで。形式は PDF と画像。
+    - テスト: approval.AbstractStoryTest#aSixthFileIsRefused
+    - テスト: approval.AbstractStoryTest#aFileOfAnotherTypeOrSizeIsRefused
+- 申請者として、要らなくなった下書きを捨てたい。一覧を整理するため。
+  - フロー: flow-applicant-discard-draft
+  - 決まり: 捨てられるのは下書きだけ。提出した稟議は、捨てずに取り下げる。
+    - ストーリー: 申請者が要らなくなった下書きを捨てる
+    - ストーリー: 申請者は提出した稟議を捨てられない
+    - テスト: approval.AbstractStoryTest#onlyADraftIsDiscarded
+  - 決まり: 捨てた下書きは元に戻せない。添えた資料も一緒に消え、どこにも残らない。
+    - ストーリー: 申請者は捨てた下書きを開けない
+    - テスト: approval.AbstractStoryTest#aDiscardedDraftAndItsFilesAreGone
+    - テスト: approval.StoryOnSqlTest#nothingOfADiscardedDraftStays
+- 申請者として、稟議を提出したい。承認者に判断してもらうため。
+  - フロー: flow-applicant-submit-request
+  - 決まり: 提出できるのは、下書きと、差し戻された稟議だけ。
+    - ストーリー: 申請者が下書きを提出する
+    - ストーリー: 申請者が差し戻された稟議を出し直す
+    - ストーリー: 申請者は承認済みの稟議を提出できない
+    - ストーリー: 申請者は却下された稟議を出し直せない
+    - ストーリー: 申請者は取り下げた稟議を出し直せない
+  - 決まり: 提出すると、承認者の「判断待ち」の一覧に出る。提出した日時が残る。
+    - ストーリー: 申請者が下書きを提出する
+    - テスト: approval.AbstractStoryTest#aSubmittedRequestWaitsInTheInboxWithItsTime
+  - 決まり: 提出済みの稟議にもう一度提出しても、提出した日時は変わらない。
+    - ストーリー: 申請者は提出済みの稟議を提出し直しても提出日時が変わらない
+  - 決まり: 差し戻された稟議を出し直すと、提出した日時は出し直した日時になる。
+    - ストーリー: 申請者が差し戻された稟議を出し直す
+  - 決まり: 日時は日本の時刻で、分まで出す。
+    - ストーリー: 申請者が下書きを提出する
+- 申請者として、提出した稟議を取り下げたい。誤った内容のまま判断されないため。
+  - フロー: flow-applicant-withdraw-request
+  - 決まり: 取り下げられるのは、判断待ちと、差し戻された稟議だけ。承認・却下された稟議は取り下げられない。
+    - ストーリー: 申請者が提出した稟議を取り下げる
+    - ストーリー: 申請者が差し戻された稟議を取り下げる
+    - ストーリー: 申請者は承認された稟議を取り下げられない
+    - ストーリー: 申請者は却下された稟議を取り下げられない
+    - ストーリー: 申請者は下書きを取り下げられない
+  - 決まり: 取り下げた稟議は元に戻せず、出し直せない。出し直したいときは、新しく書く。
+    - ストーリー: 申請者は取り下げた稟議を出し直せない
+  - 決まり: 取り下げた稟議は、判断待ちの一覧から消え、自分の一覧には残る。
+    - ストーリー: 申請者は取り下げた稟議を自分の一覧で見られる
+    - テスト: approval.AbstractStoryTest#aWithdrawnRequestLeavesTheInboxAndStaysInTheList
+  - 決まり: 取り下げ済みの稟議にもう一度取り下げても、結果は同じ。
+    - ストーリー: 申請者は取り下げ済みの稟議にもう一度取り下げても結果が同じ
+- 申請者として、自分の申請がいまどうなっているかを見たい。どれが止まっているかを知るため。
+  - フロー: flow-applicant-track-requests
+  - 決まり: 自分の稟議は、下書き・判断待ち・承認・却下・差し戻し・取り下げのどれでも一覧に出る。状態を一覧で見分けられる。
+    - ストーリー: 申請者が自分の稟議の一覧を見る
+  - 決まり: 新しく書いた順に並ぶ。1 ページに 20 件まで出し、残りは次のページに出す。同じ時刻のものの並びは決めない。
+    - ストーリー: 申請者が自分の稟議の一覧を見る
+    - ストーリー: 申請者が自分の稟議の 2 ページ目を見る
+  - 決まり: 却下・差し戻しの理由は、その稟議を開くと見られる。
+    - ストーリー: 申請者は却下された稟議を開いて理由を見る
+    - ストーリー: 申請者は差し戻された稟議を開いて理由を見る
+  - 決まり: アプリを開いて最初に出るのは、自分の稟議の一覧。
+    - テスト: approval.AbstractPageTest#theEntranceIsTheListOfOnesOwnRequests
+- 承認者として、自分が判断すべき申請をまとめて見たい。判断を漏らさないため。
+  - フロー: flow-approver-find-pending
+  - 決まり: 出るのは、判断待ちの稟議だけ。判断した稟議は消える。自分の稟議は出ない。
+    - ストーリー: 承認者が判断待ちの稟議を古い順に見る
+    - ストーリー: 承認者が確かめた稟議を承認する
+    - ストーリー: 承認者が認められない稟議を却下する
+    - ストーリー: 承認者が直せば通る稟議を差し戻す
+    - テスト: approval.AbstractStoryTest#theInboxHasWhatWaitsOldestFirstWithoutOnesOwn
+  - 決まり: 提出が古い順に並ぶ。1 ページに 20 件まで出し、残りは次のページに出す。同じ時刻のものの並びは決めない。
+    - ストーリー: 承認者が判断待ちの稟議を古い順に見る
+    - ストーリー: 承認者が判断待ちの 2 ページ目を見る
+    - テスト: approval.AbstractStoryTest#theInboxHasWhatWaitsOldestFirstWithoutOnesOwn
+  - 決まり: 題名・申請者・金額・提出日時が一覧で分かる。
+    - ストーリー: 承認者が判断待ちの稟議を古い順に見る
+- 承認者として、申請の内容を確かめたい。金額を見誤ったまま判断しないため。
+  - フロー: flow-approver-check-request
+  - 決まり: 題名・内容・金額・申請者・提出日時と、添えられた資料が見える。
+    - ストーリー: 承認者が判断待ちの稟議を開いて内容を確かめる
+    - ストーリー: 承認者は添えられた資料を開ける
+  - 決まり: 開けるのは、判断待ちの稟議だけ。
+    - ストーリー: 承認者は下書きの稟議を確かめられない
+    - ストーリー: 承認者は承認済みの稟議を確かめられない
+    - テスト: approval.AbstractStoryTest#anApproverOpensOnlyWhatWaits
+  - 決まり: 確かめたあとに出し直された稟議は、そのままでは判断できない。開き直して確かめ直す。
+    - ストーリー: 承認者は確かめたあとに出し直された稟議を承認の確認に進めない
+    - ストーリー: 承認者は確かめたあとに出し直された稟議を判断できない
+    - テスト: approval.AbstractStoryTest#aRequestSubmittedAgainAfterTheReviewIsReviewedAgain
+- 承認者として、確かめた申請を承認したい。申請者が先に進めるようにするため。
+  - フロー: flow-approver-approve-request
+  - 決まり: 承認する前に、題名と金額をもう一度見せ、承認を確かめる。
+    - ストーリー: 承認者が承認の前に題名と金額を見直す
+  - 決まり: 承認の理由（コメント）は書かなくてよい。書くなら 500 文字まで。
+    - ストーリー: 承認者がコメントなしで承認する
+    - テスト: approval.AbstractStoryTest#theCommentOfAnApprovalHasALimit
+  - 決まり: 承認できるのは判断待ちの稟議だけ。承認すると、誰がいつ承認したかが履歴に残る。
+    - ストーリー: 承認者が確かめた稟議を承認する
+    - テスト: approval.AbstractStoryTest#anApprovalIsConfirmedAndRecorded
+    - テスト: approval.AbstractStoryTest#anApproverOpensOnlyWhatWaits
+  - 決まり: 承認した稟議は元に戻せない。承認済みの稟議にもう一度承認しても、結果は同じで、履歴も増えない。却下・差し戻し済みの稟議は承認できない。
+    - テスト: approval.AbstractStoryTest#repeatingADecisionAddsNoHistoryAndAnotherDecisionIsRefused
+- 承認者として、認められない申請を却下したい。通らないと申請者に分かるようにするため。
+  - フロー: flow-approver-reject-request
+  - 決まり: 理由（コメント）は必ず書く。500 文字まで。
+    - テスト: approval.AbstractStoryTest#aRefusalNeedsAReasonAndIsRecorded
+    - テスト: approval.AbstractPageTest#aRefusalWithoutAReasonIsToldSo
+  - 決まり: 却下できるのは判断待ちの稟議だけ。却下すると、誰がいつ却下したかが履歴に残る。
+    - ストーリー: 承認者が認められない稟議を却下する
+    - テスト: approval.AbstractStoryTest#onesOwnRequestAndADraftAreNotThereToDecide
+    - テスト: approval.AbstractStoryTest#aRefusalNeedsAReasonAndIsRecorded
+  - 決まり: 却下は最終で、申請者は直しても出し直せない。出し直したいときは、新しく書く。
+    - ストーリー: 申請者は却下された稟議を出し直せない
+    - ストーリー: 申請者は却下された稟議を直せない
+  - 決まり: 却下済みの稟議にもう一度却下しても、結果は同じで、履歴も増えない。
+    - テスト: approval.AbstractStoryTest#repeatingADecisionAddsNoHistoryAndAnotherDecisionIsRefused
+- 承認者として、直せば通る申請を理由を添えて差し戻したい。申請者が次に何をすべきか分かるようにするため。
+  - フロー: flow-approver-return-request
+  - 決まり: 理由（コメント）は必ず書く。500 文字まで。
+    - テスト: approval.AbstractStoryTest#aRefusalNeedsAReasonAndIsRecorded
+    - テスト: approval.AbstractPageTest#aRefusalWithoutAReasonIsToldSo
+  - 決まり: 差し戻せるのは判断待ちの稟議だけ。差し戻すと、誰がいつ差し戻したかが履歴に残る。
+    - ストーリー: 承認者が直せば通る稟議を差し戻す
+    - テスト: approval.AbstractStoryTest#onesOwnRequestAndADraftAreNotThereToDecide
+    - テスト: approval.AbstractStoryTest#aRefusalNeedsAReasonAndIsRecorded
+  - 決まり: 差し戻された稟議は、申請者が直して、もう一度提出できる。
+    - ストーリー: 申請者は差し戻された稟議を直せる
+    - ストーリー: 申請者が差し戻された稟議を出し直す
+  - 決まり: 差し戻し済みの稟議にもう一度差し戻しても、結果は同じで、履歴も増えない。
+    - テスト: approval.AbstractStoryTest#repeatingADecisionAddsNoHistoryAndAnotherDecisionIsRefused
+- 申請者・承認者として、誰がいつ何を決めたかを見たい。後から経緯を説明できるようにするため。
+  - フロー: flow-trace-decisions
+  - 決まり: 履歴に出るのは承認者の判断（承認・却下・差し戻し）だけ。判断した人・結果・コメント・日時が、古い順に並ぶ。
+    - ストーリー: 申請者は自分の稟議の履歴を見る
+    - 補足: 古い順かどうかは、2 件の履歴を見るテスト（anApprovalIsConfirmedAndRecorded）が確かめる。
+  - 決まり: 申請者は自分の稟議の履歴を、承認者は判断待ちの稟議の履歴を見られる。
+    - ストーリー: 申請者は自分の稟議の履歴を見る
+    - ストーリー: 承認者は判断待ちの稟議の履歴を見られる
+    - ストーリー: 承認者は判断待ちでない他人の稟議の履歴を見られない
+    - ストーリー: 申請者は他人の稟議の履歴を見られない
+  - 決まり: 履歴は直せず、消せない。
+  - 決まり: 日時は日本の時刻で、分まで出す。
+    - ストーリー: 申請者は自分の稟議の履歴を見る
+
+## 失敗したときの見せ方
+
+- 理由の 1 文と、自分の稟議の一覧に戻るリンクを出す。入力の誤り（題名が空、金額が数でない、コメントが空）も同じ。
+- 見つからない: 「その稟議は見つかりません」。ほかの人の稟議と、承認者が判断待ちでない稟議を開いたときも同じ。
+- 承認者だけの画面を、承認者でない人が開いた: 「この画面は承認者だけが使えます」。
+- 今の状態ではできない: 「この稟議は、今の状態ではできません」と、今の状態（例: 提出済みなので直せません）。
+- 確かめたあとに出し直された: 「この稟議は出し直されました。開き直して確かめてください」。
+- 入力の誤り: 何が足りないかを 1 文で（例: 「題名を入れてください」「却下の理由を入れてください」）。
+
+## 作らないもの
+
+- 承認の段階（係長のあとに部長、など）と、複数人の合議、代理での承認。
+- 決済・支払い。金額は記録するだけで、お金は動かない。
+- メールやチャットなど、アプリの外への知らせ。
+- 判断の期限と、催促。
+- 取り下げ・却下・承認をあとから元に戻すこと。承認者が判断をやり直すこと。
+- 捨てた下書きを元に戻すこと（ごみ箱）。
+- 添えた資料の差し替えと外し方（間違えたときは、下書きなら捨て、差し戻された稟議なら取り下げて、新しく書く）。
+- 稟議の検索と絞り込み。
+- 稟議を直した内容の記録（直す前の内容は残らない）。
+- 提出・取り下げの履歴（履歴は承認者の判断だけ）。
+- 使う人の登録と、誰を承認者にするかの変更（最初から入れておく）。

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>問診票 - さくら診療所</title></head>
+<body>
+<main><section class="Questionnaire">
+  <h1>問診票</h1>
+  <p class="chosen"><span class="doctorName" th:text="${doctorName}">桜井先生</span>
+    <time th:datetime="${date}" th:text="${@calendar.label(date)}">2026-01-16 (金)</time> <span class="time" th:text="${time}">09:00</span>
+    <a th:href="@{/slots(doctorId=${doctorId},date=${date})}" class="goSlotList" title="空いている時間に戻る">時間を選び直す</a></p>
+  <form method="post" th:action="@{/bookings}" class="doBook">
+    <input type="hidden" name="doctorId" th:value="${doctorId}">
+    <input type="hidden" name="date" th:value="${date}">
+    <input type="hidden" name="time" th:value="${time}">
+    <label>今の症状 <textarea name="symptoms" rows="4" required maxlength="500" placeholder="いつから、どこが、どのように"></textarea></label>
+    <label>飲んでいる薬・アレルギー（あれば） <textarea name="medicine" rows="2" maxlength="500"></textarea></label>
+    <button type="submit" title="予約する">予約する</button>
+  </form>
+</section></main>
+</body>
+</html>

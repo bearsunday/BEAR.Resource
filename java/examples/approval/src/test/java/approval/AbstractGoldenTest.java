@@ -25,20 +25,15 @@ import org.springframework.context.annotation.Primary;
 
 /** The stories of the PHP application, whose goldens the writer of this application had not seen. */
 @SpringBootTest
-@Import(AbstractGoldenTest.Fixed.class)
+@Import({AbstractGoldenTest.Fixed.class, AbstractGoldenTest.Acting.class})
 abstract class AbstractGoldenTest {
     static final Map<Integer, User> USERS = Stream
             .of(StoryWorld.HANAKO, StoryWorld.TARO, StoryWorld.ICHIRO, StoryWorld.KEN, StoryWorld.MAYU)
             .collect(Collectors.toMap(User::id, Function.identity()));
 
+    /** The time and the ids of the goldens. */
     @TestConfiguration
     static class Fixed {
-        @Bean
-        @Primary
-        StoryWorld.Actor actor() {
-            return new StoryWorld.Actor();
-        }
-
         @Bean
         @Primary
         Clock fixedClock() {
@@ -49,6 +44,15 @@ abstract class AbstractGoldenTest {
         @Primary
         StoryWorld.SequentialIds sequentialIds() {
             return new StoryWorld.SequentialIds();
+        }
+    }
+
+    @TestConfiguration
+    static class Acting {
+        @Bean
+        @Primary
+        StoryWorld.Actor actor() {
+            return new StoryWorld.Actor();
         }
     }
 

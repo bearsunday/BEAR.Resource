@@ -7,3 +7,6 @@ tools/stree/vendor/
 .classpath
 .project
 .settings/
+# The Story Docs: their Markdown is kept, the rest is made again from the same run
+**/docs/stories/screens/
+**/docs/stories/*.html
