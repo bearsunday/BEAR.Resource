@@ -54,12 +54,14 @@ class TodoResource {
 
 - クラスは package-private。`@ResourceUri` があれば Bean になる（`@Component` は要らない）。依存はコンストラクタで受ける。`onGet` などを `private` や `final` にすると、`@Transactional` や `@PreAuthorize` が効かないので、起動時に断られる。
 - 本文は record。画面と API に出す項目だけを持つ。一覧の行のように項目が違えば、リソースの中に別の record を置く。
-- **行ける遷移は、`@Link` ですべて宣言する。** 今の状態で押せるかどうかは、画面が出し分ける。`{?listId}` は本文の値で埋まり、本文に無い名前は、たどる側が渡す。名前が違うときは `?authorId={id}` と書く。
+- **行ける遷移は、`@Link` ですべて宣言する。** 今の状態でできないものは、応答で外す（[3 章](#今の状態でできない遷移を外す)）。`{?listId}` は本文の値で埋まり、本文に無い名前は、たどる側が渡す。名前が違うときは `?authorId={id}` と書く。
 - 引数: 必須はそのまま、省略できるものは `@Nullable`（jspecify）、既定値は `@Default("1")`。型に合わない値と、必須の欠けは 400 になる。
 - 複数の値は `List<Integer> ids`。`?ids=1&ids=2`、JSON の配列、同じ `name` のチェックボックスを受ける。何も選ばないフォームは名前ごと届かないので `@Default({})` を付ける。リンクは `{?ids*}`。
 - enum と日付は、そのままの型で本文と引数に使う。enum は `@JsonProperty("low")` のように外の名前を付ける。URI では大小を区別しない。
 
 - 一覧の `page` は、リンクの `{?page}` に入れない。入れると、今のページで埋まる。たどる側が `?page=2` を渡す。
+
+- **書き込みの入力も、`{?orderId,trackingNumber}` のように href に書く。** 本文に無い名前は HAL の href に残るので、たどる側は、何を渡せばよいかが分かる。
 
 - 絞り込みの条件（期間、種類）は本文にも入れる。一覧から詳細、予約へのリンクが、それで埋まる。
 
@@ -102,6 +104,8 @@ Resource.refused(403, Map.of("message", "…"))                               //
 
 **送らない・空・値の 3 通り**を分けるときは、`@Nullable String` で受けます。null は「送らなかった」で元のまま、空文字は「外す」（例: [`TodoUpdateInput`](examples/todo-bear/src/main/java/todo/resource/app/TodoUpdateInput.java)）。
 
+文字でない引数（数、日付、enum）の空の欄は、送らなかったのと同じに扱われます。検索の空欄にはそれでよいのですが、一部だけ直す操作では、消した値が黙って元のまま残ります。直す操作では、これらも文字で受け、空はスキーマに断らせます（例: [`NewAmount`](examples/approval/src/main/java/approval/resource/app/NewAmount.java)）。
+
 ### 今の状態によって断る遷移
 
 SQL の `WHERE` が今の状態を確かめ、更新した行数で分かれます。先に読んで `if` で判断するだけだと、2 人が同時に押したときに両方通ります。
@@ -115,6 +119,22 @@ Resource<Void> onPut(String todoId) {
     …
 }
 ```
+
+### 今の状態でできない遷移を外す
+
+`withhold` は、宣言したリンクのうち、今できないものを応答から外します。API の `_links` にも、画面にも出ません。元は「遷移 → 出発できる状態」の表 1 つにして、SQL の `WHERE` と揃えます（例: [`OrderTransitions`](examples/orders-api/src/main/java/orders/resource/app/OrderTransitions.java)）。
+
+```java
+Map.of("doPayOrder", Set.of(RESERVED), "doCancelOrder", Set.of(PLACED, RESERVED, PAID))   // SQL: status IN ('placed', 'reserved', 'paid')
+
+return Resource.ok(body).withhold(notFrom(order.status()));
+```
+
+- **守りは `WHERE` と 409 のまま。** `withhold` は案内で、書き忘れても、押せば断られる。
+- 読む人によって変わるリンク（自分のものか、承認者か）も、同じように外す。
+- 断りを確かめるストーリーがたどるリンクは、外さない。外したリンクはたどれず、409 まで届かない。
+- **相手がプログラムなら、次にすることを本文の `nextStep` に、rel の名前で書く。** リンクは「できること」、`nextStep` は「次にすること」。手順が増えても、相手は直さずに進める（例: [`OrderResource`](examples/orders-api/src/main/java/orders/resource/app/OrderResource.java)）。
+- 外のプログラムには、URL でなく番号（`orderId`）を覚えさせ、毎回、入り口からたどらせる（例: [`Shopper`](examples/orders-client/src/main/java/shopper/Shopper.java)）。URL は変えられるが、番号と rel は約束になる。
 
 ストーリーの終わりの状態に出ないことも決まりです。「終わったものだけ消す」なら、終わっていないものが残ることをテストで確かめます。
 
@@ -192,7 +212,8 @@ Resource<Article> onGet(int id)
 ```
 
 - `src` は引数で埋まり、無ければ本文の値で埋まる。本文の型には混ざらず、HAL では `_embedded`、画面では `${author.name}` になる。
-- `rel = Embed.SELF` は、相手の状態とコードを、そのまま自分のものにする。ページが使う。
+- `src` が名指す本文の値が null なら、読まない。rel も出ない。
+- `rel = Embed.SELF` は、相手の状態、コード、リンクを、そのまま自分のものにする。ページが使う。メソッドは `Resource<Void>` を返す。
 - 一覧の行ごとに関連を読むときは、`@Link(…, crawl = "tree")` を宣言し、`#link=crawl:tree` で取る。
 - 行の数だけ SQL が出るときは、そのリンクに `loader = CommentLoader.class` を付ける。`DataLoader<Key, List<Comment>>` を実装した `@Component` で、`Key` はリンクの引数と同じ名前の record。同じ階層の行の分が 1 度に渡るので、`IN (:postIds)` で読み、`groupingBy(c -> new Key(c.postId()))` で返す。
 - 相手が 404 なら、木では null か空のリスト、画面と HAL では rel が無い。画面は `th:if="${author}"` で見分ける。
@@ -211,7 +232,7 @@ class TodoListPage {
     }
 
     Resource<Object> onPost(int listId, String title, …) {
-        return Answer.of(client.request(Method.POST, "app://self/todos", Map.of("listId", listId, "title", title)));
+        return client.request(Method.POST, "app://self/todos", Map.of("listId", listId, "title", title)).forward();
     }
 }
 ```
@@ -222,11 +243,13 @@ class TodoListPage {
 - 利用者が入力する項目は、ページでは `@Nullable String` で受け、そのまま app に渡す。必須にすると、欠けたときにページの手前で 400 になり、app が見るほかの項目の誤りを一緒に出せない。
 - レイアウトの引数に、本文と同じ名前を付けない。`page(title, …)` とすると、画面の `${title}` が本文の題名でなくレイアウトの引数になる。
 - `th:if` と `th:replace` を同じ要素に書かない。`th:replace` が先に効く。
-- 本文に無い、読む人によって変わること（自分のものか、など）は、小さな Bean で画面に渡す（例: [`Ownership`](examples/approval/src/main/java/approval/resource/page/Ownership.java)）。
+- 出すかどうかが状態や読む人で変わるリンクとフォームは、`_links` で書く。`<form th:if="${_links.doSubmitRequest}" th:action="${_links.doSubmitRequest.href}" method="post">`。本文の値で埋まった href が入り、外したものは null。条件を足すときは `${_links.x} and ${条件}` と、式を分ける。一覧の行のリンクは、まだ手で書く。
+- ログイン中の名前のように、どの画面にも要る本文に無いことは、小さな Bean で渡す（例: [`Viewer`](examples/approval/src/main/java/approval/view/Viewer.java)）。
 - リンクとフォームの `class` に rel を書く。ストーリーは、これをたどる。
 - 断られたときは、どのページでも `templates/problem.html`。リクエストが合わないときと、パスが無いときは `templates/error.html`。`client.request` の `ResourceException` は、ページで捕まえずに任せる。
 - `th:utext` と `th:replace` の引数に `${@bean…}` は書けない。先に `th:with` で受ける。
-- `bear.resource.http=page` で画面、`app` で HAL の API を HTTP に出す。
+- `bear.resource.http.page=/` で画面、`bear.resource.http.app=/api` で HAL の API を HTTP に出す。両方を同時に出せる。誤りは、画面の側では HTML、API の側では JSON になる。
+- app のコードが、無い URI や無いメソッドを呼ぶのは、プログラムの誤りで 500 になる。
 
 ## 8. ログインと権限
 
@@ -264,23 +287,23 @@ Resource<Download> onGet(String attachmentId)                                 //
 ## 11. ストーリー
 
 ```java
-new StoryRunner(registry, options).run(story, "/kata/golden");
+new StoryRunner(client).run(story, "/kata/golden");
 ```
 
 `app://self/todos?listId=1#link=self:goTodo?todoId=x,self:doCompleteTodo` は、一覧から 1 件を開き、終わった印を付けます。`#link=` の中は、利用者が押す順です。`?` の後ろは、利用者が選んだ値です。リンクは宣言したメソッドで送られ、201 と 303 は `Location` をたどります。
 
-ふだんの `ResourceClient` は、GET のリンクしかたどりません。書き込みのリンクもたどるのは、`options.declared(…)` で作ったクライアントだけです。`client.request(PUT, …)` のように直接呼んだときは、303 の先へは進みません。
+ふだんの `ResourceClient` は、URI の中の GET のリンクしかたどりません。書き込みのリンクもたどるのは、`client.followingWrites()` だけです。プログラムに rel を書いて `client.follow(response, "doCompleteTodo", Map.of())` とすれば、ふだんのクライアントでも、宣言したメソッドで送ります。`client.request(PUT, …)` のように直接呼んだときは、303 の先へは進みません。
 
 **golden が無いアプリ**では、同じ URI を自分でたどります。
 
 ```java
-var user = new ResourceClient(registry, options.declared(ResourceObserver.NONE));
+var user = client.followingWrites();
 var end = user.request(Method.GET, "app://self/todos?listId=1#link=self:goTodo?todoId=x,self:doCompleteTodo");
 ```
 
 `StoryRunner` は golden と比べるので、PHP と `tools/stree` が要ります。
 
-**`HttpStoryRunner`** は、同じ行を HTTP でたどります。フォームから拾うのは hidden の項目だけなので、利用者が書く値は行に書きます。ログインは、たどる前に `send("POST", "/login", …)` で済ませます。画面に出た値は見ないので、題名や入力欄の中身は別に確かめます。
+**`HttpStoryRunner`** は、同じ行を HTTP でたどります。フォームからは、ブラウザーと同じように、画面が値を入れた項目を拾います。利用者が書く値は行に書きます。ログインは、たどる前に `send("POST", "/login", …)` で済ませます。画面に出た値は見ないので、題名や入力欄の中身は別に確かめます。
 
 例: [`AbstractStoryTest`](examples/todo-bear/src/test/java/todo/AbstractStoryTest.java)（Fake と SQL の両方）、[`ApiStoryTest`](examples/todo-bear/src/test/java/todo/ApiStoryTest.java)、[`PageStoryTest`](examples/todo-bear/src/test/java/todo/PageStoryTest.java)。
 
@@ -302,7 +325,7 @@ class NoticeResource { … }
 
 - [ ] ALPS の遷移が、すべてどこかの `@Link` の rel にある
 - [ ] 決まりのひとつひとつに、守るコードかスキーマか SQL がある
-- [ ] リソースに `if` で書いた状態の判断は、SQL の `WHERE` でも守られている
+- [ ] リソースに `if` で書いた状態の判断と、`withhold` の表は、SQL の `WHERE` と揃っている
 - [ ] 断る応答は、すべて `message` を持つ
 - [ ] `Instant.now()` と `UUID.randomUUID()` が、リソースに無い
 - [ ] ALPS の状態の項目が JSON Schema に、遷移の項目が行き先の引数にある

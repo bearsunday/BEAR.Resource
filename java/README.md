@@ -64,7 +64,7 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 
 `mvn` の代わりに `./mvnw` が使えます。Maven を入れる必要はありません。開発への参加と版の出し方は [`CONTRIBUTING.md`](CONTRIBUTING.md) にあります。
 
-`http://localhost:8080/lists` で画面が開きます。`--bear.resource.http=app` を付けると、画面の代わりに HAL の API が出ます。
+`http://localhost:8080/lists` で画面が開きます。`--bear.resource.http.app=/api` を付けると、画面と並べて、`/api` の下に HAL の API が出ます。
 
 日本語のファイル名を持つアプリをビルドするときは、`LC_ALL=C.UTF-8` のような UTF-8 のロケールが要ります。無いと、Maven がそのファイルを黙って写しません。
 
@@ -86,6 +86,8 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 | `examples/event` | イベントの告知と参加申込。満席と同時の申込、控えの秘密のリンク。BEAR.Kata には設計だけがあり、PHP 版は無い |
 | `examples/clinic` | 診療所の予約。作ったあとで仕様を 3 回変えた。PHP 版は無い |
 | `examples/lending` | 備品の貸し出し。日付だけで状態が変わる（受け取り待ち、延滞）。仕様から作ったもので、PHP 版は無い |
+| `examples/orders-api` | 画面の無い注文の API。今の状態でできる操作だけをリンクに出す。PHP 版は無い |
+| `examples/orders-client` | その API の入り口の URL だけを知っている、別のプログラム。BEAR.Resource を使わない |
 | `examples/street-notices` | 商店街のお知らせ。PHP 版のソースを見て移植したもの |
 | `examples/todo-spring` | ストーリー 1 本を Controller と Service で書いたもの（比較用） |
 
