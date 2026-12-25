@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "desk",
+  "description": "What the desk has to do today.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "today",
+    "ready",
+    "due",
+    "overdue"
+  ],
+  "properties": {
+    "today": {
+      "type": "string",
+      "description": "Today in Japan",
+      "format": "date"
+    },
+    "ready": {
+      "type": "array",
+      "description": "To hand over",
+      "items": {
+        "$ref": "loan.json"
+      }
+    },
+    "due": {
+      "type": "array",
+      "description": "To come back today",
+      "items": {
+        "$ref": "loan.json"
+      }
+    },
+    "overdue": {
+      "type": "array",
+      "description": "Not returned in time",
+      "items": {
+        "$ref": "loan.json"
+      }
+    }
+  }
+}

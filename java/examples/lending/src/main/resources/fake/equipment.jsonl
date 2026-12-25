@@ -1,0 +1,10 @@
+{"equipmentId":"projector-1","name":"プロジェクター 1 号機","category":"audio_visual","note":"HDMI でつなぎます。スクリーンは会議室にあります。","maxDays":7,"trouble":null}
+{"equipmentId":"projector-2","name":"プロジェクター 2 号機","category":"audio_visual","note":"HDMI と USB-C でつなげます。","maxDays":7,"trouble":null}
+{"equipmentId":"speaker-1","name":"ワイヤレスアンプ","category":"audio_visual","note":"マイクが 2 本付きます。","maxDays":7,"trouble":null}
+{"equipmentId":"tent-1","name":"集会用テント 1 号","category":"event","note":"2 間 × 3 間。組み立てに 4 人要ります。","maxDays":3,"trouble":null}
+{"equipmentId":"tent-2","name":"集会用テント 2 号","category":"event","note":"2 間 × 3 間。組み立てに 4 人要ります。","maxDays":3,"trouble":"支柱が 1 本折れています"}
+{"equipmentId":"table-1","name":"折りたたみ机 10 台","category":"event","note":"台車に載せて渡します。","maxDays":7,"trouble":null}
+{"equipmentId":"drill-1","name":"電動ドリル","category":"craft","note":"充電器と、木工用の刃が付きます。","maxDays":7,"trouble":null}
+{"equipmentId":"sewing-1","name":"ミシン","category":"craft","note":"糸と布は付きません。","maxDays":14,"trouble":null}
+{"equipmentId":"cooler-1","name":"クーラーボックス","category":"outdoor","note":"45 リットル。","maxDays":3,"trouble":null}
+{"equipmentId":"net-1","name":"バドミントンの支柱とネット","category":"outdoor","note":"ラケットは付きません。","maxDays":7,"trouble":null}
