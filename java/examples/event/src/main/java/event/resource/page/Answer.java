@@ -13,13 +13,10 @@ final class Answer {
     private Answer() {
     }
 
-    /** Sends the browser to where the app resource points, or shows why it refused. */
+    /** An input that does not fit is shown as a refusal too, with a sentence for each field. */
     static Resource<Object> to(ResourceClient client, Method method, String uri, Map<String, @Nullable String> form) {
         try {
-            var app = client.request(method, uri, form);
-            var location = app.resource().location();
-
-            return location != null ? Resource.seeOther(location) : Resource.refused(app.code(), app.content());
+            return client.request(method, uri, form).forward();
         } catch (ResourceException e) {
             if (e.code() != 400) {
                 throw e;

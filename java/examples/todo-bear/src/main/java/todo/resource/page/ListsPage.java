@@ -21,6 +21,6 @@ class ListsPage {
     }
 
     Resource<Object> onPost(String listName) {
-        return Answer.of(client.request(Method.POST, "app://self/lists", Map.of("listName", listName)));
+        return client.request(Method.POST, "app://self/lists", Map.of("listName", listName)).forward();
     }
 }

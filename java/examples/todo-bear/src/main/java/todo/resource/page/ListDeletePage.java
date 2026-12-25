@@ -15,6 +15,6 @@ class ListDeletePage {
     }
 
     Resource<Object> onPost(int listId) {
-        return Answer.of(client.request(Method.DELETE, "app://self/todos", Map.of("listId", listId)));
+        return client.request(Method.DELETE, "app://self/todos", Map.of("listId", listId)).forward();
     }
 }

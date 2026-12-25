@@ -18,7 +18,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.UUID;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
@@ -152,8 +151,7 @@ final class CacheInterceptor implements MethodInterceptor {
 
             // What is embedded is not in this state, so it only decides about the ETag
             readEmbeds(cache, invocation.getMethod().getAnnotationsByType(Embed.class), resource, arguments, reading);
-            var entry = new Entry(resource.code(), headers(resource, reading.complete, cache.hasEtag(base)), resource.body(),
-                    Map.copyOf(reading.versions), reading.complete);
+            var entry = new Entry(withValidators(resource, reading.complete && cache.hasEtag(base)), Map.copyOf(reading.versions), reading.complete);
             cache.keep(key, entry);
             reading.shareable = true;
 
@@ -189,22 +187,16 @@ final class CacheInterceptor implements MethodInterceptor {
         }
     }
 
-    private static Map<String, String> headers(Resource<?> resource, boolean complete, boolean hasEtag) {
-        var headers = new TreeMap<String, String>(String.CASE_INSENSITIVE_ORDER);
-        headers.putAll(resource.headers());
-        headers.putIfAbsent(HttpHeaders.CACHE_CONTROL, CACHE_CONTROL);
-        if (complete && hasEtag) {
-            // Not a hash of the body: a state that comes back must not make an answer in between valid again
-            headers.put(HttpHeaders.ETAG, '"' + UUID.randomUUID().toString() + '"');
-            headers.put(HttpHeaders.LAST_MODIFIED, DateTimeFormatter.RFC_1123_DATE_TIME.format(Instant.now().atOffset(ZoneOffset.UTC)));
-        }
+    private static Resource<?> withValidators(Resource<?> resource, boolean etag) {
+        var kept = resource.headers().containsKey(HttpHeaders.CACHE_CONTROL) ? resource : resource.withHeader(HttpHeaders.CACHE_CONTROL, CACHE_CONTROL);
 
-        return Map.copyOf(headers);
+        // Not a hash of the body: a state that comes back must not make an answer in between valid again
+        return !etag ? kept : kept.withHeader(HttpHeaders.ETAG, '"' + UUID.randomUUID().toString() + '"')
+                .withHeader(HttpHeaders.LAST_MODIFIED, DateTimeFormatter.RFC_1123_DATE_TIME.format(Instant.now().atOffset(ZoneOffset.UTC)));
     }
 
     private static boolean isForEveryone(Resource<?> resource) {
-        var headers = new TreeMap<String, String>(String.CASE_INSENSITIVE_ORDER);
-        headers.putAll(resource.headers());
+        var headers = resource.headers();
         var control = headers.getOrDefault(HttpHeaders.CACHE_CONTROL, "").toLowerCase(Locale.ROOT);
 
         return List.of(HttpHeaders.SET_COOKIE, HttpHeaders.VARY).stream().noneMatch(headers::containsKey)

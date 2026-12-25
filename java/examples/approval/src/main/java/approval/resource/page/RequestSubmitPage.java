@@ -15,7 +15,7 @@ class RequestSubmitPage {
     }
 
     Resource<Object> onPost(@Nullable String requestId) {
-        return Answer.to(client, Method.PUT, "app://self/request-submit",
-                Answer.form("requestId", requestId));
+        return client.request(Method.PUT, "app://self/request-submit",
+                Form.of("requestId", requestId)).forward();
     }
 }

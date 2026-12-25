@@ -15,6 +15,6 @@ class TodoDeletePage {
     }
 
     Resource<Object> onPost(String todoId) {
-        return Answer.of(client.request(Method.DELETE, "app://self/todo", Map.of("todoId", todoId)));
+        return client.request(Method.DELETE, "app://self/todo", Map.of("todoId", todoId)).forward();
     }
 }

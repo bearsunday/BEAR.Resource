@@ -1,6 +1,7 @@
 package bear.resource.spring;
 
 import bear.resource.BodyTree;
+import bear.resource.Resource;
 import bear.resource.Response;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.LinkedHashMap;
@@ -26,26 +27,45 @@ final class PageRenderer {
     }
 
     Object render(Response response, HttpServletResponse http) {
-        if (response.resource().location() != null) {
-            var redirect = ResponseEntity.status(response.code());
-            response.resource().headers().forEach(redirect::header);
+        var resource = response.resource();
+        if (resource.isError()) {
+            return refusal(resource, http);
+        }
+
+        // It says where the page is, or that there is none
+        if (resource.location() != null || resource.code() >= 300 || resource.code() == 204) {
+            var redirect = ResponseEntity.status(resource.code());
+            resource.headers().forEach(redirect::header);
 
             return redirect.build();
         }
 
-        var view = new ModelAndView(response.resource().isError() ? "problem" : "page" + response.uri().path(), model(response));
-        response.resource().headers().forEach(http::addHeader);
-        view.setStatus(HttpStatusCode.valueOf(response.code()));
+        return view("page" + response.uri().path(), model(response), resource, http);
+    }
+
+    ModelAndView refusal(Resource<?> refused, HttpServletResponse http) {
+        return view("problem", body(refused.content()), refused, http);
+    }
+
+    private static ModelAndView view(String name, Map<String, @Nullable Object> model, Resource<?> resource, HttpServletResponse http) {
+        var view = new ModelAndView(name, model);
+        resource.headers().forEach(http::addHeader);
+        view.setStatus(HttpStatusCode.valueOf(resource.code()));
 
         return view;
     }
 
-    private Map<String, @Nullable Object> model(Response response) {
+    private Map<String, @Nullable Object> body(@Nullable Object content) {
         var model = new LinkedHashMap<String, @Nullable Object>();
-        if (trees.of(response.content()) instanceof Map<?, ?> body) {
+        if (trees.of(content) instanceof Map<?, ?> body) {
             body.forEach((name, value) -> model.put(String.valueOf(name), value));
         }
 
+        return model;
+    }
+
+    private Map<String, @Nullable Object> model(Response response) {
+        var model = body(response.content());
         response.embedded().forEach((rel, resource) -> {
             if (!resource.resource().isError()) {
                 model.put(rel, model(resource));

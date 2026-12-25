@@ -17,8 +17,8 @@ class RequestAttachPage {
     }
 
     Resource<Object> onPost(@Nullable String requestId, @Nullable UploadedFile attachment) {
-        return Answer.to(client, Method.POST, "app://self/request-attach",
-                Answer.form("requestId", requestId),
-                attachment == null ? Map.of() : Map.of("attachment", attachment));
+        return client.request(Method.POST, "app://self/request-attach",
+                Form.of("requestId", requestId),
+                attachment == null ? Map.of() : Map.of("attachment", attachment)).forward();
     }
 }

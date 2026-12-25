@@ -26,6 +26,6 @@ class ImportListPage {
     Resource<Object> onPost(@Nullable UploadedFile salesFile) {
         Map<String, UploadedFile> files = salesFile == null ? Map.of() : Map.of("salesFile", salesFile);
 
-        return Answer.of(client.request(Method.POST, "app://self/imports", Map.of(), files));
+        return client.request(Method.POST, "app://self/imports", Map.of(), files).forward();
     }
 }

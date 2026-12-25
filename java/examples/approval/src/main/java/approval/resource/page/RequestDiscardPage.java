@@ -15,7 +15,7 @@ class RequestDiscardPage {
     }
 
     Resource<Object> onPost(@Nullable String requestId) {
-        return Answer.to(client, Method.DELETE, "app://self/request-discard",
-                Answer.form("requestId", requestId));
+        return client.request(Method.DELETE, "app://self/request-discard",
+                Form.of("requestId", requestId)).forward();
     }
 }

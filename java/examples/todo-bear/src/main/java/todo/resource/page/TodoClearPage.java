@@ -15,6 +15,6 @@ class TodoClearPage {
     }
 
     Resource<Object> onPost(int listId) {
-        return Answer.of(client.request(Method.DELETE, "app://self/todo-clear", Map.of("listId", listId)));
+        return client.request(Method.DELETE, "app://self/todo-clear", Map.of("listId", listId)).forward();
     }
 }

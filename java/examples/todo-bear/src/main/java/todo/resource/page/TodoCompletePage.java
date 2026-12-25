@@ -15,6 +15,6 @@ class TodoCompletePage {
     }
 
     Resource<Object> onPost(String todoId) {
-        return Answer.of(client.request(Method.PUT, "app://self/todo-complete", Map.of("todoId", todoId)));
+        return client.request(Method.PUT, "app://self/todo-complete", Map.of("todoId", todoId)).forward();
     }
 }

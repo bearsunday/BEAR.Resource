@@ -31,6 +31,6 @@ class TodoPage {
         fields.put("dueDate", dueDate);
         fields.put("priority", priority);
 
-        return Answer.of(client.request(Method.PUT, "app://self/todo", fields));
+        return client.request(Method.PUT, "app://self/todo", fields).forward();
     }
 }

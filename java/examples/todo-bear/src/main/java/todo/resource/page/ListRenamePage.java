@@ -15,6 +15,6 @@ class ListRenamePage {
     }
 
     Resource<Object> onPost(int listId, String listName) {
-        return Answer.of(client.request(Method.PUT, "app://self/list-rename", Map.of("listId", listId, "listName", listName)));
+        return client.request(Method.PUT, "app://self/list-rename", Map.of("listId", listId, "listName", listName)).forward();
     }
 }

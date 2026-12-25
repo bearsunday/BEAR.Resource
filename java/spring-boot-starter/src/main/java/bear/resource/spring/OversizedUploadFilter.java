@@ -1,10 +1,7 @@
 package bear.resource.spring;
 
-import bear.resource.AppUri;
 import bear.resource.BodyTree;
-import bear.resource.Method;
 import bear.resource.Resource;
-import bear.resource.Response;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,7 +14,6 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.MessageSource;
 import org.springframework.web.filter.OncePerRequestFilter;
-import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.View;
 import org.springframework.web.servlet.ViewResolver;
 import org.springframework.web.servlet.view.ContentNegotiatingViewResolver;
@@ -75,14 +71,13 @@ final class OversizedUploadFilter extends OncePerRequestFilter {
             throw failure;
         }
 
-        var answer = new Response(Method.POST, AppUri.parse(scheme + "://self/"), refused, Map.of());
-        response.setStatus(answer.code());
+        response.setStatus(refused.code());
         if (scheme.equals("app")) {
             refused.headers().forEach(response::addHeader);
             response.setContentType("application/hal+json");
-            json.getObject().writeValue(response.getOutputStream(), hal.getObject().render(answer));
+            json.getObject().writeValue(response.getOutputStream(), hal.getObject().body(refused.content()));
         } else {
-            show(answer, request, response);
+            show(refused, request, response);
         }
     }
 
@@ -105,7 +100,12 @@ final class OversizedUploadFilter extends OncePerRequestFilter {
     private @Nullable Resource<?> refusal(Locale locale) {
         var own = refusal.getIfAvailable();
         if (own != null) {
-            return own.refuse();
+            var refused = own.refuse();
+            if (!refused.isError()) {
+                throw new IllegalStateException("OversizedUpload answers " + refused.code() + " instead of refusing");
+            }
+
+            return refused;
         }
 
         var message = messages.getMessage(CODE, null, scheme.equals("app") ? "The upload is too large" : null, locale);
@@ -113,13 +113,10 @@ final class OversizedUploadFilter extends OncePerRequestFilter {
         return message == null ? null : Resource.refused(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE, Map.of("message", message));
     }
 
-    private void show(Response answer, HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        if (!(new PageRenderer(trees.getObject()).render(answer, response) instanceof ModelAndView page) || page.getViewName() == null) {
-            throw new IllegalStateException("OversizedUpload redirects instead of refusing");
-        }
-
+    private void show(Resource<?> refused, HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+        var page = new PageRenderer(trees.getObject()).refusal(refused, response);
         try {
-            view(page.getViewName(), request.getLocale()).render(page.getModel(), request, response);
+            view(String.valueOf(page.getViewName()), request.getLocale()).render(page.getModel(), request, response);
         } catch (ServletException | IOException | RuntimeException e) {
             throw e;
         } catch (Exception e) {

@@ -15,7 +15,7 @@ class RequestApprovePage {
     }
 
     Resource<Object> onPost(@Nullable String requestId, @Nullable String submittedAt, @Nullable String comment) {
-        return Answer.to(client, Method.PUT, "app://self/request-approve",
-                Answer.form("requestId", requestId, "submittedAt", submittedAt, "comment", comment));
+        return client.request(Method.PUT, "app://self/request-approve",
+                Form.of("requestId", requestId, "submittedAt", submittedAt, "comment", comment)).forward();
     }
 }

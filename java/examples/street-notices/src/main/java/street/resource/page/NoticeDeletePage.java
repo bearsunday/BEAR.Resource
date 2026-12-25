@@ -15,6 +15,6 @@ class NoticeDeletePage {
     }
 
     Resource<Object> onPost(String noticeId) {
-        return Answer.of(client.request(Method.DELETE, "app://self/notice-delete", Map.of("noticeId", noticeId)));
+        return client.request(Method.DELETE, "app://self/notice-delete", Map.of("noticeId", noticeId)).forward();
     }
 }

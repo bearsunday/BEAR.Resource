@@ -23,7 +23,7 @@ class OfficeNoticeListPage {
     }
 
     Resource<Object> onPost(String title, String body, @Default({}) List<Integer> shopIds) {
-        return Answer.of(client.request(Method.POST, "app://self/office-notices",
-                Map.of("title", title, "body", body, "shopIds", shopIds)));
+        return client.request(Method.POST, "app://self/office-notices",
+                Map.of("title", title, "body", body, "shopIds", shopIds)).forward();
     }
 }

@@ -242,7 +242,7 @@ public class CacheApplication {
         Resource<Title> onGet(String header, String value) {
             store.read("greeting");
 
-            return new Resource<>(200, Map.of(header, value), new Title("Hello"), null);
+            return Resource.ok(new Title("Hello")).withHeader(header, value);
         }
     }
 }

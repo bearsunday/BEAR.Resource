@@ -15,6 +15,6 @@ class ImportCancelPage {
     }
 
     Resource<Object> onPost(String importId) {
-        return Answer.of(client.request(Method.DELETE, "app://self/import-cancel", Map.of("importId", importId)));
+        return client.request(Method.DELETE, "app://self/import-cancel", Map.of("importId", importId)).forward();
     }
 }

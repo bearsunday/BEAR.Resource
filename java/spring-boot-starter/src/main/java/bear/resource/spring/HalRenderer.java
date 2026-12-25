@@ -24,13 +24,7 @@ public final class HalRenderer {
     }
 
     public Map<String, @Nullable Object> render(Response response) {
-        var hal = new LinkedHashMap<String, @Nullable Object>();
-        switch (trees.of(response.content())) {
-            case Map<?, ?> map -> map.forEach((name, value) -> hal.put(String.valueOf(name), value));
-            case null -> { }
-            case Object value -> hal.put("value", value);
-        }
-
+        var hal = body(response.content());
         if (response.resource().isError()) {
             return hal;
         }
@@ -52,6 +46,18 @@ public final class HalRenderer {
         }
 
         hal.put("_links", links);
+
+        return hal;
+    }
+
+    /** Without links, as a refusal is. */
+    Map<String, @Nullable Object> body(@Nullable Object content) {
+        var hal = new LinkedHashMap<String, @Nullable Object>();
+        switch (trees.of(content)) {
+            case Map<?, ?> map -> map.forEach((name, value) -> hal.put(String.valueOf(name), value));
+            case null -> { }
+            case Object value -> hal.put("value", value);
+        }
 
         return hal;
     }

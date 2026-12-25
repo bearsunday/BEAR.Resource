@@ -15,7 +15,7 @@ class RequestWithdrawPage {
     }
 
     Resource<Object> onPost(@Nullable String requestId) {
-        return Answer.to(client, Method.PUT, "app://self/request-withdraw",
-                Answer.form("requestId", requestId));
+        return client.request(Method.PUT, "app://self/request-withdraw",
+                Form.of("requestId", requestId)).forward();
     }
 }

@@ -22,7 +22,7 @@ class RequestListPage {
     }
 
     Resource<Object> onPost(@Nullable String title, @Nullable String body, @Nullable String amount) {
-        return Answer.to(client, Method.POST, "app://self/requests",
-                Answer.form("title", title, "body", body, "amount", amount));
+        return client.request(Method.POST, "app://self/requests",
+                Form.of("title", title, "body", body, "amount", amount)).forward();
     }
 }

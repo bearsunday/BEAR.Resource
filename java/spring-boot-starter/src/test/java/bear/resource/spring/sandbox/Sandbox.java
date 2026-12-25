@@ -128,7 +128,7 @@ public class Sandbox {
     @ResourceUri("app://self/bird/child")
     static class ChildResource {
         Resource<Map<String, String>> onGet(String id) {
-            return new Resource<>(100, Map.of(), Map.of("id", id), null);
+            return Resource.of(100, Map.of("id", id));
         }
     }
 

@@ -15,7 +15,7 @@ class RequestRejectPage {
     }
 
     Resource<Object> onPost(@Nullable String requestId, @Nullable String submittedAt, @Nullable String comment) {
-        return Answer.to(client, Method.PUT, "app://self/request-reject",
-                Answer.form("requestId", requestId, "submittedAt", submittedAt, "comment", comment));
+        return client.request(Method.PUT, "app://self/request-reject",
+                Form.of("requestId", requestId, "submittedAt", submittedAt, "comment", comment)).forward();
     }
 }

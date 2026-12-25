@@ -18,7 +18,7 @@ class NoticeEditPage {
 
     /** No shop checked sends none: the notice is then for the whole street. */
     Resource<Object> onPost(String noticeId, String title, String body, @Default({}) List<Integer> shopIds) {
-        return Answer.of(client.request(Method.PUT, "app://self/notice-edit",
-                Map.of("noticeId", noticeId, "title", title, "body", body, "shopIds", shopIds)));
+        return client.request(Method.PUT, "app://self/notice-edit",
+                Map.of("noticeId", noticeId, "title", title, "body", body, "shopIds", shopIds)).forward();
     }
 }

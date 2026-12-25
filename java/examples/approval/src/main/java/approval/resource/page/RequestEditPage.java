@@ -15,7 +15,7 @@ class RequestEditPage {
     }
 
     Resource<Object> onPost(@Nullable String requestId, @Nullable String title, @Nullable String body, @Nullable String amount) {
-        return Answer.to(client, Method.PUT, "app://self/request-edit",
-                Answer.form("requestId", requestId, "title", title, "body", body, "amount", amount));
+        return client.request(Method.PUT, "app://self/request-edit",
+                Form.of("requestId", requestId, "title", title, "body", body, "amount", amount)).forward();
     }
 }

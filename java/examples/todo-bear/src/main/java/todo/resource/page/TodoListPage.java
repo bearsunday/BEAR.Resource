@@ -28,7 +28,7 @@ class TodoListPage {
             @Default("") String note,
             @Default("") String dueDate,
             @Default("normal") String priority) {
-        return Answer.of(client.request(Method.POST, "app://self/todos",
-                Map.of("listId", listId, "title", title, "note", note, "dueDate", dueDate, "priority", priority)));
+        return client.request(Method.POST, "app://self/todos",
+                Map.of("listId", listId, "title", title, "note", note, "dueDate", dueDate, "priority", priority)).forward();
     }
 }
