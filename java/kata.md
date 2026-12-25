@@ -208,7 +208,9 @@ Resource<TodoRef> onPost(TodoCreateInput input)
 ```
 
 - `params`（`json_validate/`）に合わない入力は 400。文字数や範囲の決まりは、Java でなくここに書く。
-- 利用者に見せる文は、`errorMessage` でその項目の横に書ける。決まりごとに分けるなら `{"minItems": "1 人以上書いてください", "maxItems": "5 人までです"}`。破った決まりにいちばん近い文が、その項目の誤り（`errors` の `message`）になる。欠けた項目にも効く。
+- 利用者に見せる文は、`errorMessage` でその項目の横に書ける。決まりごとに分けるなら `{"minItems": "1 人以上書いてください", "maxItems": "5 人までです"}`。破った決まりにいちばん近い文が、その項目の誤り（`errors` の `message`）になる。
+  - 送られない `@Nullable` の項目は、Schema には `null` として届くので、`required` でなく `type` の誤りになる。決まりごとに分けるときは `"type"` の文を書く。`spring.jackson.default-property-inclusion=non_null` なら `required` になる。
+  - `@Nullable` でも `@Default` でもない項目が欠けたときは、Schema より前に枠組みが断る。その文は `messages.properties` に書く（`input.title.required=…`）。
 - `messages.properties` に当たる文があれば、そちらが先。`input=…` や `input.*.type=…` のような全体の文も `errorMessage` に勝つので、両方は書かない。
 - `value`（`json_schema/`）に合わない本文は 500。断る応答は検証しない。
 
