@@ -1,0 +1,31 @@
+link_request get 'app://self/notice#link=self:goShop'
+├── uri: app://self/notice
+├── method: GET
+├── links[0]: self:goShop
+├── resource_request get 'app://self/notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74'
+│   ├── uri: app://self/notice
+│   ├── method: GET
+│   ├── params.noticeId: d6661879-41d2-44d6-914a-55cab857ed74
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/shop?shopId=3'
+│   ├── uri: app://self/shop
+│   ├── method: GET
+│   ├── params.shopId: 3
+│   ├── replayable: true
+│   ├── resource_request get 'app://self/shop-notice-ids?shopId=3'
+│   │   ├── uri: app://self/shop-notice-ids
+│   │   ├── method: GET
+│   │   ├── params.shopId: 3
+│   │   ├── replayable: true
+│   │   └── close resource_response
+│   │       ├── code: 200
+│   │       └── durationMs: [volatile]
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

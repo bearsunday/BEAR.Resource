@@ -75,7 +75,7 @@ Resource.refused(403, Map.of("message", "…"))                               //
 
 - 分かれ目は、だれが断ったか。リソースが中身を見て断るなら、400 でも `Resource.refused(400, …)`。
 - 今の状態によって断る 409 には、`message` のほかに**今の状態も入れる**（`"status", request.status()`）。受け取った側が、次にできることを決められる。
-- 画面では、リソースが断れば `problem.html`、枠組みが断れば `error.html` になる。
+- 画面では、リソースが断れば `problem.html`、枠組みが断れば `error.html` になる。入力の誤りは、項目ごとの `errors`（`field`、`type`、`message`）として、`error.html` と HAL の本文で見られる。文は `messages.properties` に `input.title=…` と書く。リソースごとに変えるなら `input.request-reject.comment=…`、どれにも当たらないときの文は `input=…`。
 
 ## 3. 書き込む
 
@@ -194,12 +194,13 @@ class TodoListPage {
 - `page://self/todos` の画面は `templates/page/todos.html`（Thymeleaf）。テンプレートは、API の本文と同じ名前で値を見る。
 - フォームは GET と POST だけ。PUT と DELETE の遷移には、POST を受けるページを作り、app に渡す。
 - **`action` と `href` は `th:action="@{/todos}"` のように書く。** Spring Security の CSRF トークンは、`th:action` のフォームにだけ入る。素の `action` だと 403 になる。
-- 利用者が入力する項目は、ページでは `@Nullable String` で受け、そのまま app に渡す。必須にすると、欠けたときにページの手前で 400 になり、理由の文を出せない。
+- 利用者が入力する項目は、ページでは `@Nullable String` で受け、そのまま app に渡す。必須にすると、欠けたときにページの手前で 400 になり、app が見るほかの項目の誤りを一緒に出せない。
 - レイアウトの引数に、本文と同じ名前を付けない。`page(title, …)` とすると、画面の `${title}` が本文の題名でなくレイアウトの引数になる。
 - `th:if` と `th:replace` を同じ要素に書かない。`th:replace` が先に効く。
 - 本文に無い、読む人によって変わること（自分のものか、など）は、小さな Bean で画面に渡す（例: [`Ownership`](examples/approval/src/main/java/approval/resource/page/Ownership.java)）。
 - リンクとフォームの `class` に rel を書く。ストーリーは、これをたどる。
-- 断られたときは、どのページでも `templates/problem.html`。リクエストが合わないときと、パスが無いときは `templates/error.html`。
+- 断られたときは、どのページでも `templates/problem.html`。リクエストが合わないときと、パスが無いときは `templates/error.html`。`client.request` の `ResourceException` は、ページで捕まえずに任せる。
+- `th:utext` と `th:replace` の引数に `${@bean…}` は書けない。先に `th:with` で受ける。
 - `bear.resource.http=page` で画面、`app` で HAL の API を HTTP に出す。
 
 ## 8. ログインと権限
@@ -223,7 +224,7 @@ Resource<Download> onGet(String attachmentId)                                 //
 `UploadedFile` の `mediaType` と名前は、送った側が書いたものです。受け入れる種類と大きさは、リソースが確かめます。
 
 - Spring Boot の上限は、既定で 1 ファイル 1MB。`spring.servlet.multipart.max-file-size` と `max-request-size` を、決まりの上限より少し大きくする。そうすると、超えたことをリソースが自分の文で断れる。
-- その設定も超えるファイルは、リソースに届かず 413 になる。それも自分の文で断るなら、フィルターが要る（例: [`UploadLimitFilter`](examples/sales-import/src/main/java/sales/web/UploadLimitFilter.java)）。
+- その設定も超えるファイルは、リソースに届かず 413 になる。それも自分の文で断るなら、`messages.properties` に `upload.tooLarge=…` と書く。code や本文も決めるなら、`OversizedUpload` の Bean を置く（例: [`TooLargeFile`](examples/sales-import/src/main/java/sales/resource/app/TooLargeFile.java)）。Tomcat だけで働く。`server.tomcat.max-swallow-size` も、上限より大きくする。
 - ページから app へは、`client.request(Method.POST, uri, query, Map.of("attachment", attachment))` で渡す。
 
 ## 10. リソースでない仕事

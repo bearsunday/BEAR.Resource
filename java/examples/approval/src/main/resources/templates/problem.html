@@ -3,8 +3,7 @@
 <head><title>できませんでした - 稟議</title></head>
 <body>
 <main><section>
-  <p th:if="${message}" role="alert" th:text="${message}">その稟議は見つかりません</p>
-  <ul th:if="${problems}" class="problems" role="alert"><li th:each="problem : ${problems}" th:text="${problem}">題名を入れてください</li></ul>
+  <p role="alert" th:text="${message}">その稟議は見つかりません</p>
   <p><a href="/requests" class="goMyRequestList" title="自分の稟議の一覧">自分の稟議の一覧に戻る</a></p>
 </section></main>
 </body>

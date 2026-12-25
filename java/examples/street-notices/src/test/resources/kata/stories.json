@@ -1,0 +1,539 @@
+[
+    {
+        "name": "買い物に来る人が新しいお知らせを新しい順に見る",
+        "flow": [
+            "flow-shopper-see-new-notices"
+        ],
+        "body": {
+            "page": 1,
+            "lastPage": 2,
+            "notices.0.title": "歳末大売り出し",
+            "notices.0.postedAt": "2026-12-14T09:30:00Z",
+            "notices.0.shops": [],
+            "notices.1.title": "年末年始のお休み",
+            "notices.1.shops.0.shopName": "八百屋 みどり屋",
+            "notices.1.shops.2.shopName": "精肉 ミートたなか",
+            "notices.19.title": "定休日が変わります"
+        },
+        "uri": "app://self/notices",
+        "code": 200,
+        "path": "/notices",
+        "description": "アプリを開くと、お知らせの一覧が載せた日時の新しい順に出る。題名・載せた日時・出るお店の名前が分かり、商店街全体のお知らせにはお店がない。1 ページは 20 件。",
+        "apiOnly": false
+    },
+    {
+        "name": "買い物に来る人が 2 ページ目で残りのお知らせを見る",
+        "flow": [
+            "flow-shopper-see-new-notices"
+        ],
+        "body": {
+            "page": 2,
+            "lastPage": 2,
+            "notices.0.title": "金曜の特売",
+            "notices.0.postedAt": "2026-09-24T23:00:00Z",
+            "notices.11.title": "商店街のお知らせを始めました",
+            "notices.11.postedAt": "2026-07-01T00:00:00Z"
+        },
+        "uri": "app://self/notices#link=self:goNoticeList?page=2",
+        "code": 200,
+        "path": "/notices",
+        "description": "21 件目からは 2 ページ目に出る。半年前に載せたお知らせも、消すまで残っている。",
+        "apiOnly": false
+    },
+    {
+        "name": "買い物に来る人がお知らせを開いて本文を読む",
+        "flow": [
+            "flow-shopper-see-new-notices"
+        ],
+        "body": {
+            "title": "年末年始のお休み",
+            "body": "12月31日（木）から1月3日（日）まで、お休みします。\n1月4日（月）から、いつもどおり開けます。",
+            "postedAt": "2026-12-14T00:00:00Z",
+            "shops.0.shopName": "八百屋 みどり屋",
+            "shops.1.shopName": "鮮魚 魚吉",
+            "shops.2.shopName": "精肉 ミートたなか"
+        },
+        "uri": "app://self/notices#link=self:goNotice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74",
+        "code": 200,
+        "path": "/notice",
+        "description": "一覧から「年末年始のお休み」を開くと、本文と、出る 3 軒のお店が見える。",
+        "apiOnly": false
+    },
+    {
+        "name": "買い物に来る人がお店の一覧ですべてのお店を見る",
+        "flow": [
+            "flow-shopper-check-shop-notices"
+        ],
+        "body": {
+            "shops.0.shopName": "八百屋 みどり屋",
+            "shops.0.shopIntro": "朝どれの野菜と果物を並べています。",
+            "shops.7.shopName": "クリーニング 白鳥"
+        },
+        "uri": "app://self/notices#link=self:goShopList",
+        "code": 200,
+        "path": "/shops",
+        "description": "お店の一覧に、8 軒すべてのお店が、通りに並ぶ順に 1 ページで出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "買い物に来る人がお店の一覧からお店のページを開く",
+        "flow": [
+            "flow-shopper-check-shop-notices"
+        ],
+        "body": {
+            "shopName": "八百屋 みどり屋",
+            "shopIntro": "朝どれの野菜と果物を並べています。",
+            "page": 1,
+            "lastPage": 2,
+            "notices.0.title": "年末年始のお休み",
+            "notices.1.title": "金曜の特売",
+            "notices.1.postedAt": "2026-12-10T23:00:00Z"
+        },
+        "uri": "app://self/notices#link=self:goShopList,self:goShop?shopId=1",
+        "code": 200,
+        "path": "/shop",
+        "description": "八百屋のページに、名前と紹介と、八百屋が出るお知らせが新しい順に出る。いちばん新しい「歳末大売り出し」は商店街全体のお知らせなので出ない。",
+        "apiOnly": false
+    },
+    {
+        "name": "買い物に来る人がお知らせに出るお店の名前からお店のページを開く",
+        "flow": [
+            "flow-shopper-check-shop-notices"
+        ],
+        "body": {
+            "shopName": "鮮魚 魚吉",
+            "lastPage": 1,
+            "notices.0.title": "年末年始のお休み",
+            "notices.1.title": "臨時休業のお知らせ"
+        },
+        "uri": "app://self/notices#link=self:goShop?shopId=2",
+        "code": 200,
+        "path": "/shop",
+        "description": "お知らせの一覧で「鮮魚 魚吉」を押すと、魚吉のページが開く。3 軒に出る「年末年始のお休み」は、魚吉のページにも出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "何軒ものお店が出るお知らせは、出るお店のどのページにも出る",
+        "flow": [
+            "flow-shopper-check-shop-notices"
+        ],
+        "body": {
+            "shopName": "精肉 ミートたなか",
+            "notices.0.title": "年末年始のお休み"
+        },
+        "uri": "app://self/notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74#link=self:goShop?shopId=3",
+        "code": 200,
+        "path": "/shop",
+        "description": "「年末年始のお休み」を開いて、出るお店の「精肉 ミートたなか」を押すと、精肉店のページにもそのお知らせが出ている。",
+        "apiOnly": false
+    },
+    {
+        "name": "買い物に来る人がお店のお知らせの 2 ページ目を見る",
+        "flow": [
+            "flow-shopper-check-shop-notices"
+        ],
+        "body": {
+            "page": 2,
+            "lastPage": 2,
+            "notices.0.postedAt": "2026-08-06T23:00:00Z",
+            "notices.2.title": "金曜の特売",
+            "notices.2.postedAt": "2026-07-23T23:00:00Z"
+        },
+        "uri": "app://self/shop?shopId=1#link=self:goShop?shopId=1&page=2",
+        "code": 200,
+        "path": "/shop",
+        "description": "八百屋のお知らせは 23 件あり、21 件目からは 2 ページ目に出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "お知らせのないお店のページには、お知らせがない",
+        "flow": [
+            "flow-shopper-check-shop-notices"
+        ],
+        "body": {
+            "shopName": "ひだまり書店",
+            "page": 1,
+            "lastPage": 1,
+            "notices": []
+        },
+        "uri": "app://self/shops#link=self:goShop?shopId=6",
+        "code": 200,
+        "path": "/shop",
+        "description": "お知らせの出ていない「ひだまり書店」のページには、お知らせが 1 件もない（画面には、そのことが出る）。",
+        "apiOnly": false
+    },
+    {
+        "name": "無いお店のページは見つからない",
+        "flow": [
+            "flow-shopper-check-shop-notices"
+        ],
+        "body": {
+            "message": "Shop not found",
+            "shopId": 99
+        },
+        "uri": "app://self/shops#link=self:goShop?shopId=99",
+        "code": 404,
+        "path": "/shop",
+        "description": "無いお店の番号でお店のページを開くと、見つからない。",
+        "apiOnly": false
+    },
+    {
+        "name": "事務局がお知らせの一覧から事務局の一覧に行き、お知らせを載せる",
+        "flow": [
+            "flow-office-post-notice"
+        ],
+        "body": {
+            "noticeId": "00000000-0000-4000-8000-000000000001",
+            "title": "冬の福引き",
+            "body": "12月20日（日）に、駅前広場で福引きをします。\n補助券 5 枚で 1 回引けます。",
+            "postedAt": "2026-12-15T01:00:00Z",
+            "shopIds": [
+                2,
+                7
+            ]
+        },
+        "uri": "app://self/notices#link=self:goOfficeNoticeList,self:doCreateNotice?title=%E5%86%AC%E3%81%AE%E7%A6%8F%E5%BC%95%E3%81%8D&body=12%E6%9C%8820%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%AB%E3%80%81%E9%A7%85%E5%89%8D%E5%BA%83%E5%A0%B4%E3%81%A7%E7%A6%8F%E5%BC%95%E3%81%8D%E3%82%92%E3%81%97%E3%81%BE%E3%81%99%E3%80%82%0A%E8%A3%9C%E5%8A%A9%E5%88%B8+5+%E6%9E%9A%E3%81%A7+1+%E5%9B%9E%E5%BC%95%E3%81%91%E3%81%BE%E3%81%99%E3%80%82&shopIds%5B0%5D=7&shopIds%5B1%5D=2",
+        "code": 200,
+        "path": "/office-notice",
+        "description": "事務局が、お知らせの一覧から事務局のお知らせの一覧に移り、喫茶 ほたると鮮魚 魚吉を選んでお知らせを載せる。載せた日時が残り、お店はお店の一覧と同じ順になる。",
+        "apiOnly": false
+    },
+    {
+        "name": "載せたお知らせは、すぐにお知らせの一覧のいちばん上に出る",
+        "flow": [
+            "flow-office-post-notice"
+        ],
+        "body": {
+            "lastPage": 2,
+            "notices.0.noticeId": "00000000-0000-4000-8000-000000000001",
+            "notices.0.title": "冬の福引き",
+            "notices.0.postedAt": "2026-12-15T01:00:00Z",
+            "notices.0.shops.0.shopName": "鮮魚 魚吉",
+            "notices.0.shops.1.shopName": "喫茶 ほたる",
+            "notices.1.title": "歳末大売り出し"
+        },
+        "uri": "app://self/office-notices#link=self:doCreateNotice?title=%E5%86%AC%E3%81%AE%E7%A6%8F%E5%BC%95%E3%81%8D&body=12%E6%9C%8820%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%AB%E3%80%81%E9%A7%85%E5%89%8D%E5%BA%83%E5%A0%B4%E3%81%A7%E7%A6%8F%E5%BC%95%E3%81%8D%E3%82%92%E3%81%97%E3%81%BE%E3%81%99%E3%80%82%0A%E8%A3%9C%E5%8A%A9%E5%88%B8+5+%E6%9E%9A%E3%81%A7+1+%E5%9B%9E%E5%BC%95%E3%81%91%E3%81%BE%E3%81%99%E3%80%82&shopIds%5B0%5D=7&shopIds%5B1%5D=2,self:goOfficeNoticeList,self:goNoticeList",
+        "code": 200,
+        "path": "/notices",
+        "description": "載せたお知らせは、買い物に来る人のお知らせの一覧のいちばん上に、出るお店の名前とともに出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "載せたお知らせは、選んだお店のページにも出る",
+        "flow": [
+            "flow-office-post-notice"
+        ],
+        "body": {
+            "shopName": "喫茶 ほたる",
+            "notices.0.title": "冬の福引き",
+            "notices.1.title": "クリスマスケーキのご予約"
+        },
+        "uri": "app://self/office-notices#link=self:doCreateNotice?title=%E5%86%AC%E3%81%AE%E7%A6%8F%E5%BC%95%E3%81%8D&body=12%E6%9C%8820%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%AB%E3%80%81%E9%A7%85%E5%89%8D%E5%BA%83%E5%A0%B4%E3%81%A7%E7%A6%8F%E5%BC%95%E3%81%8D%E3%82%92%E3%81%97%E3%81%BE%E3%81%99%E3%80%82%0A%E8%A3%9C%E5%8A%A9%E5%88%B8+5+%E6%9E%9A%E3%81%A7+1+%E5%9B%9E%E5%BC%95%E3%81%91%E3%81%BE%E3%81%99%E3%80%82&shopIds%5B0%5D=7&shopIds%5B1%5D=2,self:goNotice,self:goShop?shopId=7",
+        "code": 200,
+        "path": "/shop",
+        "description": "載せたお知らせを買い物に来る人の画面で開き、出るお店の「喫茶 ほたる」を押すと、ほたるのページのいちばん上に出ている。",
+        "apiOnly": false
+    },
+    {
+        "name": "お店を選ばないお知らせは、商店街全体のお知らせになる",
+        "flow": [
+            "flow-office-post-notice"
+        ],
+        "body": {
+            "title": "冬の福引き",
+            "shops": []
+        },
+        "uri": "app://self/office-notices#link=self:doCreateNotice?title=%E5%86%AC%E3%81%AE%E7%A6%8F%E5%BC%95%E3%81%8D&body=12%E6%9C%8820%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%AB%E3%80%81%E9%A7%85%E5%89%8D%E5%BA%83%E5%A0%B4%E3%81%A7%E7%A6%8F%E5%BC%95%E3%81%8D%E3%82%92%E3%81%97%E3%81%BE%E3%81%99%E3%80%82%0A%E8%A3%9C%E5%8A%A9%E5%88%B8+5+%E6%9E%9A%E3%81%A7+1+%E5%9B%9E%E5%BC%95%E3%81%91%E3%81%BE%E3%81%99%E3%80%82,self:goNotice",
+        "code": 200,
+        "path": "/notice",
+        "description": "お店を 1 軒も選ばずに載せたお知らせには、出るお店がない（画面には「商店街全体」と出る）。",
+        "apiOnly": false
+    },
+    {
+        "name": "商店街全体のお知らせは、お店のページには出ない",
+        "flow": [
+            "flow-office-post-notice"
+        ],
+        "body": {
+            "shopName": "八百屋 みどり屋",
+            "notices.0.title": "年末年始のお休み"
+        },
+        "uri": "app://self/office-notices#link=self:doCreateNotice?title=%E5%86%AC%E3%81%AE%E7%A6%8F%E5%BC%95%E3%81%8D&body=12%E6%9C%8820%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%AB%E3%80%81%E9%A7%85%E5%89%8D%E5%BA%83%E5%A0%B4%E3%81%A7%E7%A6%8F%E5%BC%95%E3%81%8D%E3%82%92%E3%81%97%E3%81%BE%E3%81%99%E3%80%82%0A%E8%A3%9C%E5%8A%A9%E5%88%B8+5+%E6%9E%9A%E3%81%A7+1+%E5%9B%9E%E5%BC%95%E3%81%91%E3%81%BE%E3%81%99%E3%80%82,self:goOfficeNoticeList,self:goNoticeList,self:goShop?shopId=1",
+        "code": 200,
+        "path": "/shop",
+        "description": "お店を選ばずに載せたお知らせは、お知らせの一覧には出るが、八百屋のページには出ない。",
+        "apiOnly": false
+    },
+    {
+        "name": "同じ内容で 2 回載せると、お知らせは 2 つになる",
+        "flow": [
+            "flow-office-post-notice"
+        ],
+        "body": {
+            "notices.0.title": "冬の福引き",
+            "notices.1.title": "冬の福引き",
+            "notices.2.title": "歳末大売り出し"
+        },
+        "uri": "app://self/office-notices#link=self:doCreateNotice?title=%E5%86%AC%E3%81%AE%E7%A6%8F%E5%BC%95%E3%81%8D&body=12%E6%9C%8820%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%AB%E3%80%81%E9%A7%85%E5%89%8D%E5%BA%83%E5%A0%B4%E3%81%A7%E7%A6%8F%E5%BC%95%E3%81%8D%E3%82%92%E3%81%97%E3%81%BE%E3%81%99%E3%80%82%0A%E8%A3%9C%E5%8A%A9%E5%88%B8+5+%E6%9E%9A%E3%81%A7+1+%E5%9B%9E%E5%BC%95%E3%81%91%E3%81%BE%E3%81%99%E3%80%82,self:goOfficeNoticeList,self:doCreateNotice?title=%E5%86%AC%E3%81%AE%E7%A6%8F%E5%BC%95%E3%81%8D&body=12%E6%9C%8820%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%AB%E3%80%81%E9%A7%85%E5%89%8D%E5%BA%83%E5%A0%B4%E3%81%A7%E7%A6%8F%E5%BC%95%E3%81%8D%E3%82%92%E3%81%97%E3%81%BE%E3%81%99%E3%80%82%0A%E8%A3%9C%E5%8A%A9%E5%88%B8+5+%E6%9E%9A%E3%81%A7+1+%E5%9B%9E%E5%BC%95%E3%81%91%E3%81%BE%E3%81%99%E3%80%82,self:goOfficeNoticeList",
+        "code": 200,
+        "path": "/office-notices",
+        "description": "同じ題名と本文で 2 回載せると、事務局のお知らせの一覧に同じ題名のお知らせが 2 つ並ぶ。",
+        "apiOnly": false
+    },
+    {
+        "name": "無いお店を選んだお知らせは載せられない",
+        "flow": [
+            "flow-office-post-notice"
+        ],
+        "body": {
+            "message": "Shop not found",
+            "shopIds": [
+                2,
+                99
+            ]
+        },
+        "uri": "app://self/office-notices#link=self:doCreateNotice?title=%E5%86%AC%E3%81%AE%E7%A6%8F%E5%BC%95%E3%81%8D&body=12%E6%9C%8820%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%AB%E3%80%81%E9%A7%85%E5%89%8D%E5%BA%83%E5%A0%B4%E3%81%A7%E7%A6%8F%E5%BC%95%E3%81%8D%E3%82%92%E3%81%97%E3%81%BE%E3%81%99%E3%80%82%0A%E8%A3%9C%E5%8A%A9%E5%88%B8+5+%E6%9E%9A%E3%81%A7+1+%E5%9B%9E%E5%BC%95%E3%81%91%E3%81%BE%E3%81%99%E3%80%82&shopIds%5B0%5D=2&shopIds%5B1%5D=99",
+        "code": 400,
+        "path": "/office-notices",
+        "description": "無いお店の番号を混ぜて載せようとすると、断られる。",
+        "apiOnly": false
+    },
+    {
+        "name": "直す画面には、今の題名・本文・出るお店が入っている",
+        "flow": [
+            "flow-office-fix-notice"
+        ],
+        "body": {
+            "title": "年末年始のお休み",
+            "body": "12月31日（木）から1月3日（日）まで、お休みします。\n1月4日（月）から、いつもどおり開けます。",
+            "shopIds": [
+                1,
+                2,
+                3
+            ],
+            "shops.7.shopName": "クリーニング 白鳥"
+        },
+        "uri": "app://self/office-notices#link=self:goOfficeNotice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74",
+        "code": 200,
+        "path": "/office-notice",
+        "description": "事務局のお知らせの一覧から「年末年始のお休み」を開くと、今の題名・本文と、出る 3 軒のお店に印の付いたお店の一覧が出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "事務局が題名・本文・出るお店を直す",
+        "flow": [
+            "flow-office-fix-notice"
+        ],
+        "body": {
+            "title": "年末年始のお休み（変更）",
+            "body": "12月30日（水）から1月3日（日）まで、お休みします。",
+            "postedAt": "2026-12-14T00:00:00Z",
+            "shopIds": [
+                1,
+                4
+            ]
+        },
+        "uri": "app://self/office-notices#link=self:goOfficeNotice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74,self:doUpdateNotice?title=%E5%B9%B4%E6%9C%AB%E5%B9%B4%E5%A7%8B%E3%81%AE%E3%81%8A%E4%BC%91%E3%81%BF%EF%BC%88%E5%A4%89%E6%9B%B4%EF%BC%89&body=12%E6%9C%8830%E6%97%A5%EF%BC%88%E6%B0%B4%EF%BC%89%E3%81%8B%E3%82%891%E6%9C%883%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%BE%E3%81%A7%E3%80%81%E3%81%8A%E4%BC%91%E3%81%BF%E3%81%97%E3%81%BE%E3%81%99%E3%80%82&shopIds%5B0%5D=4&shopIds%5B1%5D=1",
+        "code": 200,
+        "path": "/office-notice",
+        "description": "題名と本文を直し、出るお店を八百屋と和菓子にする。載せた日時は変わらない。",
+        "apiOnly": false
+    },
+    {
+        "name": "直したお知らせは、一覧の同じ位置に直した内容で出る",
+        "flow": [
+            "flow-office-fix-notice"
+        ],
+        "body": {
+            "notices.1.noticeId": "d6661879-41d2-44d6-914a-55cab857ed74",
+            "notices.1.title": "年末年始のお休み（変更）",
+            "notices.1.postedAt": "2026-12-14T00:00:00Z",
+            "notices.1.shops.0.shopName": "八百屋 みどり屋",
+            "notices.1.shops.1.shopName": "和菓子 こばやし"
+        },
+        "uri": "app://self/office-notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74#link=self:doUpdateNotice?title=%E5%B9%B4%E6%9C%AB%E5%B9%B4%E5%A7%8B%E3%81%AE%E3%81%8A%E4%BC%91%E3%81%BF%EF%BC%88%E5%A4%89%E6%9B%B4%EF%BC%89&body=12%E6%9C%8830%E6%97%A5%EF%BC%88%E6%B0%B4%EF%BC%89%E3%81%8B%E3%82%891%E6%9C%883%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%BE%E3%81%A7%E3%80%81%E3%81%8A%E4%BC%91%E3%81%BF%E3%81%97%E3%81%BE%E3%81%99%E3%80%82&shopIds%5B0%5D=4&shopIds%5B1%5D=1,self:goOfficeNoticeList,self:goNoticeList",
+        "code": 200,
+        "path": "/notices",
+        "description": "直したお知らせは、買い物に来る人のお知らせの一覧の 2 番目のまま、直した題名とお店で出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "直して足したお店のページに、お知らせが出る",
+        "flow": [
+            "flow-office-fix-notice"
+        ],
+        "body": {
+            "shopName": "和菓子 こばやし",
+            "notices.0.title": "年末年始のお休み（変更）",
+            "notices.1.title": "お正月の和菓子のご予約"
+        },
+        "uri": "app://self/office-notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74#link=self:doUpdateNotice?title=%E5%B9%B4%E6%9C%AB%E5%B9%B4%E5%A7%8B%E3%81%AE%E3%81%8A%E4%BC%91%E3%81%BF%EF%BC%88%E5%A4%89%E6%9B%B4%EF%BC%89&body=12%E6%9C%8830%E6%97%A5%EF%BC%88%E6%B0%B4%EF%BC%89%E3%81%8B%E3%82%891%E6%9C%883%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%BE%E3%81%A7%E3%80%81%E3%81%8A%E4%BC%91%E3%81%BF%E3%81%97%E3%81%BE%E3%81%99%E3%80%82&shopIds%5B0%5D=4&shopIds%5B1%5D=1,self:goNotice,self:goShop?shopId=4",
+        "code": 200,
+        "path": "/shop",
+        "description": "出るお店に和菓子 こばやしを足すと、こばやしのページにお知らせが出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "直して外したお店のページから、お知らせが消える",
+        "flow": [
+            "flow-office-fix-notice"
+        ],
+        "body": {
+            "shopName": "鮮魚 魚吉",
+            "notices.0.title": "臨時休業のお知らせ"
+        },
+        "uri": "app://self/office-notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74#link=self:doUpdateNotice?title=%E5%B9%B4%E6%9C%AB%E5%B9%B4%E5%A7%8B%E3%81%AE%E3%81%8A%E4%BC%91%E3%81%BF%EF%BC%88%E5%A4%89%E6%9B%B4%EF%BC%89&body=12%E6%9C%8830%E6%97%A5%EF%BC%88%E6%B0%B4%EF%BC%89%E3%81%8B%E3%82%891%E6%9C%883%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%BE%E3%81%A7%E3%80%81%E3%81%8A%E4%BC%91%E3%81%BF%E3%81%97%E3%81%BE%E3%81%99%E3%80%82&shopIds%5B0%5D=4&shopIds%5B1%5D=1,self:goNotice,self:goShop?shopId=2",
+        "code": 200,
+        "path": "/shop",
+        "description": "出るお店から鮮魚 魚吉を外すと、魚吉のページからお知らせが消える。",
+        "apiOnly": false
+    },
+    {
+        "name": "お店を全部外すと、商店街全体のお知らせになる",
+        "flow": [
+            "flow-office-fix-notice"
+        ],
+        "body": {
+            "title": "年末年始のお休み（変更）",
+            "shops": []
+        },
+        "uri": "app://self/office-notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74#link=self:doUpdateNotice?title=%E5%B9%B4%E6%9C%AB%E5%B9%B4%E5%A7%8B%E3%81%AE%E3%81%8A%E4%BC%91%E3%81%BF%EF%BC%88%E5%A4%89%E6%9B%B4%EF%BC%89&body=12%E6%9C%8830%E6%97%A5%EF%BC%88%E6%B0%B4%EF%BC%89%E3%81%8B%E3%82%891%E6%9C%883%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%BE%E3%81%A7%E3%80%81%E3%81%8A%E4%BC%91%E3%81%BF%E3%81%97%E3%81%BE%E3%81%99%E3%80%82,self:goNotice",
+        "code": 200,
+        "path": "/notice",
+        "description": "出るお店の印を全部外して直すと、お知らせにお店がなくなる（画面には「商店街全体」と出る）。",
+        "apiOnly": false
+    },
+    {
+        "name": "同じ内容で 2 回直しても、結果は同じ",
+        "flow": [
+            "flow-office-fix-notice"
+        ],
+        "body": {
+            "title": "年末年始のお休み（変更）",
+            "postedAt": "2026-12-14T00:00:00Z",
+            "shopIds": [
+                1,
+                4
+            ]
+        },
+        "uri": "app://self/office-notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74#link=self:doUpdateNotice?title=%E5%B9%B4%E6%9C%AB%E5%B9%B4%E5%A7%8B%E3%81%AE%E3%81%8A%E4%BC%91%E3%81%BF%EF%BC%88%E5%A4%89%E6%9B%B4%EF%BC%89&body=12%E6%9C%8830%E6%97%A5%EF%BC%88%E6%B0%B4%EF%BC%89%E3%81%8B%E3%82%891%E6%9C%883%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%BE%E3%81%A7%E3%80%81%E3%81%8A%E4%BC%91%E3%81%BF%E3%81%97%E3%81%BE%E3%81%99%E3%80%82&shopIds%5B0%5D=4&shopIds%5B1%5D=1,self:doUpdateNotice?title=%E5%B9%B4%E6%9C%AB%E5%B9%B4%E5%A7%8B%E3%81%AE%E3%81%8A%E4%BC%91%E3%81%BF%EF%BC%88%E5%A4%89%E6%9B%B4%EF%BC%89&body=12%E6%9C%8830%E6%97%A5%EF%BC%88%E6%B0%B4%EF%BC%89%E3%81%8B%E3%82%891%E6%9C%883%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%BE%E3%81%A7%E3%80%81%E3%81%8A%E4%BC%91%E3%81%BF%E3%81%97%E3%81%BE%E3%81%99%E3%80%82&shopIds%5B0%5D=4&shopIds%5B1%5D=1",
+        "code": 200,
+        "path": "/office-notice",
+        "description": "同じ内容でもう一度直しても、題名・お店・載せた日時は 1 回目と同じ。",
+        "apiOnly": false
+    },
+    {
+        "name": "事務局が要らなくなったお知らせを消す",
+        "flow": [
+            "flow-office-remove-notice"
+        ],
+        "body": {
+            "notices.0.title": "歳末大売り出し",
+            "notices.1.title": "クリスマスケーキのご予約"
+        },
+        "uri": "app://self/office-notices#link=self:goOfficeNotice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74,self:doDeleteNotice",
+        "code": 200,
+        "path": "/office-notices",
+        "description": "事務局が「年末年始のお休み」を開いて消すと、事務局のお知らせの一覧に戻り、そのお知らせはもう無い。",
+        "apiOnly": false
+    },
+    {
+        "name": "消したお知らせは、お知らせの一覧からもお店のページからも消える",
+        "flow": [
+            "flow-office-remove-notice"
+        ],
+        "body": {
+            "shopName": "八百屋 みどり屋",
+            "notices.0.title": "金曜の特売",
+            "notices.0.postedAt": "2026-12-10T23:00:00Z"
+        },
+        "uri": "app://self/office-notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74#link=self:doDeleteNotice,self:goNoticeList,self:goShop?shopId=1",
+        "code": 200,
+        "path": "/shop",
+        "description": "消したお知らせは、八百屋のページからも消えている。",
+        "apiOnly": false
+    },
+    {
+        "name": "お知らせを消しても、出ていたお店は残る",
+        "flow": [
+            "flow-office-remove-notice"
+        ],
+        "body": {
+            "shops.0.shopName": "八百屋 みどり屋",
+            "shops.1.shopName": "鮮魚 魚吉",
+            "shops.2.shopName": "精肉 ミートたなか",
+            "shops.7.shopName": "クリーニング 白鳥"
+        },
+        "uri": "app://self/office-notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74#link=self:doDeleteNotice,self:goNoticeList,self:goShopList",
+        "code": 200,
+        "path": "/shops",
+        "description": "3 軒に出ていたお知らせを消しても、お店の一覧には 8 軒すべてが残る。",
+        "apiOnly": false
+    },
+    {
+        "name": "消したお知らせを開くと、見つからない",
+        "flow": [
+            "flow-office-remove-notice"
+        ],
+        "body": {
+            "message": "Notice not found",
+            "noticeId": "d6661879-41d2-44d6-914a-55cab857ed74"
+        },
+        "uri": "app://self/office-notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74#link=self:doDeleteNotice,self:goNoticeList,self:goNotice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74",
+        "code": 404,
+        "path": "/notice",
+        "description": "消したお知らせを買い物に来る人が開くと、見つからない。",
+        "apiOnly": false
+    },
+    {
+        "name": "消したお知らせは、事務局の画面でも見つからない",
+        "flow": [
+            "flow-office-remove-notice"
+        ],
+        "body": {
+            "message": "Notice not found",
+            "noticeId": "d6661879-41d2-44d6-914a-55cab857ed74"
+        },
+        "uri": "app://self/office-notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74#link=self:doDeleteNotice,self:goOfficeNotice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74",
+        "code": 404,
+        "path": "/office-notice",
+        "description": "消したお知らせは元に戻せず、事務局が開いても見つからない。",
+        "apiOnly": false
+    },
+    {
+        "name": "ホームページ係が新しいお知らせを 10 件読み込む",
+        "flow": [
+            "flow-homepage-load-notices"
+        ],
+        "body": {
+            "notices.0.title": "歳末大売り出し",
+            "notices.0.postedAt": "2026-12-14T09:30:00Z",
+            "notices.0.shops": [],
+            "notices.1.noticeId": "d6661879-41d2-44d6-914a-55cab857ed74",
+            "notices.1.title": "年末年始のお休み",
+            "notices.1.shops.0.shopName": "八百屋 みどり屋",
+            "notices.9.title": "金曜の特売",
+            "notices.9.postedAt": "2026-11-26T23:00:00Z"
+        },
+        "uri": "app://self/notice-feed",
+        "code": 200,
+        "path": "/notice-feed",
+        "description": "商店街のホームページが、新しいお知らせを載せた日時の新しい順に 10 件読み込む。題名・載せた日時（世界標準時）・出るお店の名前があり、商店街全体のお知らせにはお店がない。",
+        "apiOnly": false
+    },
+    {
+        "name": "ホームページの一覧から、買い物に来る人の画面でお知らせを開く",
+        "flow": [
+            "flow-homepage-load-notices"
+        ],
+        "body": {
+            "title": "年末年始のお休み",
+            "postedAt": "2026-12-14T00:00:00Z"
+        },
+        "uri": "app://self/notice-feed#link=self:goNotice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74",
+        "code": 200,
+        "path": "/notice",
+        "description": "ホームページを見た人が、一覧のリンクから、買い物に来る人の画面でお知らせを開き、本文を読む。",
+        "apiOnly": true
+    }
+]

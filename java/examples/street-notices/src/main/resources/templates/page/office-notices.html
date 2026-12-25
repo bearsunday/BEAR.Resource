@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{office :: page(~{::title}, ~{::#nav}, ~{::main/section})}">
+<head><title>事務局のお知らせ - 商店街のお知らせ</title></head>
+<body>
+<a id="nav" href="/notices" class="goNoticeList" title="お知らせの一覧を見る">買い物に来る人の画面へ</a>
+<main><section class="OfficeNoticeList">
+  <h1>事務局のお知らせ</h1>
+  <form method="post" th:action="@{/office-notices}" class="doCreateNotice">
+    <h2>お知らせを載せる</h2>
+    <th:block th:replace="~{partial :: noticeForm('', '', ${ {} }, ${shops}, '出るお店（選ばないと商店街全体のお知らせ）')}"></th:block>
+    <button type="submit" title="お知らせを載せる">載せる</button>
+  </form>
+  <h2>載せたお知らせ</h2>
+  <p class="empty" th:if="${#lists.isEmpty(notices)}">お知らせはまだありません</p>
+  <ul th:unless="${#lists.isEmpty(notices)}">
+    <li th:each="notice : ${notices}">
+      <span class="noticeId" hidden th:text="${notice.noticeId}"></span>
+      <a th:href="@{/office-notice(noticeId=${notice.noticeId})}" class="goOfficeNotice" title="事務局のお知らせを開く"><span class="title" th:text="${notice.title}">題名</span></a>
+      <time class="postedAt" th:datetime="${notice.postedAt}" th:text="${@screen.japanDate(notice.postedAt)}">2026年12月14日</time>
+      <span class="wholeStreet" th:if="${#lists.isEmpty(notice.shops)}">商店街全体</span>
+      <th:block th:each="shop : ${notice.shops}">
+      <span class="shopName" th:text="${shop.shopName}">お店</span>
+      </th:block>
+    </li>
+  </ul>
+  <nav th:replace="~{partial :: pages('/office-notices?', ${page}, ${lastPage}, 'goOfficeNoticeList', '事務局のお知らせの一覧を見る')}"></nav>
+</section></main>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "doCreateNotice",
+  "description": "Input for POST app://self/office-notices. Title and body are required; no shop makes a notice to the whole street.",
+  "type": "object",
+  "required": ["title", "body", "shopIds"],
+  "properties": {
+    "title": {"type": "string", "minLength": 1, "maxLength": 50, "pattern": "\\S"},
+    "body": {"type": "string", "minLength": 1, "maxLength": 1000, "pattern": "\\S"},
+    "shopIds": {"type": "array", "uniqueItems": true, "items": {"type": "integer", "minimum": 1}}
+  }
+}

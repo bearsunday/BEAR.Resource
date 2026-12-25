@@ -2,7 +2,7 @@
 
 Spring の開発者が、Spring を離れずに BEAR の考え方で作れるかを確かめる試作です。BEAR.Resource の移植ではありません。
 
-題材は [BEAR.Kata](https://github.com/bearsunday/BEAR.Kata/tree/1.x/examples/apps) の 3 つのアプリです。PHP 版のストーリーの行（ToDo 17 件、稟議 60 件、売上の取り込み 20 件）を、PHP 版の golden と JSON Schema で判定します。
+題材は [BEAR.Kata](https://github.com/bearsunday/BEAR.Kata/tree/1.x/examples/apps) の 4 つのアプリと、[MyVendor.StreetNotices](https://github.com/bearsunday/MyVendor.StreetNotices)（`106ca99`）です。PHP 版のあるものは、そのストーリーの行（ToDo 17 件、稟議 60 件、売上の取り込み 20 件、商店街のお知らせ 31 件）を、PHP 版の golden と JSON Schema で判定します。
 
 ```java
 @ResourceUri("app://self/todo")
@@ -51,6 +51,8 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 | `examples/todo-bear` | 全ストーリーを、app と page のリソースで書いたもの |
 | `examples/approval` | 社内の稟議。ログイン、承認者だけの操作、資料の添付 |
 | `examples/sales-import` | 店の売上の CSV の取り込み。ファイルの検査、決まった時刻の処理 |
+| `examples/event` | イベントの告知と参加申込。満席と同時の申込、控えの秘密のリンク。BEAR.Kata には設計だけがあり、PHP 版は無い |
+| `examples/street-notices` | 商店街のお知らせ。PHP 版のソースを見て移植したもの |
 | `examples/todo-spring` | ストーリー 1 本を Controller と Service で書いたもの（比較用） |
 
 ## 型だけで伝わるか
@@ -80,7 +82,7 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 | SQL を使わない Fake | 無い | ある |
 | リンクと実装のずれ | API は、ALPS から作る仕組みを自作して起動時に検査。画面はテスト | 枠組みが起動時に検査 |
 
-正しさと行数では差が付かなかった。どちらにもストーリーと ALPS を渡したので、効いたのは枠組みより資料のほうである。違いは、つながりの検査や Fake を、アプリごとに考えて作るか、はじめから決まっているかにある。1 本ずつの比較なので、一般化はできない。
+正しさと行数では差が付かなかった。どちらにもストーリーと ALPS を渡したので、効いたのは枠組みより資料のほうだと考えている。違いは、つながりの検査や Fake を、アプリごとに考えて作るか、はじめから決まっているかにある。1 本ずつの比較なので、一般化はできない。
 
 ## 決めたこと
 
@@ -99,4 +101,7 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 - 引数の整数は Spring の変換に従うので、`0x10` は 16、全角の `１２` は 12 になる。
 - JSON Schema の `\S` は、全角の空白を文字とみなす。
 - `approval` と ToDo は、空のデータベースに起動時に見本データを入れる。本番で使う作りではない。
+- 引数の `List` は受けられない。`street-notices` は、`shopIds[0]=7` の形を自分の変換で受けている。
+- `street-notices` は、キャッシュ（`cache`）をまだ使っていない。golden 31 件のうち 3 件は、改行を含む値の描き方が `tools/stree` の版で違うため、続きの行の字下げを除いて比べている。
+- `crawl` のリンクは、本文を JSON にした後の名前で埋まる。`@JsonProperty` で名前を変えた項目は、`self` と `crawl` で食い違う。
 - `@Pager` は `LIMIT` と `OFFSET` を持つデータベースだけで動く。

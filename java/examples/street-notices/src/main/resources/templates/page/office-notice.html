@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{office :: page(~{::title}, ~{}, ~{::main/section})}">
+<head><title>お知らせを直す - 商店街のお知らせ</title></head>
+<body>
+<main><section class="OfficeNotice">
+  <span class="noticeId" hidden th:text="${noticeId}"></span>
+  <h1>お知らせを直す</h1>
+  <p>載せた日 <time class="postedAt" th:datetime="${postedAt}" th:text="${@screen.japanDate(postedAt)}">2026年12月14日</time></p>
+  <form method="post" th:action="@{/notice-edit}" class="doUpdateNotice">
+    <input type="hidden" name="noticeId" th:value="${noticeId}" class="noticeId">
+    <th:block th:replace="~{partial :: noticeForm(${title}, ${body}, ${shopIds}, ${shops}, '出るお店（全部外すと商店街全体のお知らせ）')}"></th:block>
+    <button type="submit" title="お知らせを直す">直す</button>
+  </form>
+  <form method="post" th:action="@{/notice-delete}" class="doDeleteNotice">
+    <input type="hidden" name="noticeId" th:value="${noticeId}" class="noticeId">
+    <p>消したお知らせは元に戻せません。</p>
+    <button type="submit" title="お知らせを消す">このお知らせを消す</button>
+  </form>
+  <nav>
+    <a th:href="@{/notice(noticeId=${noticeId})}" class="goNotice" title="お知らせを開く">買い物に来る人の画面で見る</a>
+    <a href="/office-notices" class="goOfficeNoticeList" title="事務局のお知らせの一覧を見る">一覧へ</a>
+  </nav>
+</section></main>
+</body>
+</html>

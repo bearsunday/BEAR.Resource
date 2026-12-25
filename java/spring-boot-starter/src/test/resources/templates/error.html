@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<h1 th:text="${status}"></h1>
+<p th:each="error : ${errors}" th:text="|${error.field} ${error.type}: ${error.message}|"></p>
+</body>
+</html>

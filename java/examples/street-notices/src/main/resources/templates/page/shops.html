@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section}, ~{})}">
+<head><title>お店 - 商店街のお知らせ</title></head>
+<body>
+<main><section class="ShopList">
+  <h1>お店</h1>
+  <ul>
+    <li th:each="shop : ${shops}">
+      <span class="shopId" hidden th:text="${shop.shopId}"></span>
+      <a th:href="@{/shop(shopId=${shop.shopId})}" class="goShop" title="お店を開く"><span class="shopName" th:text="${shop.shopName}">お店</span></a>
+      <span class="shopIntro" th:text="${shop.shopIntro}">紹介</span>
+    </li>
+  </ul>
+</section></main>
+</body>
+</html>

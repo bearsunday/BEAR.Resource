@@ -1,0 +1,61 @@
+link_request get 'app://self/office-notice#link=self:doUpdateNotice,self:goNotice,self:goShop'
+├── uri: app://self/office-notice
+├── method: GET
+├── links[0]: self:doUpdateNotice
+├── links[1]: self:goNotice
+├── links[2]: self:goShop
+├── resource_request get 'app://self/office-notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74'
+│   ├── uri: app://self/office-notice
+│   ├── method: GET
+│   ├── params.noticeId: d6661879-41d2-44d6-914a-55cab857ed74
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request put 'app://self/notice-edit?noticeId=d6661879-41d2-44d6-914a-55cab857ed74&title=%E5%B9%B4%E6%9C%AB%E5%B9%B4%E5%A7%8B%E3%81%AE%E3%81%8A%E4%BC%91%E3%81%BF%EF%BC%88%E5%A4%89%E6%9B%B4%EF%BC%89&body=12%E6%9C%8830%E6%97%A5%EF%BC%88%E6%B0%B4%EF%BC%89%E3%81%8B%E3%82%891%E6%9C%883%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%BE%E3%81%A7%E3%80%81%E3%81%8A%E4%BC%91%E3%81%BF%E3%81%97%E3%81%BE%E3%81%99%E3%80%82&shopIds%5B0%5D=4&shopIds%5B1%5D=1'
+│   ├── uri: app://self/notice-edit
+│   ├── method: PUT
+│   ├── params.noticeId: d6661879-41d2-44d6-914a-55cab857ed74
+│   ├── params.title: 年末年始のお休み（変更）
+│   ├── params.body: 12月30日（水）から1月3日（日）まで、お休みします。
+│   ├── params.shopIds[0]: 4
+│   ├── params.shopIds[1]: 1
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 303
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/office-notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74'
+│   ├── uri: app://self/office-notice
+│   ├── method: GET
+│   ├── params.noticeId: d6661879-41d2-44d6-914a-55cab857ed74
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74'
+│   ├── uri: app://self/notice
+│   ├── method: GET
+│   ├── params.noticeId: d6661879-41d2-44d6-914a-55cab857ed74
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/shop?shopId=4'
+│   ├── uri: app://self/shop
+│   ├── method: GET
+│   ├── params.shopId: 4
+│   ├── replayable: true
+│   ├── resource_request get 'app://self/shop-notice-ids?shopId=4'
+│   │   ├── uri: app://self/shop-notice-ids
+│   │   ├── method: GET
+│   │   ├── params.shopId: 4
+│   │   ├── replayable: true
+│   │   └── close resource_response
+│   │       ├── code: 200
+│   │       └── durationMs: [volatile]
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

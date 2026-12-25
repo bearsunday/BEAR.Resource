@@ -51,6 +51,27 @@ class AppEndpointTest {
     }
 
     @Test
+    void theAnswerNamesEveryFieldInTheWordsOfTheApplication() {
+        assertThat(post("{\"title\": \"\", \"seats\": 0}")).hasStatus(400).bodyJson().isStrictlyEqualTo("""
+                {"message": "/title must be at least 1 characters long, /seats must have a minimum value of 1",
+                 "errors": [{"field": "title", "type": "minLength", "message": "Give the event a title"},
+                            {"field": "seats", "type": "minimum", "message": "must have a minimum value of 1"}]}""");
+    }
+
+    @Test
+    void everyParameterThatDoesNotFitIsNamed() {
+        assertThat(post("{\"seats\": \"x\"}")).hasStatus(400).bodyJson().isStrictlyEqualTo("""
+                {"message": "The parameter title is required, The parameter seats is not a int",
+                 "errors": [{"field": "title", "type": "required", "message": "Give the event a title"},
+                            {"field": "seats", "type": "type", "message": "Not the right kind of value"}]}""");
+    }
+
+    @Test
+    void aBodyThatCannotBeReadHasNoFields() {
+        assertThat(post("[1]")).hasStatus(400).bodyJson().doesNotHavePath("$.errors");
+    }
+
+    @Test
     void aBodyThatBreaksItsSchemaIsNotAnswered() {
         assertThat(http.get().uri("/event?title=a")).hasStatusOk();
         assertThat(http.get().uri("/event?title=too-long")).hasFailed();

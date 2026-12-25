@@ -1,0 +1,22 @@
+link_request get 'app://self/office-notices#link=self:goOfficeNotice'
+├── uri: app://self/office-notices
+├── method: GET
+├── links[0]: self:goOfficeNotice
+├── resource_request get 'app://self/office-notices'
+│   ├── uri: app://self/office-notices
+│   ├── method: GET
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/office-notice?noticeId=d6661879-41d2-44d6-914a-55cab857ed74'
+│   ├── uri: app://self/office-notice
+│   ├── method: GET
+│   ├── params.noticeId: d6661879-41d2-44d6-914a-55cab857ed74
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

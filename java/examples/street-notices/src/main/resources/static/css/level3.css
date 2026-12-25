@@ -1,0 +1,145 @@
+/* level3.css — Production quality */
+/* Selectors are elements and ALPS descriptor ids only; the HTML has no classes for looks. */
+
+:root {
+  --bg: #fffdf8;
+  --surface: #ffffff;
+  --text: #2b2620;
+  --muted: #7a6f63;
+  --border: #eadfce;
+  --accent: #d9542c;
+  --accent-weak: #fbe7de;
+  --street: #2f6f5e;
+  --street-weak: #e3f1ec;
+  --action: #2b2620;
+  --on-action: #ffffff;
+  --danger: #b42318;
+  --radius: 10px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+a { color: var(--action); }
+ul { list-style: none; margin: 0; padding: 0; }
+time, .page, .lastPage { font-variant-numeric: tabular-nums; }
+
+body > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem max(1rem, calc((100% - 44rem) / 2 + 1rem));
+  background: var(--surface);
+  border-top: 4px solid var(--accent);
+  border-bottom: 1px solid var(--border);
+}
+body > header > a { font-weight: 700; font-size: 1.1rem; text-decoration: none; }
+body > header nav { display: flex; gap: 1rem; }
+body > header nav a { color: var(--muted); text-decoration: none; }
+body > header nav a:hover { color: var(--accent); }
+
+main { max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { margin: 0 0 1.25rem; font-size: 1.6rem; line-height: 1.3; }
+h2 { margin: 2rem 0 0.75rem; font-size: 1.1rem; color: var(--muted); }
+
+/* A notice in a list: title, date, then the shops */
+.NoticeList > ul > li,
+.OfficeNoticeList > ul > li,
+.Shop > ul > li,
+.ShopList > ul > li {
+  padding: 0.9rem 1rem;
+  margin-bottom: 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.goNotice, .goOfficeNotice { font-weight: 700; font-size: 1.05rem; text-decoration: none; }
+.goNotice:hover, .goOfficeNotice:hover { color: var(--accent); }
+.postedAt { display: block; color: var(--muted); font-size: 0.85rem; }
+
+li ul { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+li ul .goShop, .Notice .goShop, .OfficeNoticeList li .shopName {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  background: var(--accent-weak);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+.wholeStreet {
+  display: inline-block;
+  margin-top: 0.4rem;
+  padding: 0.1rem 0.6rem;
+  background: var(--street-weak);
+  color: var(--street);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+
+/* One notice */
+.Notice .title { margin-bottom: 0.25rem; }
+.Notice .body {
+  margin: 1.25rem 0;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.Notice ul { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+/* Shops */
+.ShopList .goShop { font-weight: 700; text-decoration: none; }
+.ShopList .shopIntro { display: block; color: var(--muted); font-size: 0.9rem; }
+.Shop .shopIntro { color: var(--muted); }
+
+.empty { padding: 1.5rem; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius); }
+
+/* Paging */
+main nav { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+
+/* Forms of the office */
+form {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+form h2 { margin: 0; }
+label { display: grid; gap: 0.25rem; font-weight: 600; }
+input[type="text"], textarea {
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+}
+fieldset { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; border: 1px solid var(--border); border-radius: 6px; }
+fieldset label { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 400; }
+button {
+  justify-self: start;
+  padding: 0.55rem 1.4rem;
+  background: var(--action);
+  color: var(--on-action);
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+.doDeleteNotice { border-color: #f3c4bf; }
+.doDeleteNotice button { background: var(--danger); }
+
+body > footer { max-width: 44rem; margin: 0 auto; padding: 0 1rem 2rem; font-size: 0.9rem; }
+body > footer a { color: var(--muted); }

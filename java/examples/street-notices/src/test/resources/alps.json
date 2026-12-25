@@ -1,0 +1,121 @@
+{
+  "$schema": "https://alps-io.github.io/schemas/alps.json",
+  "alps": {
+    "title": "商店街のお知らせだよ",
+    "doc": {"value": "商店街の事務局が、セールやお休みのお知らせを載せる。買い物に来る人は、新しいお知らせと、お店ごとのお知らせを見る。ログインはない。"},
+    "link": [{"rel": "tag", "href": "tags.html"}],
+    "descriptor": [
+      {"id": "noticeId", "title": "お知らせの番号", "def": "https://schema.org/identifier"},
+      {"id": "title", "title": "題名", "def": "https://schema.org/headline", "doc": {"value": "必ず入れる。50 文字まで。同じ題名のお知らせがあってもよい。"}},
+      {"id": "body", "title": "本文", "def": "https://schema.org/articleBody", "doc": {"value": "必ず入れる。1,000 文字まで。飾りのない文字で、改行をそのまま出す。"}},
+      {"id": "postedAt", "title": "載せた日時", "def": "https://schema.org/datePublished", "doc": {"value": "お知らせを載せた日時。直しても変わらない。画面には日本時間の日付で出す。"}},
+      {"id": "shopId", "title": "お店の番号", "def": "https://schema.org/identifier"},
+      {"id": "shopName", "title": "お店の名前", "def": "https://schema.org/name"},
+      {"id": "shopIntro", "title": "お店の紹介", "def": "https://schema.org/description"},
+      {"id": "shopIds", "title": "お知らせに出るお店", "doc": {"value": "お知らせに出るお店。1 軒も選ばないと、商店街全体のお知らせになる。"}},
+      {"id": "wholeStreet", "title": "商店街全体の印", "doc": {"value": "お店のないお知らせで、お店の名前の代わりに出す。"}},
+      {"id": "page", "title": "ページの番号"},
+      {"id": "lastPage", "title": "最後のページの番号"},
+      {"id": "empty", "title": "一覧が空のときの文", "doc": {"value": "空の一覧の代わりに出す文。"}},
+
+      {"id": "NoticeList", "title": "お知らせの一覧", "doc": {"value": "全部のお知らせとそのお店。新しく載せた順に 20 件ずつ。"}, "descriptor": [
+        {"href": "#noticeId"},
+        {"href": "#title"},
+        {"href": "#postedAt"},
+        {"href": "#shopId"},
+        {"href": "#shopName"},
+        {"href": "#wholeStreet"},
+        {"href": "#page"},
+        {"href": "#lastPage"},
+        {"href": "#empty"},
+        {"href": "#goNotice"},
+        {"href": "#goShop"},
+        {"href": "#goNoticeList"},
+        {"href": "#goShopList"},
+        {"href": "#goOfficeNoticeList"}
+      ]},
+      {"id": "Notice", "title": "お知らせ", "doc": {"value": "買い物に来る人が見る、お知らせ 1 件。"}, "descriptor": [
+        {"href": "#noticeId"},
+        {"href": "#title"},
+        {"href": "#body"},
+        {"href": "#postedAt"},
+        {"href": "#shopId"},
+        {"href": "#shopName"},
+        {"href": "#wholeStreet"},
+        {"href": "#goShop"},
+        {"href": "#goNoticeList"},
+        {"href": "#goShopList"}
+      ]},
+      {"id": "ShopList", "title": "お店の一覧", "doc": {"value": "全部のお店を、お店の順に 1 ページで。"}, "descriptor": [
+        {"href": "#shopId"},
+        {"href": "#shopName"},
+        {"href": "#shopIntro"},
+        {"href": "#goShop"},
+        {"href": "#goNoticeList"},
+        {"href": "#goShopList"}
+      ]},
+      {"id": "Shop", "title": "お店", "doc": {"value": "お店 1 軒と、そのお店が出るお知らせ。新しく載せた順に 20 件ずつ。商店街全体のお知らせは出さない。"}, "descriptor": [
+        {"href": "#shopId"},
+        {"href": "#shopName"},
+        {"href": "#shopIntro"},
+        {"href": "#noticeId"},
+        {"href": "#title"},
+        {"href": "#postedAt"},
+        {"href": "#page"},
+        {"href": "#lastPage"},
+        {"href": "#empty"},
+        {"href": "#goNotice"},
+        {"href": "#goShop"},
+        {"href": "#goShopList"},
+        {"href": "#goNoticeList"}
+      ]},
+      {"id": "NoticeFeed", "title": "ホームページ向けのお知らせの一覧", "doc": {"value": "商店街のホームページが読み込む、新しく載せた順の 10 件。本文は入れない。ほかのサイトのページからも読める。"}, "descriptor": [
+        {"href": "#noticeId"},
+        {"href": "#title"},
+        {"href": "#postedAt"},
+        {"href": "#shopId"},
+        {"href": "#shopName"},
+        {"href": "#goNotice"}
+      ]},
+      {"id": "OfficeNoticeList", "title": "事務局のお知らせの一覧", "doc": {"value": "お知らせの一覧と同じ並びの全部のお知らせと、新しく載せるフォーム。"}, "descriptor": [
+        {"href": "#noticeId"},
+        {"href": "#title"},
+        {"href": "#postedAt"},
+        {"href": "#shopId"},
+        {"href": "#shopName"},
+        {"href": "#wholeStreet"},
+        {"href": "#page"},
+        {"href": "#lastPage"},
+        {"href": "#empty"},
+        {"href": "#goOfficeNotice"},
+        {"href": "#doCreateNotice"},
+        {"href": "#goOfficeNoticeList"},
+        {"href": "#goNoticeList"}
+      ]},
+      {"id": "OfficeNotice", "title": "事務局のお知らせ", "doc": {"value": "お知らせ 1 件と、直すフォームと、消すボタン。"}, "descriptor": [
+        {"href": "#noticeId"},
+        {"href": "#title"},
+        {"href": "#body"},
+        {"href": "#postedAt"},
+        {"href": "#shopId"},
+        {"href": "#shopName"},
+        {"href": "#shopIds"},
+        {"href": "#doUpdateNotice"},
+        {"href": "#doDeleteNotice"},
+        {"href": "#goNotice"},
+        {"href": "#goOfficeNoticeList"}
+      ]},
+
+      {"id": "goNoticeList", "type": "safe", "rt": "#NoticeList", "title": "お知らせの一覧を見る", "doc": {"value": "最初に開く画面。ログインはない。"}, "tag": "actor-shopper actor-office feature-notice flow-shopper-see-new-notices flow-shopper-check-shop-notices flow-office-post-notice flow-office-remove-notice", "descriptor": [{"href": "#page"}]},
+      {"id": "goNotice", "type": "safe", "rt": "#Notice", "title": "お知らせを開く", "tag": "actor-shopper actor-office actor-homepage feature-notice flow-shopper-see-new-notices flow-office-post-notice flow-office-fix-notice flow-office-remove-notice flow-homepage-load-notices", "descriptor": [{"href": "#noticeId"}]},
+      {"id": "goShopList", "type": "safe", "rt": "#ShopList", "title": "お店の一覧を見る", "doc": {"value": "全部のお店を 1 ページで。"}, "tag": "actor-shopper feature-shop flow-shopper-check-shop-notices"},
+      {"id": "goShop", "type": "safe", "rt": "#Shop", "title": "お店を開く", "tag": "actor-shopper actor-office feature-shop flow-shopper-check-shop-notices flow-office-post-notice flow-office-fix-notice flow-office-remove-notice", "descriptor": [{"href": "#shopId"}, {"href": "#page"}]},
+      {"id": "goNoticeFeed", "type": "safe", "rt": "#NoticeFeed", "title": "ホームページ向けのお知らせの一覧を読み込む", "doc": {"value": "アプリの外（商店街のホームページ）から読み込む。どの画面にもリンクは無い。ログインはない。"}, "tag": "actor-homepage feature-homepage flow-homepage-load-notices"},
+      {"id": "goOfficeNoticeList", "type": "safe", "rt": "#OfficeNoticeList", "title": "事務局のお知らせの一覧を見る", "doc": {"value": "事務局の作業はここから始める。ログインはない。"}, "tag": "actor-office feature-office flow-office-post-notice flow-office-fix-notice flow-office-remove-notice", "descriptor": [{"href": "#page"}]},
+      {"id": "goOfficeNotice", "type": "safe", "rt": "#OfficeNotice", "title": "事務局のお知らせを開く", "tag": "actor-office feature-office flow-office-fix-notice flow-office-remove-notice", "descriptor": [{"href": "#noticeId"}]},
+      {"id": "doCreateNotice", "type": "unsafe", "rt": "#OfficeNotice", "title": "お知らせを載せる", "doc": {"value": "載せるとすぐ買い物に来る人に見える。もう一度送ると、もう 1 件載る。"}, "tag": "actor-office feature-office flow-office-post-notice", "descriptor": [{"href": "#title"}, {"href": "#body"}, {"href": "#shopIds"}]},
+      {"id": "doUpdateNotice", "type": "idempotent", "rt": "#OfficeNotice", "title": "お知らせを直す", "doc": {"value": "題名・本文・お店を入れ替える。shopIds を送らないと、お店なし（商店街全体）になる。載せた日時は変わらない。繰り返しても同じ結果になる。"}, "tag": "actor-office feature-office flow-office-fix-notice", "descriptor": [{"href": "#noticeId"}, {"href": "#title"}, {"href": "#body"}, {"href": "#shopIds"}]},
+      {"id": "doDeleteNotice", "type": "idempotent", "rt": "#OfficeNoticeList", "title": "お知らせを消す", "doc": {"value": "お知らせを消す。お店は残る。消えたお知らせをもう一度消しても、同じ結果になる。"}, "tag": "actor-office feature-office flow-office-remove-notice", "descriptor": [{"href": "#noticeId"}]}
+    ]
+  }
+}

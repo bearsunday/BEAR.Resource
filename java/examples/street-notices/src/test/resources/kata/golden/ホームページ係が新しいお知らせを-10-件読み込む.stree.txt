@@ -1,0 +1,7 @@
+resource_request get 'app://self/notice-feed'
+├── uri: app://self/notice-feed
+├── method: GET
+├── replayable: true
+└── close resource_response
+    ├── code: 200
+    └── durationMs: [volatile]

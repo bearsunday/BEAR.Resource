@@ -1,0 +1,42 @@
+link_request get 'app://self/notices#link=self:goOfficeNoticeList,self:doCreateNotice'
+├── uri: app://self/notices
+├── method: GET
+├── links[0]: self:goOfficeNoticeList
+├── links[1]: self:doCreateNotice
+├── resource_request get 'app://self/notices'
+│   ├── uri: app://self/notices
+│   ├── method: GET
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/office-notices'
+│   ├── uri: app://self/office-notices
+│   ├── method: GET
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request post 'app://self/office-notices?title=%E5%86%AC%E3%81%AE%E7%A6%8F%E5%BC%95%E3%81%8D&body=12%E6%9C%8820%E6%97%A5%EF%BC%88%E6%97%A5%EF%BC%89%E3%81%AB%E3%80%81%E9%A7%85%E5%89%8D%E5%BA%83%E5%A0%B4%E3%81%A7%E7%A6%8F%E5%BC%95%E3%81%8D%E3%82%92%E3%81%97%E3%81%BE%E3%81%99%E3%80%82%0A%E8%A3%9C%E5%8A%A9%E5%88%B8+5+%E6%9E%9A%E3%81%A7+1+%E5%9B%9E%E5%BC%95%E3%81%91%E3%81%BE%E3%81%99%E3%80%82&shopIds%5B0%5D=7&shopIds%5B1%5D=2'
+│   ├── uri: app://self/office-notices
+│   ├── method: POST
+│   ├── params.title: 冬の福引き
+│   ├── params.body: 12月20日（日）に、駅前広場で福引きをします。
+│   │   補助券 5 枚で 1 回引けます。
+│   ├── params.shopIds[0]: 7
+│   ├── params.shopIds[1]: 2
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 201
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/office-notice?noticeId=00000000-0000-4000-8000-000000000001'
+│   ├── uri: app://self/office-notice
+│   ├── method: GET
+│   ├── params.noticeId: 00000000-0000-4000-8000-000000000001
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

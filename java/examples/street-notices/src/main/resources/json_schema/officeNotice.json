@@ -1,0 +1,72 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "OfficeNotice",
+    "description": "One notice for the office: the form that edits it starts with its values.",
+    "type": "object",
+    "required": [
+        "noticeId",
+        "title",
+        "body",
+        "postedAt",
+        "shopIds",
+        "shops"
+    ],
+    "properties": {
+        "noticeId": {
+            "type": "string",
+            "description": "Notice ID",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "title": {
+            "type": "string",
+            "description": "Title",
+            "minLength": 1,
+            "maxLength": 50
+        },
+        "body": {
+            "type": "string",
+            "description": "Body: plain text, line breaks kept",
+            "minLength": 1,
+            "maxLength": 1000
+        },
+        "postedAt": {
+            "type": "string",
+            "description": "Time the notice was posted, in UTC; editing does not change it",
+            "format": "date-time"
+        },
+        "shopIds": {
+            "type": "array",
+            "description": "Shops the notice is for; empty for the whole street",
+            "uniqueItems": true,
+            "items": {
+                "type": "integer",
+                "description": "Shop ID",
+                "minimum": 1
+            }
+        },
+        "shops": {
+            "type": "array",
+            "description": "Every shop, in shop order, to choose from in the form",
+            "items": {
+                "type": "object",
+                "required": [
+                    "shopId",
+                    "shopName"
+                ],
+                "properties": {
+                    "shopId": {
+                        "type": "integer",
+                        "description": "Shop ID",
+                        "minimum": 1
+                    },
+                    "shopName": {
+                        "type": "string",
+                        "description": "Shop name",
+                        "minLength": 1,
+                        "maxLength": 50
+                    }
+                }
+            }
+        }
+    }
+}

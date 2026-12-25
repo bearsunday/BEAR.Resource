@@ -1,0 +1,278 @@
+{
+    "page": 1,
+    "lastPage": 2,
+    "notices": [
+        {
+            "noticeId": "dc663db3-035c-450e-b46a-d447aebc2c14",
+            "title": "歳末大売り出し",
+            "postedAt": "2026-12-14T09:30:00Z",
+            "shops": []
+        },
+        {
+            "noticeId": "d6661879-41d2-44d6-914a-55cab857ed74",
+            "title": "年末年始のお休み",
+            "postedAt": "2026-12-14T00:00:00Z",
+            "shops": [
+                {
+                    "shopId": 1,
+                    "shopName": "八百屋 みどり屋"
+                },
+                {
+                    "shopId": 2,
+                    "shopName": "鮮魚 魚吉"
+                },
+                {
+                    "shopId": 3,
+                    "shopName": "精肉 ミートたなか"
+                }
+            ]
+        },
+        {
+            "noticeId": "ac63eb67-3e97-4082-8695-fd340301e957",
+            "title": "クリスマスケーキのご予約",
+            "postedAt": "2026-12-12T01:00:00Z",
+            "shops": [
+                {
+                    "shopId": 5,
+                    "shopName": "パン工房 こむぎ"
+                },
+                {
+                    "shopId": 7,
+                    "shopName": "喫茶 ほたる"
+                }
+            ]
+        },
+        {
+            "noticeId": "67a30631-0f67-4d83-8c01-03fd2d85aa35",
+            "title": "金曜の特売",
+            "postedAt": "2026-12-10T23:00:00Z",
+            "shops": [
+                {
+                    "shopId": 1,
+                    "shopName": "八百屋 みどり屋"
+                }
+            ]
+        },
+        {
+            "noticeId": "f5ebfd9d-db25-4981-94bf-93bb991444a0",
+            "title": "臨時休業のお知らせ",
+            "postedAt": "2026-12-10T06:00:00Z",
+            "shops": [
+                {
+                    "shopId": 2,
+                    "shopName": "鮮魚 魚吉"
+                }
+            ]
+        },
+        {
+            "noticeId": "d1cb4d39-7015-48fc-b2eb-6b58fe30a1da",
+            "title": "お正月の和菓子のご予約",
+            "postedAt": "2026-12-08T02:00:00Z",
+            "shops": [
+                {
+                    "shopId": 4,
+                    "shopName": "和菓子 こばやし"
+                }
+            ]
+        },
+        {
+            "noticeId": "643a49fe-dea9-47ff-bddb-0abbe3cfe70e",
+            "title": "駐輪場の工事",
+            "postedAt": "2026-12-05T01:00:00Z",
+            "shops": []
+        },
+        {
+            "noticeId": "3469cf03-9f35-45dc-b2be-f9911ad9162b",
+            "title": "金曜の特売",
+            "postedAt": "2026-12-03T23:00:00Z",
+            "shops": [
+                {
+                    "shopId": 1,
+                    "shopName": "八百屋 みどり屋"
+                }
+            ]
+        },
+        {
+            "noticeId": "00bdfbbd-4aae-4bbd-9232-076bde3604f3",
+            "title": "コロッケの日",
+            "postedAt": "2026-12-02T08:00:00Z",
+            "shops": [
+                {
+                    "shopId": 3,
+                    "shopName": "精肉 ミートたなか"
+                }
+            ]
+        },
+        {
+            "noticeId": "00a190c9-67bd-43e3-b90d-7f5ef32f2d0e",
+            "title": "金曜の特売",
+            "postedAt": "2026-11-26T23:00:00Z",
+            "shops": [
+                {
+                    "shopId": 1,
+                    "shopName": "八百屋 みどり屋"
+                }
+            ]
+        },
+        {
+            "noticeId": "71c79dcd-eed6-44fb-83f8-5ebdd9275ed4",
+            "title": "金曜の特売",
+            "postedAt": "2026-11-19T23:00:00Z",
+            "shops": [
+                {
+                    "shopId": 1,
+                    "shopName": "八百屋 みどり屋"
+                }
+            ]
+        },
+        {
+            "noticeId": "7b3fc5f8-2c82-4de4-8f32-a2867814eb48",
+            "title": "秋の大感謝祭",
+            "postedAt": "2026-11-15T01:00:00Z",
+            "shops": [
+                {
+                    "shopId": 1,
+                    "shopName": "八百屋 みどり屋"
+                },
+                {
+                    "shopId": 2,
+                    "shopName": "鮮魚 魚吉"
+                },
+                {
+                    "shopId": 3,
+                    "shopName": "精肉 ミートたなか"
+                },
+                {
+                    "shopId": 4,
+                    "shopName": "和菓子 こばやし"
+                },
+                {
+                    "shopId": 5,
+                    "shopName": "パン工房 こむぎ"
+                }
+            ]
+        },
+        {
+            "noticeId": "5acf5eec-2151-436e-a434-53172f99f8d8",
+            "title": "金曜の特売",
+            "postedAt": "2026-11-12T23:00:00Z",
+            "shops": [
+                {
+                    "shopId": 1,
+                    "shopName": "八百屋 みどり屋"
+                }
+            ]
+        },
+        {
+            "noticeId": "52fb98bb-217b-41ec-9c28-949cc80eef2c",
+            "title": "金曜の特売",
+            "postedAt": "2026-11-05T23:00:00Z",
+            "shops": [
+                {
+                    "shopId": 1,
+                    "shopName": "八百屋 みどり屋"
+                }
+            ]
+        },
+        {
+            "noticeId": "c040bf58-9f46-4a08-9557-f48007eb0a87",
+            "title": "金曜の特売",
+            "postedAt": "2026-10-29T23:00:00Z",
+            "shops": [
+                {
+                    "shopId": 1,
+                    "shopName": "八百屋 みどり屋"
+                }
+            ]
+        },
+        {
+            "noticeId": "e5d7bc3e-148a-45f2-9a50-818736a2f1a2",
+            "title": "金曜の特売",
+            "postedAt": "2026-10-22T23:00:00Z",
+            "shops": [
+                {
+                    "shopId": 1,
+                    "shopName": "八百屋 みどり屋"
+                }
+            ]
+        },
+        {
+            "noticeId": "f920317a-9704-4de9-a8e6-fbf99828cc1b",
+            "title": "金曜の特売",
+            "postedAt": "2026-10-15T23:00:00Z",
+            "shops": [
+                {
+                    "shopId": 1,
+                    "shopName": "八百屋 みどり屋"
+                }
+            ]
+        },
+        {
+            "noticeId": "588620c8-7747-430b-bba1-cc205c2ff1f6",
+            "title": "金曜の特売",
+            "postedAt": "2026-10-08T23:00:00Z",
+            "shops": [
+                {
+                    "shopId": 1,
+                    "shopName": "八百屋 みどり屋"
+                }
+            ]
+        },
+        {
+            "noticeId": "89962e3d-36d7-4324-b862-4aabf7672ad5",
+            "title": "金曜の特売",
+            "postedAt": "2026-10-01T23:00:00Z",
+            "shops": [
+                {
+                    "shopId": 1,
+                    "shopName": "八百屋 みどり屋"
+                }
+            ]
+        },
+        {
+            "noticeId": "38a65511-2983-4258-a93b-a80d20f1a7f9",
+            "title": "定休日が変わります",
+            "postedAt": "2026-09-25T05:00:00Z",
+            "shops": [
+                {
+                    "shopId": 7,
+                    "shopName": "喫茶 ほたる"
+                }
+            ]
+        }
+    ],
+    "shops": [
+        {
+            "shopId": 1,
+            "shopName": "八百屋 みどり屋"
+        },
+        {
+            "shopId": 2,
+            "shopName": "鮮魚 魚吉"
+        },
+        {
+            "shopId": 3,
+            "shopName": "精肉 ミートたなか"
+        },
+        {
+            "shopId": 4,
+            "shopName": "和菓子 こばやし"
+        },
+        {
+            "shopId": 5,
+            "shopName": "パン工房 こむぎ"
+        },
+        {
+            "shopId": 6,
+            "shopName": "ひだまり書店"
+        },
+        {
+            "shopId": 7,
+            "shopName": "喫茶 ほたる"
+        },
+        {
+            "shopId": 8,
+            "shopName": "クリーニング 白鳥"
+        }
+    ]
+}

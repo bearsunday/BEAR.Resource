@@ -1,6 +1,7 @@
 package bear.resource.spring;
 
 import bear.resource.BodyTree;
+import bear.resource.InputError;
 import bear.resource.JsonSchema;
 import bear.resource.Resource;
 import bear.resource.ResourceException;
@@ -44,7 +45,9 @@ final class JsonSchemaInterceptor implements MethodInterceptor {
         if (!schema.params().isEmpty()) {
             var errors = validate(paramsDir + schema.params(), parameters(invocation));
             if (!errors.isEmpty()) {
-                throw new ResourceException(400, message(errors));
+                throw ResourceException.input(
+                        invocation.getMethod().getDeclaringClass(), message(errors),
+                        errors.stream().map(JsonSchemaInterceptor::inputError).toList(), null);
             }
         }
 
@@ -83,6 +86,13 @@ final class JsonSchemaInterceptor implements MethodInterceptor {
         }
 
         return values;
+    }
+
+    private static InputError inputError(Error error) {
+        // "required" is about the object that lacks the property, and names the property apart
+        var field = error.getInstanceLocation() + (error.getProperty() == null ? "" : "/" + error.getProperty());
+
+        return new InputError(field.replaceFirst("^/+", "").replace('/', '.'), error.getKeyword(), error.getMessage());
     }
 
     private static String message(List<Error> errors) {

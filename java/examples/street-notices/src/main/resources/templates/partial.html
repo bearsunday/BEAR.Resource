@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="back(office)">
+<p th:if="${office}"><a href="/office-notices" class="goOfficeNoticeList" title="事務局のお知らせの一覧を見る">事務局のお知らせの一覧へ</a></p>
+<p th:unless="${office}"><a href="/notices" class="goNoticeList" title="お知らせの一覧を見る">お知らせの一覧へ</a></p>
+</th:block>
+
+<!--/* The fields of the form that posts or edits a notice. Each checkbox has an index of its own: the framework reads one value of a name. */-->
+<th:block th:fragment="noticeForm(noticeTitle, noticeBody, checked, streetShops, legend)">
+    <label>題名 <input type="text" name="title" th:value="${noticeTitle}" class="title" maxlength="50" required></label>
+    <label>本文 <textarea name="body" class="body" maxlength="1000" rows="5" required th:text="${noticeBody}"></textarea></label>
+    <fieldset>
+      <legend th:text="${legend}">出るお店</legend>
+      <label class="shopName" th:each="shop, row : ${streetShops}"><input type="checkbox" th:name="|shopIds[${row.index}]|" th:value="${shop.shopId}" class="shopIds" th:checked="${#lists.contains(checked, shop.shopId)}"> [[${shop.shopName}]]</label>
+    </fieldset>
+</th:block>
+
+<nav th:fragment="pages(path, number, last, rel, tip)" th:if="${last > 1}">
+    <a th:if="${number > 1}" th:href="|${path}page=${number - 1}|" th:class="${rel}" th:title="${tip}">前へ</a>
+    <span class="page" th:text="${number}">1</span> / <span class="lastPage" th:text="${last}">2</span>
+    <a th:if="${number < last}" th:href="|${path}page=${number + 1}|" th:class="${rel}" th:title="${tip}">次へ</a>
+</nav>
+</body>
+</html>

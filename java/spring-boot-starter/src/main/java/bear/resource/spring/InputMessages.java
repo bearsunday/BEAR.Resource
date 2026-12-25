@@ -1,0 +1,57 @@
+package bear.resource.spring;
+
+import bear.resource.AppUri;
+import bear.resource.InputError;
+import bear.resource.ResourceException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import org.springframework.context.MessageSource;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
+
+/**
+ * The errors of an input in the words of the application, from {@code messages.properties}.
+ *
+ * <p>For the {@code comment} of {@code app://self/request-reject} that is too long, the first of these:
+ * {@code input.request-reject.comment.maxLength}, {@code input.request-reject.comment}, {@code input.comment.maxLength},
+ * {@code input.comment}, {@code input.*.maxLength}, {@code input}. Without any, the error keeps its own message.
+ */
+final class InputMessages {
+    private final MessageSource messages;
+
+    InputMessages(MessageSource messages) {
+        this.messages = messages;
+    }
+
+    /** A field that breaks two rules with the same sentence is there once. */
+    List<InputError> of(ResourceException e, Locale locale) {
+        var errors = new ArrayList<InputError>();
+        for (var error : e.errors()) {
+            var message = messages.getMessage(new DefaultMessageSourceResolvable(codes(e.resource(), error), error.message()), locale);
+            if (errors.stream().noneMatch(said -> said.field().equals(error.field()) && said.message().equals(message))) {
+                errors.add(new InputError(error.field(), error.type(), message));
+            }
+        }
+
+        return errors;
+    }
+
+    private static String[] codes(String resource, InputError error) {
+        var codes = new ArrayList<String>();
+        if (!error.field().isEmpty()) {
+            if (!resource.isEmpty()) {
+                var path = AppUri.parse(resource).path().substring(1).replace('/', '.');
+                codes.add("input." + path + "." + error.field() + "." + error.type());
+                codes.add("input." + path + "." + error.field());
+            }
+
+            codes.add("input." + error.field() + "." + error.type());
+            codes.add("input." + error.field());
+        }
+
+        codes.add("input.*." + error.type());
+        codes.add("input");
+
+        return codes.toArray(String[]::new);
+    }
+}

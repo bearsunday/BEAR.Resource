@@ -1,0 +1,109 @@
+{
+    "shopId": 1,
+    "shopName": "八百屋 みどり屋",
+    "shopIntro": "朝どれの野菜と果物を並べています。",
+    "page": 1,
+    "lastPage": 2,
+    "notices": [
+        {
+            "noticeId": "d6661879-41d2-44d6-914a-55cab857ed74",
+            "title": "年末年始のお休み",
+            "postedAt": "2026-12-14T00:00:00Z"
+        },
+        {
+            "noticeId": "67a30631-0f67-4d83-8c01-03fd2d85aa35",
+            "title": "金曜の特売",
+            "postedAt": "2026-12-10T23:00:00Z"
+        },
+        {
+            "noticeId": "3469cf03-9f35-45dc-b2be-f9911ad9162b",
+            "title": "金曜の特売",
+            "postedAt": "2026-12-03T23:00:00Z"
+        },
+        {
+            "noticeId": "00a190c9-67bd-43e3-b90d-7f5ef32f2d0e",
+            "title": "金曜の特売",
+            "postedAt": "2026-11-26T23:00:00Z"
+        },
+        {
+            "noticeId": "71c79dcd-eed6-44fb-83f8-5ebdd9275ed4",
+            "title": "金曜の特売",
+            "postedAt": "2026-11-19T23:00:00Z"
+        },
+        {
+            "noticeId": "7b3fc5f8-2c82-4de4-8f32-a2867814eb48",
+            "title": "秋の大感謝祭",
+            "postedAt": "2026-11-15T01:00:00Z"
+        },
+        {
+            "noticeId": "5acf5eec-2151-436e-a434-53172f99f8d8",
+            "title": "金曜の特売",
+            "postedAt": "2026-11-12T23:00:00Z"
+        },
+        {
+            "noticeId": "52fb98bb-217b-41ec-9c28-949cc80eef2c",
+            "title": "金曜の特売",
+            "postedAt": "2026-11-05T23:00:00Z"
+        },
+        {
+            "noticeId": "c040bf58-9f46-4a08-9557-f48007eb0a87",
+            "title": "金曜の特売",
+            "postedAt": "2026-10-29T23:00:00Z"
+        },
+        {
+            "noticeId": "e5d7bc3e-148a-45f2-9a50-818736a2f1a2",
+            "title": "金曜の特売",
+            "postedAt": "2026-10-22T23:00:00Z"
+        },
+        {
+            "noticeId": "f920317a-9704-4de9-a8e6-fbf99828cc1b",
+            "title": "金曜の特売",
+            "postedAt": "2026-10-15T23:00:00Z"
+        },
+        {
+            "noticeId": "588620c8-7747-430b-bba1-cc205c2ff1f6",
+            "title": "金曜の特売",
+            "postedAt": "2026-10-08T23:00:00Z"
+        },
+        {
+            "noticeId": "89962e3d-36d7-4324-b862-4aabf7672ad5",
+            "title": "金曜の特売",
+            "postedAt": "2026-10-01T23:00:00Z"
+        },
+        {
+            "noticeId": "5fdaa622-13c0-4ee2-ba64-1fae35cd6a82",
+            "title": "金曜の特売",
+            "postedAt": "2026-09-24T23:00:00Z"
+        },
+        {
+            "noticeId": "cf004404-dcd9-41f6-9afe-b18d6366db1a",
+            "title": "金曜の特売",
+            "postedAt": "2026-09-17T23:00:00Z"
+        },
+        {
+            "noticeId": "d18800ce-540e-4759-9e29-5b7bc5ccdeb2",
+            "title": "金曜の特売",
+            "postedAt": "2026-09-10T23:00:00Z"
+        },
+        {
+            "noticeId": "be3ec35f-cae6-4cf0-a233-d3fcb05f5783",
+            "title": "金曜の特売",
+            "postedAt": "2026-09-03T23:00:00Z"
+        },
+        {
+            "noticeId": "46dd39e4-9d96-48e6-9aec-068eccaad21c",
+            "title": "金曜の特売",
+            "postedAt": "2026-08-27T23:00:00Z"
+        },
+        {
+            "noticeId": "8423da0c-f49f-4f46-a6ba-6cf2cc55571b",
+            "title": "金曜の特売",
+            "postedAt": "2026-08-20T23:00:00Z"
+        },
+        {
+            "noticeId": "aa41aaa9-fa2c-463d-bfb8-abf40a85731b",
+            "title": "金曜の特売",
+            "postedAt": "2026-08-13T23:00:00Z"
+        }
+    ]
+}

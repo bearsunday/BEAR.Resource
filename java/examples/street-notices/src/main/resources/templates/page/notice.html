@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/article}, ~{})}">
+<head><title th:text="|${title} - 商店街のお知らせ|">お知らせ - 商店街のお知らせ</title></head>
+<body>
+<main><article class="Notice">
+  <span class="noticeId" hidden th:text="${noticeId}"></span>
+  <h1 class="title" th:text="${title}">題名</h1>
+  <time class="postedAt" th:datetime="${postedAt}" th:text="${@screen.japanDate(postedAt)}">2026年12月14日</time>
+  <p class="body" th:with="lines=${@screen.lines(body)}" th:utext="${lines}">本文</p>
+  <h2>このお知らせのお店</h2>
+  <span class="wholeStreet" th:if="${#lists.isEmpty(shops)}">商店街全体</span>
+  <ul th:unless="${#lists.isEmpty(shops)}">
+    <li th:each="shop : ${shops}"><span class="shopId" hidden th:text="${shop.shopId}"></span><a th:href="@{/shop(shopId=${shop.shopId})}" class="goShop" title="お店を開く"><span class="shopName" th:text="${shop.shopName}">お店</span></a></li>
+  </ul>
+  <nav>
+    <a href="/notices" class="goNoticeList" title="お知らせの一覧を見る">お知らせの一覧へ</a>
+  </nav>
+</article></main>
+</body>
+</html>

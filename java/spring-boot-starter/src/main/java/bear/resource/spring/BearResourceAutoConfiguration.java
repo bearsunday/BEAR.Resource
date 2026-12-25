@@ -11,6 +11,7 @@ import bear.resource.ResourceRegistry;
 import bear.resource.ResourceUri;
 import java.util.List;
 import java.util.Map;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.aop.Advisor;
 import org.springframework.aop.support.DefaultPointcutAdvisor;
 import org.springframework.aop.support.annotation.AnnotationMatchingPointcut;
@@ -19,20 +20,28 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.convert.ApplicationConversionService;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfiguration;
+import org.springframework.boot.webmvc.error.ErrorAttributes;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Role;
 import org.springframework.core.MethodParameter;
+import org.springframework.core.Ordered;
 import org.springframework.core.convert.TypeDescriptor;
 import org.springframework.util.ClassUtils;
+import org.springframework.web.servlet.ViewResolver;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Registers every {@link ResourceUri} class of the application and checks their links as it starts. */
-@AutoConfiguration
+@AutoConfiguration(before = ErrorMvcAutoConfiguration.class)
 @EnableConfigurationProperties(BearResourceProperties.class)
 public class BearResourceAutoConfiguration {
     @Bean
@@ -128,6 +137,41 @@ public class BearResourceAutoConfiguration {
                 new JsonSchemaInterceptor(properties.jsonSchemaDir(), properties.jsonValidateDir(), json, trees));
     }
 
+    @Bean
+    InputMessages inputMessages(MessageSource messages) {
+        return new InputMessages(messages);
+    }
+
+    /** Gives {@code templates/error.html} the {@code errors} of an input. */
+    @Bean
+    @ConditionalOnMissingBean(ErrorAttributes.class)
+    InputErrorAttributes errorAttributes(InputMessages messages) {
+        return new InputErrorAttributes(messages);
+    }
+
+    /** Only Tomcat says why it did not read a form; with another server the form fails as it does without this starter. */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(InvalidParameterException.class)
+    @ConditionalOnProperty("bear.resource.http")
+    static class TomcatUploads {
+        @Bean
+        FilterRegistrationBean<OversizedUploadFilter> oversizedUploadFilter(
+                BearResourceProperties properties,
+                ObjectProvider<OversizedUpload> refusal,
+                MessageSource messages,
+                ObjectProvider<HalRenderer> hal,
+                ObjectProvider<BodyTree> trees,
+                ObjectProvider<JsonMapper> json,
+                ObjectProvider<ViewResolver> views) {
+            var registration = new FilterRegistrationBean<>(
+                    new OversizedUploadFilter(properties.http(), refusal, messages, hal, trees, json, views));
+            // After the character encoding is set, and before Spring Security reads the form for the CSRF token
+            registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
+
+            return registration;
+        }
+    }
+
     /** {@code bear.resource.http=app} answers HTTP requests with the app resources, as HAL; {@code page} with the pages. */
     @Bean
     @ConditionalOnProperty("bear.resource.http")
@@ -138,8 +182,9 @@ public class BearResourceAutoConfiguration {
             HalRenderer hal,
             BodyTree trees,
             JsonMapper json,
+            InputMessages messages,
             RequestMappingHandlerMapping requestMappingHandlerMapping) {
-        var endpoint = new ResourceEndpoint(client, hal, new PageRenderer(trees), json);
+        var endpoint = new ResourceEndpoint(client, hal, new PageRenderer(trees), json, messages);
 
         return () -> endpoint.map(properties.http(), registry, requestMappingHandlerMapping);
     }

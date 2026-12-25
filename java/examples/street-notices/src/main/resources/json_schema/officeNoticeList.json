@@ -1,0 +1,104 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "OfficeNoticeList",
+    "description": "The notices of NoticeList, and the shops for the form that posts a notice.",
+    "type": "object",
+    "required": [
+        "page",
+        "lastPage",
+        "notices",
+        "shops"
+    ],
+    "properties": {
+        "page": {
+            "type": "integer",
+            "description": "Page number",
+            "minimum": 1
+        },
+        "lastPage": {
+            "type": "integer",
+            "description": "Last page number; 1 when there is nothing",
+            "minimum": 1
+        },
+        "notices": {
+            "type": "array",
+            "description": "Newest first",
+            "maxItems": 20,
+            "items": {
+                "type": "object",
+                "required": [
+                    "noticeId",
+                    "title",
+                    "postedAt",
+                    "shops"
+                ],
+                "properties": {
+                    "noticeId": {
+                        "type": "string",
+                        "description": "Notice ID",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Title",
+                        "minLength": 1,
+                        "maxLength": 50
+                    },
+                    "postedAt": {
+                        "type": "string",
+                        "description": "Time the notice was posted, in UTC; editing does not change it",
+                        "format": "date-time"
+                    },
+                    "shops": {
+                        "type": "array",
+                        "description": "Shops the notice is for, in shop order; empty for a notice to the whole street",
+                        "items": {
+                            "type": "object",
+                            "required": [
+                                "shopId",
+                                "shopName"
+                            ],
+                            "properties": {
+                                "shopId": {
+                                    "type": "integer",
+                                    "description": "Shop ID",
+                                    "minimum": 1
+                                },
+                                "shopName": {
+                                    "type": "string",
+                                    "description": "Shop name",
+                                    "minLength": 1,
+                                    "maxLength": 50
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "shops": {
+            "type": "array",
+            "description": "Every shop, in shop order, to choose from in the form",
+            "items": {
+                "type": "object",
+                "required": [
+                    "shopId",
+                    "shopName"
+                ],
+                "properties": {
+                    "shopId": {
+                        "type": "integer",
+                        "description": "Shop ID",
+                        "minimum": 1
+                    },
+                    "shopName": {
+                        "type": "string",
+                        "description": "Shop name",
+                        "minLength": 1,
+                        "maxLength": 50
+                    }
+                }
+            }
+        }
+    }
+}

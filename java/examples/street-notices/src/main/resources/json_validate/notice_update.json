@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "doUpdateNotice",
+  "description": "Input for PUT app://self/notice-edit. Replaces the title, the body and the shops; no shop makes a notice to the whole street.",
+  "type": "object",
+  "required": ["noticeId", "title", "body", "shopIds"],
+  "properties": {
+    "noticeId": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1, "maxLength": 50, "pattern": "\\S"},
+    "body": {"type": "string", "minLength": 1, "maxLength": 1000, "pattern": "\\S"},
+    "shopIds": {"type": "array", "uniqueItems": true, "items": {"type": "integer", "minimum": 1}}
+  }
+}

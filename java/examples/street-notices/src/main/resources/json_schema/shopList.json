@@ -1,0 +1,41 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ShopList",
+    "description": "Every shop in shop order, on one page.",
+    "type": "object",
+    "required": [
+        "shops"
+    ],
+    "properties": {
+        "shops": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "shopId",
+                    "shopName",
+                    "shopIntro"
+                ],
+                "properties": {
+                    "shopId": {
+                        "type": "integer",
+                        "description": "Shop ID",
+                        "minimum": 1
+                    },
+                    "shopName": {
+                        "type": "string",
+                        "description": "Shop name",
+                        "minLength": 1,
+                        "maxLength": 50
+                    },
+                    "shopIntro": {
+                        "type": "string",
+                        "description": "Shop introduction",
+                        "minLength": 1,
+                        "maxLength": 50
+                    }
+                }
+            }
+        }
+    }
+}

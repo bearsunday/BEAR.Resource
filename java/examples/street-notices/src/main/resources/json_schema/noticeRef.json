@@ -1,0 +1,11 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "NoticeRef",
+    "description": "The notice a write made. Read its state with the Location of the response.",
+    "type": "object",
+    "required": ["noticeId"],
+    "properties": {
+        "noticeId": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"},
+        "shopIds": {"description": "The shops the notice is on; their cached pages are purged.", "type": "array", "items": {"type": "integer"}}
+    }
+}

@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -40,12 +41,14 @@ final class ResourceEndpoint {
     private final HalRenderer hal;
     private final PageRenderer pages;
     private final JsonMapper json;
+    private final InputMessages messages;
 
-    ResourceEndpoint(ResourceClient client, HalRenderer hal, PageRenderer pages, JsonMapper json) {
+    ResourceEndpoint(ResourceClient client, HalRenderer hal, PageRenderer pages, JsonMapper json, InputMessages messages) {
         this.client = client;
         this.hal = hal;
         this.pages = pages;
         this.json = json;
+        this.messages = messages;
     }
 
     void map(String scheme, ResourceRegistry registry, RequestMappingHandlerMapping mapping) {
@@ -102,8 +105,18 @@ final class ResourceEndpoint {
                 throw e;
             }
 
-            return ResponseEntity.status(e.code()).contentType(HAL).body(Map.of("message", String.valueOf(e.getMessage())));
+            return ResponseEntity.status(e.code()).contentType(HAL).body(problem(e));
         }
+    }
+
+    private Map<String, Object> problem(ResourceException e) {
+        var problem = new LinkedHashMap<String, Object>();
+        problem.put("message", String.valueOf(e.getMessage()));
+        if (!e.errors().isEmpty()) {
+            problem.put("errors", messages.of(e, LocaleContextHolder.getLocale()));
+        }
+
+        return problem;
     }
 
     private Object page(Method method, AppUri uri, HttpServletRequest request, HttpServletResponse http) {
@@ -112,7 +125,7 @@ final class ResourceEndpoint {
 
             return response.content() instanceof Download file ? download(response, file) : pages.render(response, http);
         } catch (ResourceException e) {
-            // The error page of Spring Boot, templates/error.html, shows it
+            // The error page of Spring Boot, templates/error.html, shows it, with the errors from InputErrorAttributes
             throw e.code() >= 500 ? e : new ResponseStatusException(HttpStatusCode.valueOf(e.code()), e.getMessage(), e);
         }
     }

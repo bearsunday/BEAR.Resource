@@ -3,7 +3,6 @@ package approval.resource.page;
 import bear.resource.Method;
 import bear.resource.Resource;
 import bear.resource.ResourceClient;
-import bear.resource.ResourceException;
 import bear.resource.UploadedFile;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -18,21 +17,13 @@ final class Answer {
         return to(client, method, uri, form, Map.of());
     }
 
-    /** Sends the browser to where the app resource points, or shows why it refused. */
+    /** Sends the browser to where the app resource points, or shows why it refused. An input that does not fit is left to error.html. */
     static Resource<Object> to(
             ResourceClient client, Method method, String uri, Map<String, @Nullable String> form, Map<String, UploadedFile> files) {
-        try {
-            var app = client.request(method, uri, form, files);
-            var location = app.resource().location();
+        var app = client.request(method, uri, form, files);
+        var location = app.resource().location();
 
-            return location != null ? Resource.seeOther(location) : Resource.refused(app.code(), app.content());
-        } catch (ResourceException e) {
-            if (e.code() != 400) {
-                throw e;
-            }
-
-            return Resource.refused(400, Map.of("problems", InputProblems.of(uri, String.valueOf(e.getMessage()))));
-        }
+        return location != null ? Resource.seeOther(location) : Resource.refused(app.code(), app.content());
     }
 
     /**
