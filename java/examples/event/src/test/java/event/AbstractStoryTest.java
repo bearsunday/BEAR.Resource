@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import bear.resource.Download;
+import bear.resource.InputError;
 import bear.resource.Method;
 import bear.resource.ResourceClient;
 import bear.resource.ResourceException;
@@ -250,6 +251,19 @@ abstract class AbstractStoryTest {
         actor.is(1);
         assertThatThrownBy(() -> create("2026-02-10T10:00:00Z", "2026-02-10T11:00:00Z", capacity, "x".repeat(title), "x".repeat(description)))
                 .isInstanceOfSatisfying(ResourceException.class, e -> assertThat(e.code()).isEqualTo(400));
+    }
+
+    /** Left as it was without a word, an emptied field would look saved. */
+    @ParameterizedTest
+    @CsvSource({"title, ''", "startsAt, ''", "endsAt, ''", "capacity, ''", "capacity, x", "capacity, 0", "capacity, 501", "startsAt, 2026-02-30T10:00:00Z"})
+    void anEditCannotEmptyAField(String field, String value) {
+        actor.is(1);
+
+        assertThatThrownBy(() -> client.request(Method.PUT, "app://self/event-edit", Map.of("eventId", DRAFT, field, value)))
+                .isInstanceOfSatisfying(ResourceException.class, e -> {
+                    assertThat(e.code()).isEqualTo(400);
+                    assertThat(e.errors()).extracting(InputError::field).containsOnly(field);
+                });
     }
 
     @ParameterizedTest

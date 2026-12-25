@@ -24,12 +24,12 @@ class RequestEditResource {
     /** A null field was not sent and keeps its value. */
     @SignedIn
     @JsonSchema(params = "request_update.json")
-    Resource<Void> onPut(String requestId, @Nullable String title, @Nullable String body, @Nullable Integer amount) {
+    Resource<Void> onPut(String requestId, @Nullable String title, @Nullable String body, NewAmount amount) {
         if (requests.item(requestId).filter(request -> request.isOf(currentUser.get())).isEmpty()) {
             return Problems.requestNotFound(requestId);
         }
 
-        if (command.update(requestId, title, body, amount) == 0) {
+        if (command.update(requestId, title, body, amount.number()) == 0) {
             return requests.item(requestId)
                     .map(request -> Problems.<Void>notInThisState(request, "直せません"))
                     .orElseGet(() -> Problems.requestNotFound(requestId));

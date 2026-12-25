@@ -25,17 +25,20 @@ class EventEditResource {
         this.clock = clock;
     }
 
-    /** A null field was not sent and keeps its value. The transaction keeps the other half of the time as it was read. */
+    /**
+     * A null field was not sent and keeps its value; an empty one is refused by the schema, for which the times stay
+     * texts. The transaction keeps the other half of the time as it was read.
+     */
     @OrganizerOnly
     @Transactional
     @JsonSchema(params = "event_update.json")
     Resource<Void> onPut(
             String eventId,
             @Nullable String title,
-            @Nullable Instant startsAt,
-            @Nullable Instant endsAt,
+            @Nullable String startsAt,
+            @Nullable String endsAt,
             @Nullable String place,
-            @Nullable Integer capacity,
+            NewCapacity capacity,
             @Nullable String description) {
         var found = events.item(eventId);
         if (found.isEmpty()) {
@@ -43,15 +46,17 @@ class EventEditResource {
         }
 
         var event = found.get();
-        var problem = Schedule.problem(startsAt == null ? event.startsAt() : startsAt, endsAt == null ? event.endsAt() : endsAt);
+        var starts = startsAt == null ? null : Instant.parse(startsAt);
+        var ends = endsAt == null ? null : Instant.parse(endsAt);
+        var problem = Schedule.problem(starts == null ? event.startsAt() : starts, ends == null ? event.endsAt() : ends);
         if (problem.isPresent()) {
             return Problems.badInput(problem.get());
         }
 
         var now = clock.instant();
-        if (command.update(eventId, title, startsAt, endsAt, place, description, capacity, now) == 0) {
+        if (command.update(eventId, title, starts, ends, place, description, capacity.number(), now) == 0) {
             return events.item(eventId)
-                    .map(current -> refused(current, now, capacity))
+                    .map(current -> refused(current, now, capacity.number()))
                     .orElseGet(() -> Problems.eventNotFound(eventId));
         }
 
