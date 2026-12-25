@@ -1,0 +1,69 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "RequestList",
+    "description": "The signed-in member's own requests, newest first.",
+    "type": "object",
+    "required": [
+        "page",
+        "lastPage",
+        "requests"
+    ],
+    "properties": {
+        "page": {
+            "type": "integer",
+            "description": "Page number",
+            "minimum": 1
+        },
+        "lastPage": {
+            "type": "integer",
+            "description": "Last page number",
+            "minimum": 1
+        },
+        "requests": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+                "type": "object",
+                "required": [
+                    "requestId",
+                    "title",
+                    "status",
+                    "submittedAt"
+                ],
+                "properties": {
+                    "requestId": {
+                        "type": "string",
+                        "description": "Request ID",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Request title",
+                        "minLength": 1,
+                        "maxLength": 50
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Request status",
+                        "enum": [
+                            "draft",
+                            "submitted",
+                            "approved",
+                            "rejected",
+                            "returned",
+                            "withdrawn"
+                        ]
+                    },
+                    "submittedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Submission time in UTC; null for a draft",
+                        "format": "date-time"
+                    }
+                }
+            }
+        }
+    }
+}

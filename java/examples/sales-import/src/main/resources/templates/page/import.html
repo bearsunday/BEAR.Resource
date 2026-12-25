@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#nav}, ~{::main/article})}">
+<head><title>取り込みの結果 - 売上の取り込み</title></head>
+<body>
+<a id="nav" href="/imports" class="goImportList" title="取り込みの一覧を見る">取り込みの一覧</a>
+<main><article class="Import" th:with="finished=${importStatus == 'finished'}">
+  <h1 class="fileName" th:text="${fileName}">sales.csv</h1>
+  <p role="status" th:if="${importStatus == 'waiting'}">受け付けました。取り込みは 5 分おきに、上げた順に行います。</p>
+  <p role="status" th:if="${importStatus == 'running'}">取り込み中です。</p>
+  <p role="status" th:if="${finished and importedCount == 0 and failedCount == 0 and duplicateCount > 0}">このファイルの行は、すべて取り込み済みでした</p>
+
+  <dl>
+    <div><dt>上げた日時</dt><dd><time class="uploadedAt" th:datetime="${uploadedAt}" th:text="${@japanTime.apply(uploadedAt)}">2026-12-18 09:15</time></dd></div>
+    <div><dt>状態</dt><dd><span th:replace="~{status :: status(${importStatus})}">終わった</span></dd></div>
+    <th:block th:if="${finished}">
+      <div><dt>取り込んだ行</dt><dd class="importedCount" th:text="${importedCount}">6</dd></div>
+      <div><dt>取り込み済みだった行</dt><dd class="duplicateCount" th:text="${duplicateCount}">0</dd></div>
+      <div><dt>取り込めなかった行</dt><dd class="failedCount" th:text="${failedCount}">0</dd></div>
+    </th:block>
+  </dl>
+
+  <!--/* Before the rows: the CSRF token of the form needs a session, which must begin before the response is sent. */-->
+  <form th:if="${finished}" method="post" th:action="@{/import-cancel}" class="doCancelImport">
+    <input type="hidden" name="importId" th:value="${importId}" class="importId">
+    <p>取り消すと、この取り込みで入った売上が月の売上から消えます。元に戻せません。</p>
+    <button type="submit" title="取り込みを取り消す">取り込みを取り消す</button>
+  </form>
+
+  <th:block th:if="${finished}">
+    <h2>取り込めなかった行</h2>
+    <p class="empty" th:if="${#lists.isEmpty(failedRows)}">取り込めなかった行はありません</p>
+    <table th:unless="${#lists.isEmpty(failedRows)}">
+      <thead><tr><th>何行目</th><th>理由</th><th>その行の中身</th></tr></thead>
+      <tbody>
+        <tr th:each="row : ${failedRows}">
+          <td class="rowNumber" th:text="${row.rowNumber}">3</td>
+          <td class="failReason" th:text="${row.failReason}">数量が 0 です。</td>
+          <td class="rowText" th:text="${row.rowText}">2026-12-16,0001,2,ベーグル,0,0</td>
+        </tr>
+      </tbody>
+    </table>
+  </th:block>
+</article></main>
+</body>
+</html>

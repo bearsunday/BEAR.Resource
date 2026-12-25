@@ -1,0 +1,5 @@
+{"id":1,"name":"山田花子","isApprover":false,"email":"hanako@example.com","provider":null,"subject":null}
+{"id":2,"name":"佐藤太郎","isApprover":true,"email":"taro@example.com","provider":null,"subject":null}
+{"id":3,"name":"鈴木一郎","isApprover":true,"email":"ichiro@example.com","provider":null,"subject":null}
+{"id":4,"name":"高橋健","isApprover":false,"email":"ken@example.com","provider":null,"subject":null}
+{"id":5,"name":"渡辺真由","isApprover":false,"email":"mayu@example.com","provider":null,"subject":null}

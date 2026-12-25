@@ -1,0 +1,32 @@
+link_request get 'app://self/requests#link=self:doCreateRequest'
+├── uri: app://self/requests
+├── method: GET
+├── links[0]: self:doCreateRequest
+├── resource_request get 'app://self/requests'
+│   ├── uri: app://self/requests
+│   ├── method: GET
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request post 'app://self/requests?title=%E7%84%A1%E5%84%9F%E3%81%AE%E5%AF%84%E8%B4%88&body=%E5%82%99%E5%93%81%E3%82%92%E5%AF%84%E8%B4%88%E3%81%97%E3%81%A6%E3%81%84%E3%81%9F%E3%81%A0%E3%81%8F%E3%80%82&amount=0'
+│   ├── uri: app://self/requests
+│   ├── method: POST
+│   ├── params.title: 無償の寄贈
+│   ├── params.body: 備品を寄贈していただく。
+│   ├── params.amount: 0
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 201
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/request?requestId=00000000-0000-4000-8000-000000000001'
+│   ├── uri: app://self/request
+│   ├── method: GET
+│   ├── params.requestId: 00000000-0000-4000-8000-000000000001
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

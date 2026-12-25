@@ -1,0 +1,32 @@
+link_request get 'app://self/request#link=self:doUpdateRequest'
+├── uri: app://self/request
+├── method: GET
+├── links[0]: self:doUpdateRequest
+├── resource_request get 'app://self/request?requestId=2d85aa35-3469-4f03-9f35-25dcb2bef991'
+│   ├── uri: app://self/request
+│   ├── method: GET
+│   ├── params.requestId: 2d85aa35-3469-4f03-9f35-25dcb2bef991
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request put 'app://self/request-edit?requestId=2d85aa35-3469-4f03-9f35-25dcb2bef991&amount=50000'
+│   ├── uri: app://self/request-edit
+│   ├── method: PUT
+│   ├── params.requestId: 2d85aa35-3469-4f03-9f35-25dcb2bef991
+│   ├── params.amount: 50000
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 303
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/request?requestId=2d85aa35-3469-4f03-9f35-25dcb2bef991'
+│   ├── uri: app://self/request
+│   ├── method: GET
+│   ├── params.requestId: 2d85aa35-3469-4f03-9f35-25dcb2bef991
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

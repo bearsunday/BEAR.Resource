@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RequestId",
+  "description": "Input of the transitions that name only the request.",
+  "type": "object",
+  "required": ["requestId"],
+  "properties": {
+    "requestId": {"type": "string", "minLength": 1}
+  }
+}

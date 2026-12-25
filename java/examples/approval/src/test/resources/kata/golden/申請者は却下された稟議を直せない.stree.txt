@@ -1,0 +1,24 @@
+link_request get 'app://self/request#link=self:doUpdateRequest'
+├── uri: app://self/request
+├── method: GET
+├── links[0]: self:doUpdateRequest
+├── resource_request get 'app://self/request?requestId=0de968e6-fbf9-4828-8c1b-588620c87747'
+│   ├── uri: app://self/request
+│   ├── method: GET
+│   ├── params.requestId: 0de968e6-fbf9-4828-8c1b-588620c87747
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request put 'app://self/request-edit?requestId=0de968e6-fbf9-4828-8c1b-588620c87747&title=%E7%9B%B4%E3%81%99'
+│   ├── uri: app://self/request-edit
+│   ├── method: PUT
+│   ├── params.requestId: 0de968e6-fbf9-4828-8c1b-588620c87747
+│   ├── params.title: 直す
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 409
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 409
+    └── durationMs: [volatile]

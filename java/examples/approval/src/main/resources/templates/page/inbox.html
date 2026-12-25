@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>判断待ち - 稟議</title></head>
+<body>
+<main><section class="ApprovalInbox">
+  <nav><a href="/requests" class="goMyRequestList" title="自分の稟議の一覧">自分の稟議</a></nav>
+  <h1>判断待ち</h1>
+  <p th:if="${#lists.isEmpty(requests)}" class="empty">判断待ちの稟議はありません</p>
+  <ul th:unless="${#lists.isEmpty(requests)}">
+    <li th:each="item : ${requests}">
+      <span class="requestId" hidden th:text="${item.requestId}">dc663db3</span>
+      <a th:href="@{/review(requestId=${item.requestId})}" class="goReview" title="内容を確かめる"><span class="title" th:text="${item.title}">大阪出張の旅費精算</span></a>
+      <span class="applicantName" th:text="${item.applicantName}">山田花子</span>
+      <span class="amount" th:text="${@labels.yen(item.amount)}">21,460 円</span>
+      <time th:replace="~{parts :: time('submittedAt', ${item.submittedAt})}"></time>
+    </li>
+  </ul>
+  <nav th:replace="~{parts :: pager('/inbox', 'goApprovalInbox', ${page}, ${lastPage})}"></nav>
+</section></main>
+</body>
+</html>

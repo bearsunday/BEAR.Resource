@@ -1,0 +1,89 @@
+{
+  "$schema": "https://alps-io.github.io/schemas/alps.json",
+  "alps": {
+    "title": "店の売上の取り込み",
+    "doc": {"value": "レジから出した売上の CSV を上げると、5 分おきの取り込みが売上に入れ、月ごと・商品ごとの売上を見せる。取り込めなかった行と理由が分かり、取り込みが終わるとメールで知らせる。"},
+    "link": [{"rel": "tag", "href": "tags.html"}],
+    "descriptor": [
+      {"id": "importId", "title": "取り込みの番号", "def": "https://schema.org/identifier"},
+      {"id": "salesFile", "title": "売上の CSV", "doc": {"value": "1 行目は見出し「売上日,レシート番号,明細番号,商品名,数量,金額」。2 行目から明細で、1 万行まで、2MB まで。UTF-8（BOM があってもよい）か、Excel が保存する Shift_JIS。"}},
+      {"id": "fileName", "title": "ファイル名", "def": "https://schema.org/name"},
+      {"id": "uploadedAt", "title": "上げた日時", "def": "https://schema.org/uploadDate", "doc": {"value": "日本の時刻で分まで出す。"}},
+      {"id": "importStatus", "title": "取り込みの状態", "doc": {"value": "waiting（待っている）、running（取り込み中）、finished（終わった）のどれか。取り込みは 5 分おきに、上げた順に行う。"}},
+      {"id": "importedCount", "title": "取り込んだ行の数", "doc": {"value": "この取り込みで新しく売上に入った行の数。終わるまでは出さない。"}},
+      {"id": "duplicateCount", "title": "取り込み済みだった行の数", "doc": {"value": "同じ明細（売上日・レシート番号・明細番号が同じ）が、ほかの取り込みで入っていた行の数。終わるまでは出さない。"}},
+      {"id": "failedCount", "title": "取り込めなかった行の数", "doc": {"value": "終わるまでは出さない。"}},
+      {"id": "rowNumber", "title": "何行目", "doc": {"value": "ファイルの何行目か。見出しが 1 行目。"}},
+      {"id": "rowText", "title": "その行の中身", "doc": {"value": "ファイルに書いてあったままの 1 行。"}},
+      {"id": "failReason", "title": "取り込めなかった理由"},
+      {"id": "saleDate", "title": "売上日", "def": "https://schema.org/Date", "doc": {"value": "CSV の 1 列目。どの月の売上かは、この日で決める。今日より先の日は取り込めない。"}},
+      {"id": "receiptNumber", "title": "レシート番号", "doc": {"value": "CSV の 2 列目。数字だけの番号は、前に付いた 0 を除いて比べる。"}},
+      {"id": "receiptLineNumber", "title": "明細番号", "doc": {"value": "CSV の 3 列目。レシートの中の何番目の明細か。数字だけの番号は、前に付いた 0 を除いて比べる。"}},
+      {"id": "productName", "title": "商品名", "def": "https://schema.org/name", "doc": {"value": "50 文字まで。同じ商品名の明細を、1 つの商品としてまとめる。"}},
+      {"id": "quantity", "title": "数量", "doc": {"value": "0 でない整数。返品はマイナス。"}},
+      {"id": "amount", "title": "金額", "doc": {"value": "円の整数。明細では単価 × 数量の合計で、返品はマイナス。商品の行では、その月の明細の合計。"}},
+      {"id": "month", "title": "月", "doc": {"value": "2026-12 の形。"}},
+      {"id": "monthTotal", "title": "月の合計", "doc": {"value": "その月の明細の金額の合計（円）。"}},
+      {"id": "page", "title": "ページ"},
+      {"id": "lastPage", "title": "最後のページ", "doc": {"value": "次のページへのリンクを出すかを決める。"}},
+      {"id": "empty", "title": "一覧が空のときの文", "doc": {"value": "一覧の代わりに出す 1 文（「まだ取り込みはありません」など）。"}},
+
+      {"id": "ImportList", "title": "取り込みの一覧", "doc": {"value": "アプリを開いて最初に出る画面。上げたのが新しい順に 1 ページ 20 件。取り消した取り込みは出ない。ファイルを上げる欄もここにある。"}, "descriptor": [
+        {"href": "#importId"},
+        {"href": "#fileName"},
+        {"href": "#uploadedAt"},
+        {"href": "#importStatus"},
+        {"href": "#importedCount"},
+        {"href": "#duplicateCount"},
+        {"href": "#failedCount"},
+        {"href": "#page"},
+        {"href": "#lastPage"},
+        {"href": "#empty"},
+        {"href": "#goImport"},
+        {"href": "#doUploadSales"},
+        {"href": "#goImportList"},
+        {"href": "#goMonthList"}
+      ]},
+      {"id": "Import", "title": "取り込みの結果", "doc": {"value": "1 つの取り込み。待っている間は「受け付けました」と出る。終わったら 3 つの数と、取り込めなかった行の全部を行の順に出す。全部が取り込み済みだったときは「このファイルの行は、すべて取り込み済みでした」と出る。"}, "descriptor": [
+        {"href": "#importId"},
+        {"href": "#fileName"},
+        {"href": "#uploadedAt"},
+        {"href": "#importStatus"},
+        {"href": "#importedCount"},
+        {"href": "#duplicateCount"},
+        {"href": "#failedCount"},
+        {"href": "#rowNumber"},
+        {"href": "#rowText"},
+        {"href": "#failReason"},
+        {"href": "#empty"},
+        {"href": "#doCancelImport"},
+        {"href": "#goImportList"}
+      ]},
+      {"id": "MonthList", "title": "月の一覧", "doc": {"value": "売上のある月が新しい順に 1 ページ 20 か月。"}, "descriptor": [
+        {"href": "#month"},
+        {"href": "#monthTotal"},
+        {"href": "#page"},
+        {"href": "#lastPage"},
+        {"href": "#empty"},
+        {"href": "#goMonth"},
+        {"href": "#goMonthList"},
+        {"href": "#goImportList"}
+      ]},
+      {"id": "Month", "title": "月の売上", "doc": {"value": "その月の商品ごとの数量と金額を、金額の多い順に全部出す。同じ金額の商品の並びは決めない。"}, "descriptor": [
+        {"href": "#month"},
+        {"href": "#monthTotal"},
+        {"href": "#productName"},
+        {"href": "#quantity"},
+        {"href": "#amount"},
+        {"href": "#goMonthList"}
+      ]},
+
+      {"id": "goImportList", "type": "safe", "rt": "#ImportList", "title": "取り込みの一覧を見る", "doc": {"value": "アプリを開いて最初に出る。"}, "tag": "actor-manager feature-import flow-manager-import-daily-sales flow-manager-fix-failed-rows flow-manager-undo-wrong-import", "descriptor": [{"href": "#page"}]},
+      {"id": "doUploadSales", "type": "unsafe", "rt": "#Import", "title": "売上の CSV を上げる", "doc": {"value": "受け付けて、待っている状態の取り込みを作る。取り込みはあとで行う。CSV でない、空、見出しが違う、1 万行か 2MB を超えるファイルは受け付けない。同じファイルをもう一度上げると、別の取り込みとして受け付け、その行は取り込み済みに数える。"}, "tag": "actor-manager feature-import flow-manager-import-daily-sales flow-manager-fix-failed-rows", "descriptor": [{"href": "#salesFile"}]},
+      {"id": "goImport", "type": "safe", "rt": "#Import", "title": "取り込みの結果を見る", "doc": {"value": "お知らせのメールのリンクからも開く。取り消した取り込みは見つからない。"}, "tag": "actor-manager feature-import flow-manager-import-daily-sales flow-manager-fix-failed-rows flow-manager-know-import-done flow-manager-undo-wrong-import", "descriptor": [{"href": "#importId"}]},
+      {"id": "doCancelImport", "type": "idempotent", "rt": "#ImportList", "title": "取り込みを取り消す", "doc": {"value": "終わった取り込みだけ。その取り込みで入った売上を月の売上から消し、取り込みも消す。元に戻せない。もう一度取り消しても同じ結果。"}, "tag": "actor-manager feature-import flow-manager-undo-wrong-import", "descriptor": [{"href": "#importId"}]},
+      {"id": "goMonthList", "type": "safe", "rt": "#MonthList", "title": "月の一覧を見る", "doc": {"value": "月ごとの合計を見て、開く月を選ぶ。"}, "tag": "actor-manager feature-sales flow-manager-plan-purchases flow-manager-undo-wrong-import", "descriptor": [{"href": "#page"}]},
+      {"id": "goMonth", "type": "safe", "rt": "#Month", "title": "月の売上を見る", "doc": {"value": "売上の無い月は見つからない。"}, "tag": "actor-manager feature-sales flow-manager-plan-purchases flow-manager-undo-wrong-import", "descriptor": [{"href": "#month"}]}
+    ]
+  }
+}

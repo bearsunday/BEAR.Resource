@@ -1,0 +1,8 @@
+resource_request get 'app://self/review?requestId=a118ecc2-475f-4cc2-829a-105cc29f27b1'
+├── uri: app://self/review
+├── method: GET
+├── params.requestId: a118ecc2-475f-4cc2-829a-105cc29f27b1
+├── replayable: true
+└── close resource_response
+    ├── code: 404
+    └── durationMs: [volatile]

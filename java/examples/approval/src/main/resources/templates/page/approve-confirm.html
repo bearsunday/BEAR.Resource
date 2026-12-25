@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/article})}">
+<head><title>承認の確認 - 稟議</title></head>
+<body>
+<main><article class="ApproveConfirm">
+  <nav><a th:href="@{/review(requestId=${requestId})}" class="goReview" title="内容に戻る">内容に戻る</a></nav>
+  <h1>この稟議を承認しますか</h1>
+  <span class="requestId" hidden th:text="${requestId}">dc663db3</span>
+  <dl>
+    <div><dt>題名</dt><dd class="title" th:text="${title}">大阪出張の旅費精算</dd></div>
+    <div><dt>金額</dt><dd class="amount" th:text="${@labels.yen(amount)}">21,460 円</dd></div>
+    <div><dt>申請者</dt><dd class="applicantName" th:text="${applicantName}">山田花子</dd></div>
+    <div><dt>提出日時</dt><dd><time th:replace="~{parts :: time('submittedAt', ${submittedAt})}"></time></dd></div>
+  </dl>
+  <form method="post" th:action="@{/request-approve}" class="doApproveRequest">
+    <input type="hidden" name="requestId" th:value="${requestId}">
+    <input type="hidden" name="submittedAt" th:value="${submittedAt}">
+    <label>コメント（書かなくてもよい。500 文字まで） <textarea name="comment" class="comment" maxlength="500" rows="3"></textarea></label>
+    <button type="submit" title="承認する">承認する（元に戻せません）</button>
+  </form>
+</article></main>
+</body>
+</html>

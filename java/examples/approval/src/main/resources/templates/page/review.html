@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/article})}">
+<head><title th:text="|${title} - 判断待ち - 稟議|">稟議</title></head>
+<body>
+<main><article class="Review">
+  <nav><a href="/inbox" class="goApprovalInbox" title="判断待ちの一覧">判断待ちの一覧</a></nav>
+  <span class="requestId" hidden th:text="${requestId}">dc663db3</span>
+  <h1 class="title" th:text="${title}">大阪出張の旅費精算</h1>
+  <dl>
+    <div><dt>内容</dt><dd class="body" th:text="${body}">内容</dd></div>
+    <div><dt>金額</dt><dd class="amount" th:text="${@labels.yen(amount)}">21,460 円</dd></div>
+    <div><dt>申請者</dt><dd class="applicantName" th:text="${applicantName}">山田花子</dd></div>
+    <div><dt>提出日時</dt><dd><time th:replace="~{parts :: time('submittedAt', ${submittedAt})}"></time></dd></div>
+    <div th:replace="~{parts :: attachments(${attachments})}"></div>
+  </dl>
+  <p><a th:href="@{/request-history(requestId=${requestId})}" class="goHistory" title="判断の履歴">判断の履歴</a></p>
+  <p><a th:href="@{/approve-confirm(requestId=${requestId},submittedAt=${submittedAt})}" class="goApproveConfirm" title="承認に進む">承認に進む</a></p>
+
+  <form method="post" th:action="@{/request-return}" class="doReturnRequest">
+    <input type="hidden" name="requestId" th:value="${requestId}">
+    <input type="hidden" name="submittedAt" th:value="${submittedAt}">
+    <label>差し戻しの理由（500 文字まで） <textarea name="comment" class="comment" required maxlength="500" rows="3"></textarea></label>
+    <button type="submit" title="差し戻す">差し戻す</button>
+  </form>
+
+  <form method="post" th:action="@{/request-reject}" class="doRejectRequest">
+    <input type="hidden" name="requestId" th:value="${requestId}">
+    <input type="hidden" name="submittedAt" th:value="${submittedAt}">
+    <label>却下の理由（500 文字まで） <textarea name="comment" class="comment" required maxlength="500" rows="3"></textarea></label>
+    <button type="submit" title="却下する">却下する（元に戻せません）</button>
+  </form>
+</article></main>
+</body>
+</html>

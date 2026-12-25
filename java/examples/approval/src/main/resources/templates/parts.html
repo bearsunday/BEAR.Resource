@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="attachments(files)" th:remove="tag">
+  <div><dt>資料</dt><dd>
+    <span th:if="${#lists.isEmpty(files)}">なし</span>
+    <ul th:unless="${#lists.isEmpty(files)}">
+      <li th:each="file : ${files}">
+        <span class="attachmentId" hidden th:text="${file.attachmentId}">098114bf</span>
+        <a th:href="@{/attachment(attachmentId=${file.attachmentId})}" class="goAttachment attachment" title="資料を開く" th:text="${file.fileName}">見積書.pdf</a>
+        <span class="size" th:text="${@labels.kilobytes(file.size)}">1 KB</span>
+      </li>
+    </ul>
+  </dd></div>
+</div>
+<nav th:fragment="pager(path, rel, number, last)">
+  <a th:if="${number > 1}" th:href="@{${path}(page=${number - 1})}" th:class="${rel}" title="前のページ">前へ</a>
+  <span class="page" th:text="${number}">1</span> / <span class="lastPage" th:text="${last}">2</span>
+  <a th:if="${number < last}" th:href="@{${path}(page=${number + 1})}" th:class="${rel}" title="次のページ">次へ</a>
+</nav>
+<time th:fragment="time(name, at)" th:class="${name}" th:datetime="${at}" th:text="${@japanTime.apply(at)}">2026-01-15 12:42</time>
+</body>
+</html>

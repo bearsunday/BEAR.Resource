@@ -1,0 +1,96 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Import",
+    "description": "One import with its counts and every row that could not be imported, in file order.",
+    "type": "object",
+    "required": [
+        "importId",
+        "fileName",
+        "uploadedAt",
+        "importStatus",
+        "importedCount",
+        "duplicateCount",
+        "failedCount",
+        "failedRows"
+    ],
+    "properties": {
+        "importId": {
+            "type": "string",
+            "description": "Import ID",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "fileName": {
+            "type": "string",
+            "description": "Name of the uploaded file",
+            "minLength": 1,
+            "maxLength": 255
+        },
+        "uploadedAt": {
+            "type": "string",
+            "description": "Upload time in UTC",
+            "format": "date-time"
+        },
+        "importStatus": {
+            "type": "string",
+            "description": "waiting, running or finished",
+            "enum": [
+                "waiting",
+                "running",
+                "finished"
+            ]
+        },
+        "importedCount": {
+            "type": [
+                "integer",
+                "null"
+            ],
+            "description": "Rows that went into the sales; null until the import finishes",
+            "minimum": 0
+        },
+        "duplicateCount": {
+            "type": [
+                "integer",
+                "null"
+            ],
+            "description": "Rows another import had already brought in; null until the import finishes",
+            "minimum": 0
+        },
+        "failedCount": {
+            "type": [
+                "integer",
+                "null"
+            ],
+            "description": "Rows that could not be imported; null until the import finishes",
+            "minimum": 0
+        },
+        "failedRows": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "rowNumber",
+                    "rowText",
+                    "failReason"
+                ],
+                "properties": {
+                    "rowNumber": {
+                        "type": "integer",
+                        "description": "Line in the file; the header is line 1",
+                        "minimum": 2
+                    },
+                    "rowText": {
+                        "type": "string",
+                        "description": "The line as it was in the file",
+                        "minLength": 1
+                    },
+                    "failReason": {
+                        "type": "string",
+                        "description": "Why the row could not be imported",
+                        "minLength": 1,
+                        "maxLength": 50
+                    }
+                }
+            }
+        }
+    }
+}

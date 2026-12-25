@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/article})}">
+<head><title th:text="|${title} - 稟議|">稟議</title></head>
+<body>
+<main><article class="Request" th:with="mine=${@ownership.isMine(requestId)}, editable=${mine and (status == 'draft' or status == 'returned')}">
+  <nav><a href="/requests" class="goMyRequestList" title="自分の稟議の一覧">自分の稟議</a></nav>
+  <span class="requestId" hidden th:text="${requestId}">20f1a7f9</span>
+  <h1 class="title" th:text="${title}">研修参加費</h1>
+  <dl>
+    <div><dt>状態</dt><dd class="status" th:data-status="${status}" th:text="${@labels.status(status)}">下書き</dd></div>
+    <div th:if="${comment}"><dt>承認者のコメント</dt><dd class="comment" th:text="${comment}">内容を詳しく書いてください。</dd></div>
+    <div><dt>内容</dt><dd class="body" th:text="${body}">内容</dd></div>
+    <div><dt>金額</dt><dd class="amount" th:text="${@labels.yen(amount)}">18,200 円</dd></div>
+    <div><dt>申請者</dt><dd class="applicantName" th:text="${applicantName}">山田花子</dd></div>
+    <div th:if="${submittedAt}"><dt>提出日時</dt><dd><time th:replace="~{parts :: time('submittedAt', ${submittedAt})}"></time></dd></div>
+    <div th:replace="~{parts :: attachments(${attachments})}"></div>
+  </dl>
+  <p><a th:href="@{/request-history(requestId=${requestId})}" class="goHistory" title="判断の履歴">判断の履歴</a></p>
+
+  <form th:if="${editable}" method="post" th:action="@{/request-submit}" class="doSubmitRequest">
+    <input type="hidden" name="requestId" th:value="${requestId}">
+    <button type="submit" title="提出する">提出する</button>
+  </form>
+
+  <form th:if="${mine and (status == 'submitted' or status == 'returned')}" method="post" th:action="@{/request-withdraw}" class="doWithdrawRequest">
+    <input type="hidden" name="requestId" th:value="${requestId}">
+    <button type="submit" title="取り下げる">取り下げる（元に戻せません）</button>
+  </form>
+
+  <form th:if="${editable}" method="post" th:action="@{/request-edit}" class="doUpdateRequest">
+    <input type="hidden" name="requestId" th:value="${requestId}">
+    <label>題名（50 文字まで） <input type="text" name="title" th:value="${title}" class="title" required maxlength="50"></label>
+    <label>内容（1,000 文字まで） <textarea name="body" class="body" required maxlength="1000" rows="6" th:text="${body}"></textarea></label>
+    <label>金額（円） <input type="number" name="amount" th:value="${amount}" class="amount" required min="0" max="1000000000" step="1"></label>
+    <button type="submit" title="直す">直す</button>
+  </form>
+
+  <form th:if="${editable and #lists.size(attachments) < 5}" method="post" th:action="@{/request-attach}" enctype="multipart/form-data" class="doAttachFile">
+    <input type="hidden" name="requestId" th:value="${requestId}">
+    <label>資料（PDF・PNG・JPEG、10MB まで、5 つまで） <input type="file" name="attachment" class="attachment" required accept="application/pdf,image/png,image/jpeg"></label>
+    <button type="submit" title="資料を添える">資料を添える</button>
+  </form>
+
+  <form th:if="${mine and status == 'draft'}" method="post" th:action="@{/request-discard}" class="doDeleteRequest">
+    <input type="hidden" name="requestId" th:value="${requestId}">
+    <button type="submit" title="下書きを捨てる">下書きを捨てる（元に戻せません）</button>
+  </form>
+</article></main>
+</body>
+</html>

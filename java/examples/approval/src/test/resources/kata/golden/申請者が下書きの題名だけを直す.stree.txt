@@ -1,0 +1,32 @@
+link_request get 'app://self/request#link=self:doUpdateRequest'
+├── uri: app://self/request
+├── method: GET
+├── links[0]: self:doUpdateRequest
+├── resource_request get 'app://self/request?requestId=20f1a7f9-2b08-4d59-8a34-db81e553d85b'
+│   ├── uri: app://self/request
+│   ├── method: GET
+│   ├── params.requestId: 20f1a7f9-2b08-4d59-8a34-db81e553d85b
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request put 'app://self/request-edit?requestId=20f1a7f9-2b08-4d59-8a34-db81e553d85b&title=%E7%A0%94%E4%BF%AE%E5%8F%82%E5%8A%A0%E8%B2%BB%EF%BC%88%E6%98%A5%EF%BC%89'
+│   ├── uri: app://self/request-edit
+│   ├── method: PUT
+│   ├── params.requestId: 20f1a7f9-2b08-4d59-8a34-db81e553d85b
+│   ├── params.title: 研修参加費（春）
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 303
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/request?requestId=20f1a7f9-2b08-4d59-8a34-db81e553d85b'
+│   ├── uri: app://self/request
+│   ├── method: GET
+│   ├── params.requestId: 20f1a7f9-2b08-4d59-8a34-db81e553d85b
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

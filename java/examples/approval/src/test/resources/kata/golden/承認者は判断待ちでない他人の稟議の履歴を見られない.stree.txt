@@ -1,0 +1,8 @@
+resource_request get 'app://self/request-history?requestId=9b83c089-d8b7-4d90-9549-cb104dfbd753'
+├── uri: app://self/request-history
+├── method: GET
+├── params.requestId: 9b83c089-d8b7-4d90-9549-cb104dfbd753
+├── replayable: true
+└── close resource_response
+    ├── code: 404
+    └── durationMs: [volatile]

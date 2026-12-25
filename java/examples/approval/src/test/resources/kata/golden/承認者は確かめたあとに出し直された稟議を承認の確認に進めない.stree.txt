@@ -1,0 +1,9 @@
+resource_request get 'app://self/approve-confirm?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a&submittedAt=2020-01-01T00%3A00%3A00.000000Z'
+├── uri: app://self/approve-confirm
+├── method: GET
+├── params.requestId: 9ae11b25-a531-4861-9f51-1b1d654e5b5a
+├── params.submittedAt: 2020-01-01T00:00:00.000000Z
+├── replayable: true
+└── close resource_response
+    ├── code: 409
+    └── durationMs: [volatile]

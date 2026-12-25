@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{}, ~{::main/section})}">
+<head><title>売上の取り込み</title></head>
+<body>
+<main><section>
+  <p role="alert" th:text="${message}">その取り込みは見つかりません</p>
+  <p><a href="/imports" class="goImportList" title="取り込みの一覧を見る">取り込みの一覧に戻る</a></p>
+</section></main>
+</body>
+</html>

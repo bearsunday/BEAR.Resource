@@ -1,0 +1,90 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ImportList",
+    "description": "Imports, latest upload first, 20 per page.",
+    "type": "object",
+    "required": [
+        "page",
+        "lastPage",
+        "imports"
+    ],
+    "properties": {
+        "page": {
+            "type": "integer",
+            "description": "Page number",
+            "minimum": 1
+        },
+        "lastPage": {
+            "type": "integer",
+            "description": "Last page number",
+            "minimum": 1
+        },
+        "imports": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+                "type": "object",
+                "required": [
+                    "importId",
+                    "fileName",
+                    "uploadedAt",
+                    "importStatus",
+                    "importedCount",
+                    "duplicateCount",
+                    "failedCount"
+                ],
+                "properties": {
+                    "importId": {
+                        "type": "string",
+                        "description": "Import ID",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "fileName": {
+                        "type": "string",
+                        "description": "Name of the uploaded file",
+                        "minLength": 1,
+                        "maxLength": 255
+                    },
+                    "uploadedAt": {
+                        "type": "string",
+                        "description": "Upload time in UTC",
+                        "format": "date-time"
+                    },
+                    "importStatus": {
+                        "type": "string",
+                        "description": "waiting, running or finished",
+                        "enum": [
+                            "waiting",
+                            "running",
+                            "finished"
+                        ]
+                    },
+                    "importedCount": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Rows that went into the sales; null until the import finishes",
+                        "minimum": 0
+                    },
+                    "duplicateCount": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Rows another import had already brought in; null until the import finishes",
+                        "minimum": 0
+                    },
+                    "failedCount": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Rows that could not be imported; null until the import finishes",
+                        "minimum": 0
+                    }
+                }
+            }
+        }
+    }
+}

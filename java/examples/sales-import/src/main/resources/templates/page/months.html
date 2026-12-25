@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#nav}, ~{::main/section})}">
+<head><title>月の一覧 - 売上の取り込み</title></head>
+<body>
+<a id="nav" href="/imports" class="goImportList" title="取り込みの一覧を見る">取り込みの一覧</a>
+<main><section class="MonthList">
+  <h1>月の一覧</h1>
+
+  <p class="empty" th:if="${#lists.isEmpty(months)}">まだ売上はありません</p>
+  <table th:unless="${#lists.isEmpty(months)}">
+    <thead><tr><th>月</th><th>売上の合計</th></tr></thead>
+    <tbody>
+      <tr th:each="item : ${months}">
+        <td><a th:href="@{/month(month=${item.month})}" class="goMonth" title="月の売上を見る"><span class="month" th:text="${item.month}">2026-12</span></a></td>
+        <td class="monthTotal" th:text="|${#numbers.formatInteger(item.monthTotal, 1, 'COMMA')} 円|">120,000 円</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <nav>
+    <a th:if="${page > 1}" th:href="@{/months(page=${page - 1})}" class="goMonthList" title="月の一覧を見る">前のページ</a>
+    <span><span class="page" th:text="${page}">1</span> / <span class="lastPage" th:text="${lastPage}">2</span></span>
+    <a th:if="${page < lastPage}" th:href="@{/months(page=${page + 1})}" class="goMonthList" title="月の一覧を見る">次のページ</a>
+  </nav>
+</section></main>
+</body>
+</html>

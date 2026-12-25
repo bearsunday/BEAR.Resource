@@ -1,0 +1,45 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "MonthList",
+    "description": "Months with sales, latest first, 20 per page.",
+    "type": "object",
+    "required": [
+        "page",
+        "lastPage",
+        "months"
+    ],
+    "properties": {
+        "page": {
+            "type": "integer",
+            "description": "Page number",
+            "minimum": 1
+        },
+        "lastPage": {
+            "type": "integer",
+            "description": "Last page number",
+            "minimum": 1
+        },
+        "months": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+                "type": "object",
+                "required": [
+                    "month",
+                    "monthTotal"
+                ],
+                "properties": {
+                    "month": {
+                        "type": "string",
+                        "description": "Month, YYYY-MM",
+                        "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+                    },
+                    "monthTotal": {
+                        "type": "integer",
+                        "description": "Sum of the amounts of the month in yen; returns are subtracted"
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,8 @@
+resource_request get 'app://self/request?requestId=dc663db3-035c-450e-b46a-d447aebc2c14'
+├── uri: app://self/request
+├── method: GET
+├── params.requestId: dc663db3-035c-450e-b46a-d447aebc2c14
+├── replayable: true
+└── close resource_response
+    ├── code: 404
+    └── durationMs: [volatile]

@@ -1,0 +1,91 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Review",
+    "description": "A request waiting for a decision. submittedAt is the version a decision names.",
+    "type": "object",
+    "required": [
+        "requestId",
+        "title",
+        "body",
+        "amount",
+        "applicantName",
+        "submittedAt",
+        "attachments"
+    ],
+    "properties": {
+        "requestId": {
+            "type": "string",
+            "description": "Request ID",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "title": {
+            "type": "string",
+            "description": "Request title",
+            "minLength": 1,
+            "maxLength": 50
+        },
+        "body": {
+            "type": "string",
+            "description": "Request body",
+            "minLength": 1,
+            "maxLength": 1000
+        },
+        "amount": {
+            "type": "integer",
+            "description": "Amount in yen",
+            "minimum": 0,
+            "maximum": 1000000000
+        },
+        "applicantName": {
+            "type": "string",
+            "description": "Applicant name",
+            "minLength": 1,
+            "maxLength": 100
+        },
+        "submittedAt": {
+            "type": "string",
+            "description": "Submission time in UTC",
+            "format": "date-time"
+        },
+        "attachments": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+                "type": "object",
+                "required": [
+                    "attachmentId",
+                    "fileName",
+                    "mediaType",
+                    "size"
+                ],
+                "properties": {
+                    "attachmentId": {
+                        "type": "string",
+                        "description": "Attachment ID",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "fileName": {
+                        "type": "string",
+                        "description": "File name",
+                        "minLength": 1,
+                        "maxLength": 255
+                    },
+                    "mediaType": {
+                        "type": "string",
+                        "enum": [
+                            "application/pdf",
+                            "image/png",
+                            "image/jpeg"
+                        ]
+                    },
+                    "size": {
+                        "type": "integer",
+                        "description": "Size in bytes",
+                        "minimum": 1,
+                        "maximum": 10485760
+                    }
+                }
+            }
+        }
+    }
+}

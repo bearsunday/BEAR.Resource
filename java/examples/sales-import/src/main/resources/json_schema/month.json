@@ -1,0 +1,50 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Month",
+    "description": "Quantity and amount per product in one month, largest amount first.",
+    "type": "object",
+    "required": [
+        "month",
+        "monthTotal",
+        "products"
+    ],
+    "properties": {
+        "month": {
+            "type": "string",
+            "description": "Month, YYYY-MM",
+            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+        },
+        "monthTotal": {
+            "type": "integer",
+            "description": "Sum of the amounts of the month in yen; returns are subtracted"
+        },
+        "products": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "required": [
+                    "productName",
+                    "quantity",
+                    "amount"
+                ],
+                "properties": {
+                    "productName": {
+                        "maxLength": 50,
+                        "type": "string",
+                        "description": "Product name",
+                        "minLength": 1
+                    },
+                    "quantity": {
+                        "type": "integer",
+                        "description": "Sum of the quantities; returns are subtracted"
+                    },
+                    "amount": {
+                        "type": "integer",
+                        "description": "Sum of the amounts in yen; returns are subtracted"
+                    }
+                }
+            }
+        }
+    }
+}

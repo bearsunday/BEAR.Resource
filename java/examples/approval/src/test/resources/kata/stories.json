@@ -1,0 +1,956 @@
+[
+    {
+        "name": "申請者が稟議を下書きとして書き留める",
+        "flow": [
+            "flow-applicant-draft-request"
+        ],
+        "body": {
+            "status": "draft",
+            "title": "大阪出張の宿泊費",
+            "body": "2 泊分です。",
+            "amount": 18000,
+            "submittedAt": null,
+            "attachments": []
+        },
+        "uri": "app://self/requests#link=self:doCreateRequest?title=%E5%A4%A7%E9%98%AA%E5%87%BA%E5%BC%B5%E3%81%AE%E5%AE%BF%E6%B3%8A%E8%B2%BB&body=2+%E6%B3%8A%E5%88%86%E3%81%A7%E3%81%99%E3%80%82&amount=18000",
+        "code": 200,
+        "path": "/request",
+        "description": "申請者が題名・内容・金額を書いて、下書きの稟議を作る。作った稟議は下書きで、提出日時は無い。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者は金額 0 円の下書きを書ける",
+        "flow": [
+            "flow-applicant-draft-request"
+        ],
+        "body": {
+            "status": "draft",
+            "amount": 0
+        },
+        "uri": "app://self/requests#link=self:doCreateRequest?title=%E7%84%A1%E5%84%9F%E3%81%AE%E5%AF%84%E8%B4%88&body=%E5%82%99%E5%93%81%E3%82%92%E5%AF%84%E8%B4%88%E3%81%97%E3%81%A6%E3%81%84%E3%81%9F%E3%81%A0%E3%81%8F%E3%80%82&amount=0",
+        "code": 200,
+        "path": "/request",
+        "description": "金額が 0 円でも、下書きとして書き留められる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者が下書きの題名だけを直す",
+        "flow": [
+            "flow-applicant-fix-draft"
+        ],
+        "body": {
+            "title": "研修参加費（春）",
+            "status": "draft",
+            "amount": 18200,
+            "body": "部内の育成計画に沿った受講です。"
+        },
+        "uri": "app://self/request?requestId=20f1a7f9-2b08-4d59-8a34-db81e553d85b#link=self:doUpdateRequest?title=%E7%A0%94%E4%BF%AE%E5%8F%82%E5%8A%A0%E8%B2%BB%EF%BC%88%E6%98%A5%EF%BC%89",
+        "code": 200,
+        "path": "/request",
+        "description": "申請者が下書きの題名だけを直す。送らなかった内容と金額は元のまま残る。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者は差し戻された稟議を直せる",
+        "flow": [
+            "flow-applicant-fix-draft"
+        ],
+        "body": {
+            "status": "returned",
+            "amount": 50000,
+            "title": "部内懇親会の費用"
+        },
+        "uri": "app://self/request?requestId=2d85aa35-3469-4f03-9f35-25dcb2bef991#link=self:doUpdateRequest?amount=50000",
+        "code": 200,
+        "path": "/request",
+        "description": "差し戻された稟議の金額を直す。状態は差し戻しのまま。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者が下書きに資料を添える",
+        "flow": [
+            "flow-applicant-attach-evidence"
+        ],
+        "body": {
+            "status": "draft"
+        },
+        "uri": "app://self/request?requestId=20f1a7f9-2b08-4d59-8a34-db81e553d85b#link=self:doAttachFile",
+        "code": 200,
+        "path": "/request",
+        "files": {
+            "attachment": "tests/fixtures/receipt.pdf"
+        },
+        "description": "申請者が下書きに PDF を添える。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者が下書きに添えた資料を開く",
+        "flow": [
+            "flow-applicant-attach-evidence"
+        ],
+        "body": {},
+        "uri": "app://self/request?requestId=20f1a7f9-2b08-4d59-8a34-db81e553d85b#link=self:goAttachment?attachmentId=38cd8c50-67a3-4631-8f67-5d834c0103fd",
+        "code": 200,
+        "path": "/attachment",
+        "description": "申請者が下書きに添えた資料を開く。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者が要らなくなった下書きを捨てる",
+        "flow": [
+            "flow-applicant-discard-draft"
+        ],
+        "body": {
+            "requests.4.requestId": "2d85aa35-3469-4f03-9f35-25dcb2bef991"
+        },
+        "uri": "app://self/request?requestId=20f1a7f9-2b08-4d59-8a34-db81e553d85b#link=self:doDeleteRequest",
+        "code": 200,
+        "path": "/requests",
+        "description": "申請者が下書きを捨てて、自分の稟議の一覧に戻る。捨てた下書きは一覧に出ない。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者は捨てた下書きを開けない",
+        "flow": [
+            "flow-applicant-discard-draft"
+        ],
+        "body": {
+            "message": "その稟議は見つかりません"
+        },
+        "uri": "app://self/request?requestId=20f1a7f9-2b08-4d59-8a34-db81e553d85b#link=self:doDeleteRequest,self:goRequest?requestId=20f1a7f9-2b08-4d59-8a34-db81e553d85b",
+        "code": 404,
+        "path": "/request",
+        "description": "捨てた下書きをもう一度開こうとすると、見つからない。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者が下書きを提出する",
+        "flow": [
+            "flow-applicant-submit-request"
+        ],
+        "body": {
+            "status": "submitted",
+            "submittedAt": "2026-01-15T09:00:00.000000Z"
+        },
+        "uri": "app://self/request?requestId=20f1a7f9-2b08-4d59-8a34-db81e553d85b#link=self:doSubmitRequest",
+        "code": 200,
+        "path": "/request",
+        "description": "申請者が下書きを提出する。状態は判断待ちになり、提出した日時が残る。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者が差し戻された稟議を出し直す",
+        "flow": [
+            "flow-applicant-submit-request"
+        ],
+        "body": {
+            "status": "submitted",
+            "submittedAt": "2026-01-15T09:00:00.000000Z"
+        },
+        "uri": "app://self/request?requestId=2d85aa35-3469-4f03-9f35-25dcb2bef991#link=self:doSubmitRequest",
+        "code": 200,
+        "path": "/request",
+        "description": "申請者が差し戻された稟議を出し直す。提出した日時は出し直した日時になる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者が提出した稟議を取り下げる",
+        "flow": [
+            "flow-applicant-withdraw-request"
+        ],
+        "body": {
+            "status": "withdrawn"
+        },
+        "uri": "app://self/request?requestId=dc663db3-035c-450e-b46a-d447aebc2c14#link=self:doWithdrawRequest",
+        "code": 200,
+        "path": "/request",
+        "description": "申請者が判断待ちの稟議を取り下げる。状態は取り下げになる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者が差し戻された稟議を取り下げる",
+        "flow": [
+            "flow-applicant-withdraw-request"
+        ],
+        "body": {
+            "status": "withdrawn"
+        },
+        "uri": "app://self/request?requestId=2d85aa35-3469-4f03-9f35-25dcb2bef991#link=self:doWithdrawRequest",
+        "code": 200,
+        "path": "/request",
+        "description": "申請者が差し戻された稟議を取り下げる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者は取り下げた稟議を自分の一覧で見られる",
+        "flow": [
+            "flow-applicant-withdraw-request"
+        ],
+        "body": {
+            "requests.0.requestId": "dc663db3-035c-450e-b46a-d447aebc2c14",
+            "requests.0.status": "withdrawn"
+        },
+        "uri": "app://self/request?requestId=dc663db3-035c-450e-b46a-d447aebc2c14#link=self:doWithdrawRequest,self:goMyRequestList",
+        "code": 200,
+        "path": "/requests",
+        "description": "取り下げた稟議は、自分の一覧に取り下げの状態で残る。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者が自分の稟議の一覧を見る",
+        "flow": [
+            "flow-applicant-track-requests"
+        ],
+        "body": {
+            "page": 1,
+            "lastPage": 2,
+            "requests.0.requestId": "dc663db3-035c-450e-b46a-d447aebc2c14",
+            "requests.0.status": "submitted",
+            "requests.2.status": "approved",
+            "requests.3.status": "withdrawn",
+            "requests.4.status": "draft",
+            "requests.5.status": "returned",
+            "requests.7.status": "rejected"
+        },
+        "uri": "app://self/requests",
+        "code": 200,
+        "path": "/requests",
+        "description": "申請者が自分の稟議の一覧を見る。新しく書いた順に並び、どの状態の稟議も出て、状態で見分けられる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者が自分の稟議の 2 ページ目を見る",
+        "flow": [
+            "flow-applicant-track-requests"
+        ],
+        "body": {
+            "page": 2,
+            "lastPage": 2,
+            "requests.7.requestId": "cd119df9-5b25-4ae2-8772-8c0eb4bf1fd8"
+        },
+        "uri": "app://self/requests?page=2",
+        "code": 200,
+        "path": "/requests",
+        "description": "1 ページに 20 件までで、残りは次のページに出る。2 ページ目は最後の 8 件。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者が存在しないページを開くと最後のページが出る",
+        "flow": [
+            "flow-applicant-track-requests"
+        ],
+        "body": {
+            "page": 2,
+            "lastPage": 2
+        },
+        "uri": "app://self/requests?page=99",
+        "code": 200,
+        "path": "/requests",
+        "description": "範囲外のページを開くと、最後のページが出る。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "稟議のない申請者の一覧は空になる",
+        "flow": [
+            "flow-applicant-track-requests"
+        ],
+        "body": {
+            "page": 1,
+            "lastPage": 1,
+            "requests": []
+        },
+        "uri": "app://self/requests",
+        "code": 200,
+        "path": "/requests",
+        "description": "稟議を 1 つも書いていない人の一覧は空で、最初のページだけがある。",
+        "actor": 5,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者は却下された稟議を開いて理由を見る",
+        "flow": [
+            "flow-applicant-track-requests"
+        ],
+        "body": {
+            "status": "rejected",
+            "comment": "予算の範囲を超えています。"
+        },
+        "uri": "app://self/requests#link=self:goRequest?requestId=0de968e6-fbf9-4828-8c1b-588620c87747",
+        "code": 200,
+        "path": "/request",
+        "description": "却下された稟議を開くと、却下の理由が見られる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者は差し戻された稟議を開いて理由を見る",
+        "flow": [
+            "flow-applicant-track-requests"
+        ],
+        "body": {
+            "status": "returned",
+            "comment": "内容を詳しく書いてください。"
+        },
+        "uri": "app://self/requests#link=self:goRequest?requestId=2d85aa35-3469-4f03-9f35-25dcb2bef991",
+        "code": 200,
+        "path": "/request",
+        "description": "差し戻された稟議を開くと、差し戻しの理由が見られる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "承認者が判断待ちの稟議を古い順に見る",
+        "flow": [
+            "flow-approver-find-pending"
+        ],
+        "body": {
+            "page": 1,
+            "lastPage": 2,
+            "requests.0.requestId": "9ae11b25-a531-4861-9f51-1b1d654e5b5a",
+            "requests.0.title": "会議室用ホワイトボードの購入",
+            "requests.0.applicantName": "高橋健",
+            "requests.0.amount": 30800,
+            "requests.0.submittedAt": "2025-12-09T04:24:49.263992Z"
+        },
+        "uri": "app://self/inbox",
+        "code": 200,
+        "path": "/inbox",
+        "description": "承認者が判断待ちの稟議を、提出の古い順に見る。題名・申請者・金額・提出日時が分かる。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "承認者が自分の稟議の一覧から承認待ちの一覧へ移る",
+        "flow": [
+            "flow-approver-find-pending"
+        ],
+        "body": {
+            "page": 1,
+            "requests.0.requestId": "9ae11b25-a531-4861-9f51-1b1d654e5b5a"
+        },
+        "uri": "app://self/requests#link=self:goApprovalInbox",
+        "code": 200,
+        "path": "/inbox",
+        "description": "承認者が自分の稟議の一覧から、判断待ちの稟議の一覧へ移る。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "承認者が判断待ちの 2 ページ目を見る",
+        "flow": [
+            "flow-approver-find-pending"
+        ],
+        "body": {
+            "page": 2,
+            "lastPage": 2,
+            "requests.7.requestId": "6663f520-dcfd-46dd-9164-681696f95a09"
+        },
+        "uri": "app://self/inbox?page=2",
+        "code": 200,
+        "path": "/inbox",
+        "description": "判断待ちは 1 ページに 20 件までで、残りは次のページに出る。自分の稟議は出ない。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "承認者が存在しないページを開くと最後のページが出る",
+        "flow": [
+            "flow-approver-find-pending"
+        ],
+        "body": {
+            "page": 2,
+            "lastPage": 2
+        },
+        "uri": "app://self/inbox?page=99",
+        "code": 200,
+        "path": "/inbox",
+        "description": "範囲外のページを開くと、最後のページが出る。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "承認者が判断待ちの稟議を開いて内容を確かめる",
+        "flow": [
+            "flow-approver-check-request"
+        ],
+        "body": {
+            "title": "会議室用ホワイトボードの購入",
+            "body": "現在のものが壊れています。",
+            "amount": 30800,
+            "applicantName": "高橋健",
+            "submittedAt": "2025-12-09T04:24:49.263992Z",
+            "attachments.0.fileName": "見積書.pdf"
+        },
+        "uri": "app://self/inbox#link=self:goReview?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a",
+        "code": 200,
+        "path": "/review",
+        "description": "承認者が判断待ちの稟議を開く。題名・内容・金額・申請者・提出日時と、添えられた資料が見える。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "承認者は添えられた資料を開ける",
+        "flow": [
+            "flow-approver-check-request"
+        ],
+        "body": {},
+        "uri": "app://self/review?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a#link=self:goAttachment?attachmentId=d3fb121d-12f6-4c69-9e32-a850c884931c",
+        "code": 200,
+        "path": "/attachment",
+        "description": "承認者が稟議に添えられた資料を開く。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "承認者が承認の前に題名と金額を見直す",
+        "flow": [
+            "flow-approver-approve-request"
+        ],
+        "body": {
+            "title": "会議室用ホワイトボードの購入",
+            "amount": 30800,
+            "applicantName": "高橋健",
+            "submittedAt": "2025-12-09T04:24:49.263992Z"
+        },
+        "uri": "app://self/review?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a#link=self:goApproveConfirm",
+        "code": 200,
+        "path": "/approve-confirm",
+        "description": "承認の前に、題名と金額をもう一度見せて、承認を確かめる。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "承認者が確かめた稟議を承認する",
+        "flow": [
+            "flow-approver-approve-request"
+        ],
+        "body": {
+            "requests.0.requestId": "910ba7c0-c435-40eb-a184-ebdd5edd92fa"
+        },
+        "uri": "app://self/review?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a#link=self:goApproveConfirm,self:doApproveRequest?comment=%E7%A2%BA%E8%AA%8D%E3%81%97%E3%81%BE%E3%81%97%E3%81%9F%E3%80%82",
+        "code": 200,
+        "path": "/inbox",
+        "description": "承認者が承認すると、判断待ちの一覧に戻る。承認した稟議は一覧から消える。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "承認者がコメントなしで承認する",
+        "flow": [
+            "flow-approver-approve-request"
+        ],
+        "body": {
+            "requests.0.requestId": "910ba7c0-c435-40eb-a184-ebdd5edd92fa"
+        },
+        "uri": "app://self/review?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a#link=self:goApproveConfirm,self:doApproveRequest",
+        "code": 200,
+        "path": "/inbox",
+        "description": "承認のコメントは書かなくてよい。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "承認者が認められない稟議を却下する",
+        "flow": [
+            "flow-approver-reject-request"
+        ],
+        "body": {
+            "requests.0.requestId": "910ba7c0-c435-40eb-a184-ebdd5edd92fa"
+        },
+        "uri": "app://self/review?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a#link=self:doRejectRequest?comment=%E4%BA%88%E7%AE%97%E3%81%AE%E7%AF%84%E5%9B%B2%E3%82%92%E8%B6%85%E3%81%88%E3%81%A6%E3%81%84%E3%81%BE%E3%81%99%E3%80%82",
+        "code": 200,
+        "path": "/inbox",
+        "description": "承認者が理由を添えて却下すると、判断待ちの一覧に戻る。却下した稟議は一覧から消える。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "承認者が直せば通る稟議を差し戻す",
+        "flow": [
+            "flow-approver-return-request"
+        ],
+        "body": {
+            "requests.0.requestId": "910ba7c0-c435-40eb-a184-ebdd5edd92fa"
+        },
+        "uri": "app://self/review?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a#link=self:doReturnRequest?comment=%E8%A6%8B%E7%A9%8D%E6%9B%B8%E3%81%AE%E9%87%91%E9%A1%8D%E3%82%92%E7%9B%B4%E3%81%97%E3%81%A6%E3%81%8F%E3%81%A0%E3%81%95%E3%81%84%E3%80%82",
+        "code": 200,
+        "path": "/inbox",
+        "description": "承認者が理由を添えて差し戻すと、判断待ちの一覧に戻る。差し戻した稟議は一覧から消える。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者は自分の稟議の履歴を見る",
+        "flow": [
+            "flow-trace-decisions"
+        ],
+        "body": {
+            "decisions.0.decision": "returned",
+            "decisions.0.approverName": "佐藤太郎",
+            "decisions.0.comment": "予算の範囲を超えています。",
+            "decisions.0.decidedAt": "2026-01-15T01:42:58.731073Z"
+        },
+        "uri": "app://self/request?requestId=dc663db3-035c-450e-b46a-d447aebc2c14#link=self:goHistory",
+        "code": 200,
+        "path": "/request-history",
+        "description": "申請者が自分の稟議の履歴を見る。誰がいつ何を決めたかと、コメントが出る。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "承認者は判断待ちの稟議の履歴を見られる",
+        "flow": [
+            "flow-trace-decisions"
+        ],
+        "body": {
+            "decisions.0.decision": "returned",
+            "decisions.0.approverName": "佐藤太郎"
+        },
+        "uri": "app://self/review?requestId=dc663db3-035c-450e-b46a-d447aebc2c14#link=self:goHistory",
+        "code": 200,
+        "path": "/request-history",
+        "description": "承認者が判断待ちの稟議の履歴を見る。以前に差し戻した判断が出る。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "履歴から稟議に戻る",
+        "flow": [
+            "flow-trace-decisions"
+        ],
+        "body": {
+            "requestId": "dc663db3-035c-450e-b46a-d447aebc2c14",
+            "status": "submitted"
+        },
+        "uri": "app://self/request?requestId=dc663db3-035c-450e-b46a-d447aebc2c14#link=self:goHistory,self:goRequest",
+        "code": 200,
+        "path": "/request",
+        "description": "履歴から、その稟議に戻る。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "申請者は提出済みの稟議を直せない",
+        "flow": [
+            "flow-applicant-fix-draft"
+        ],
+        "body": {
+            "message": "この稟議は、今の状態ではできません（提出済みなので直せません）"
+        },
+        "uri": "app://self/request?requestId=dc663db3-035c-450e-b46a-d447aebc2c14#link=self:doUpdateRequest?title=%E7%9B%B4%E3%81%99",
+        "code": 409,
+        "path": "/request-edit",
+        "description": "提出済みの稟議は直せず、409 で断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "申請者は承認済みの稟議を直せない",
+        "flow": [
+            "flow-applicant-fix-draft"
+        ],
+        "body": {
+            "message": "この稟議は、今の状態ではできません（承認済みなので直せません）"
+        },
+        "uri": "app://self/request?requestId=18fcf2eb-6b58-4e30-a1da-643a49fedea9#link=self:doUpdateRequest?title=%E7%9B%B4%E3%81%99",
+        "code": 409,
+        "path": "/request-edit",
+        "description": "承認済みの稟議は直せず、409 で断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "申請者は却下された稟議を直せない",
+        "flow": [
+            "flow-applicant-fix-draft"
+        ],
+        "body": {
+            "message": "この稟議は、今の状態ではできません（却下済みなので直せません）"
+        },
+        "uri": "app://self/request?requestId=0de968e6-fbf9-4828-8c1b-588620c87747#link=self:doUpdateRequest?title=%E7%9B%B4%E3%81%99",
+        "code": 409,
+        "path": "/request-edit",
+        "description": "却下された稟議は直せず、409 で断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "申請者は取り下げた稟議を直せない",
+        "flow": [
+            "flow-applicant-fix-draft"
+        ],
+        "body": {
+            "message": "この稟議は、今の状態ではできません（取り下げ済みなので直せません）"
+        },
+        "uri": "app://self/request?requestId=4c4bd099-068f-4db2-b3e4-1c554ab86d1c#link=self:doUpdateRequest?title=%E7%9B%B4%E3%81%99",
+        "code": 409,
+        "path": "/request-edit",
+        "description": "取り下げた稟議は直せず、409 で断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "別の申請者は他人の稟議を直せない",
+        "flow": [
+            "flow-applicant-fix-draft"
+        ],
+        "body": {
+            "message": "その稟議は見つかりません"
+        },
+        "uri": "app://self/request?requestId=a118ecc2-475f-4cc2-829a-105cc29f27b1#link=self:doUpdateRequest?requestId=dc663db3-035c-450e-b46a-d447aebc2c14&title=%E7%9B%B4%E3%81%99",
+        "code": 404,
+        "path": "/request-edit",
+        "description": "ほかの人の稟議は、直そうとしても見つからない。",
+        "actor": 4,
+        "apiOnly": true
+    },
+    {
+        "name": "別の申請者は他人の稟議を開けない",
+        "flow": [
+            "flow-applicant-track-requests"
+        ],
+        "body": {
+            "message": "その稟議は見つかりません"
+        },
+        "uri": "app://self/request?requestId=dc663db3-035c-450e-b46a-d447aebc2c14",
+        "code": 404,
+        "path": "/request",
+        "description": "ほかの人の稟議を開くと、見つからない。",
+        "actor": 4,
+        "apiOnly": true
+    },
+    {
+        "name": "申請者は提出済みの稟議を提出し直しても提出日時が変わらない",
+        "flow": [
+            "flow-applicant-submit-request"
+        ],
+        "body": {
+            "status": "submitted",
+            "submittedAt": "2026-01-15T03:42:58.467210Z"
+        },
+        "uri": "app://self/request?requestId=dc663db3-035c-450e-b46a-d447aebc2c14#link=self:doSubmitRequest",
+        "code": 200,
+        "path": "/request",
+        "description": "提出済みの稟議にもう一度提出しても、提出した日時は変わらない。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "申請者は承認済みの稟議を提出できない",
+        "flow": [
+            "flow-applicant-submit-request"
+        ],
+        "body": {
+            "message": "この稟議は、今の状態ではできません（承認済みなので提出できません）"
+        },
+        "uri": "app://self/request?requestId=18fcf2eb-6b58-4e30-a1da-643a49fedea9#link=self:doSubmitRequest",
+        "code": 409,
+        "path": "/request-submit",
+        "description": "承認済みの稟議は提出できず、409 で断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "申請者は取り下げた稟議を出し直せない",
+        "flow": [
+            "flow-applicant-withdraw-request"
+        ],
+        "body": {
+            "message": "この稟議は、今の状態ではできません（取り下げ済みなので提出できません）"
+        },
+        "uri": "app://self/request?requestId=4c4bd099-068f-4db2-b3e4-1c554ab86d1c#link=self:doSubmitRequest",
+        "code": 409,
+        "path": "/request-submit",
+        "description": "取り下げた稟議は出し直せず、409 で断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "申請者は却下された稟議を出し直せない",
+        "flow": [
+            "flow-approver-reject-request"
+        ],
+        "body": {
+            "message": "この稟議は、今の状態ではできません（却下済みなので提出できません）"
+        },
+        "uri": "app://self/request?requestId=0de968e6-fbf9-4828-8c1b-588620c87747#link=self:doSubmitRequest",
+        "code": 409,
+        "path": "/request-submit",
+        "description": "却下は最終で、直しても出し直せない。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "申請者は取り下げ済みの稟議にもう一度取り下げても結果が同じ",
+        "flow": [
+            "flow-applicant-withdraw-request"
+        ],
+        "body": {
+            "status": "withdrawn"
+        },
+        "uri": "app://self/request?requestId=4c4bd099-068f-4db2-b3e4-1c554ab86d1c#link=self:doWithdrawRequest",
+        "code": 200,
+        "path": "/request",
+        "description": "取り下げ済みの稟議にもう一度取り下げても、結果は同じ。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "申請者は承認された稟議を取り下げられない",
+        "flow": [
+            "flow-applicant-withdraw-request"
+        ],
+        "body": {
+            "message": "この稟議は、今の状態ではできません（承認済みなので取り下げられません）"
+        },
+        "uri": "app://self/request?requestId=18fcf2eb-6b58-4e30-a1da-643a49fedea9#link=self:doWithdrawRequest",
+        "code": 409,
+        "path": "/request-withdraw",
+        "description": "承認された稟議は取り下げられず、409 で断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "申請者は却下された稟議を取り下げられない",
+        "flow": [
+            "flow-applicant-withdraw-request"
+        ],
+        "body": {
+            "message": "この稟議は、今の状態ではできません（却下済みなので取り下げられません）"
+        },
+        "uri": "app://self/request?requestId=0de968e6-fbf9-4828-8c1b-588620c87747#link=self:doWithdrawRequest",
+        "code": 409,
+        "path": "/request-withdraw",
+        "description": "却下された稟議は取り下げられず、409 で断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "申請者は下書きを取り下げられない",
+        "flow": [
+            "flow-applicant-withdraw-request"
+        ],
+        "body": {
+            "message": "この稟議は、今の状態ではできません（下書きなので取り下げられません）"
+        },
+        "uri": "app://self/request?requestId=20f1a7f9-2b08-4d59-8a34-db81e553d85b#link=self:doWithdrawRequest",
+        "code": 409,
+        "path": "/request-withdraw",
+        "description": "下書きは取り下げられない。要らなければ捨てる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "申請者は提出した稟議を捨てられない",
+        "flow": [
+            "flow-applicant-discard-draft"
+        ],
+        "body": {
+            "message": "この稟議は、今の状態ではできません（提出済みなので捨てられません）"
+        },
+        "uri": "app://self/request?requestId=dc663db3-035c-450e-b46a-d447aebc2c14#link=self:doDeleteRequest",
+        "code": 409,
+        "path": "/request-discard",
+        "description": "提出した稟議は捨てられず、取り下げる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "承認者でない人は判断待ちの一覧を開けない",
+        "flow": [
+            "flow-approver-find-pending"
+        ],
+        "body": {
+            "message": "この画面は承認者だけが使えます"
+        },
+        "uri": "app://self/inbox",
+        "code": 403,
+        "path": "/inbox",
+        "description": "承認者でない人が判断待ちの一覧を開くと、403 で断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "承認者は判断待ちの他人の稟議を開ける",
+        "flow": [
+            "flow-approver-check-request"
+        ],
+        "body": {
+            "status": "submitted",
+            "applicantName": "高橋健"
+        },
+        "uri": "app://self/request?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a",
+        "code": 200,
+        "path": "/request",
+        "description": "承認者は判断待ちの他人の稟議を、申請者と同じ画面で開ける。",
+        "actor": 2,
+        "apiOnly": true
+    },
+    {
+        "name": "承認者は判断待ちでない他人の稟議を開けない",
+        "flow": [
+            "flow-approver-check-request"
+        ],
+        "body": {
+            "message": "その稟議は見つかりません"
+        },
+        "uri": "app://self/request?requestId=9b83c089-d8b7-4d90-9549-cb104dfbd753",
+        "code": 404,
+        "path": "/request",
+        "description": "承認者でも、判断待ちでない他人の稟議は開けない。",
+        "actor": 2,
+        "apiOnly": true
+    },
+    {
+        "name": "承認者は自分の稟議を確かめられない",
+        "flow": [
+            "flow-approver-check-request"
+        ],
+        "body": {
+            "message": "その稟議は見つかりません"
+        },
+        "uri": "app://self/review?requestId=420b4959-6c2d-4a21-a7b0-f44d66d9b72c",
+        "code": 404,
+        "path": "/review",
+        "description": "自分の稟議は判断できず、確かめる画面も開けない。",
+        "actor": 2,
+        "apiOnly": true
+    },
+    {
+        "name": "承認者は下書きの稟議を確かめられない",
+        "flow": [
+            "flow-approver-check-request"
+        ],
+        "body": {
+            "message": "その稟議は見つかりません"
+        },
+        "uri": "app://self/review?requestId=a118ecc2-475f-4cc2-829a-105cc29f27b1",
+        "code": 404,
+        "path": "/review",
+        "description": "判断待ちでない稟議は、確かめる画面で見つからない。",
+        "actor": 2,
+        "apiOnly": true
+    },
+    {
+        "name": "承認者は承認済みの稟議を確かめられない",
+        "flow": [
+            "flow-approver-check-request"
+        ],
+        "body": {
+            "message": "その稟議は見つかりません"
+        },
+        "uri": "app://self/review?requestId=9b83c089-d8b7-4d90-9549-cb104dfbd753",
+        "code": 404,
+        "path": "/review",
+        "description": "判断済みの稟議は、確かめる画面で見つからない。",
+        "actor": 2,
+        "apiOnly": true
+    },
+    {
+        "name": "承認者でない人は稟議を確かめる画面を開けない",
+        "flow": [
+            "flow-approver-check-request"
+        ],
+        "body": {
+            "message": "この画面は承認者だけが使えます"
+        },
+        "uri": "app://self/review?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a",
+        "code": 403,
+        "path": "/review",
+        "description": "承認者でない人が確かめる画面を開くと、403 で断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "承認者は確かめたあとに出し直された稟議を承認の確認に進めない",
+        "flow": [
+            "flow-approver-approve-request"
+        ],
+        "body": {
+            "message": "この稟議は出し直されました。開き直して確かめてください"
+        },
+        "uri": "app://self/approve-confirm?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a&submittedAt=2020-01-01T00%3A00%3A00.000000Z",
+        "code": 409,
+        "path": "/approve-confirm",
+        "description": "確かめたあとに出し直された稟議は、承認の確認に進めない。",
+        "actor": 2,
+        "apiOnly": true
+    },
+    {
+        "name": "承認者は確かめたあとに出し直された稟議を判断できない",
+        "flow": [
+            "flow-approver-reject-request"
+        ],
+        "body": {
+            "message": "この稟議は出し直されました。開き直して確かめてください"
+        },
+        "uri": "app://self/review?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a#link=self:doRejectRequest?submittedAt=2020-01-01T00%3A00%3A00.000000Z&comment=%E7%90%86%E7%94%B1",
+        "code": 409,
+        "path": "/request-reject",
+        "description": "確かめたあとに出し直された稟議は、そのままでは判断できない。",
+        "actor": 2,
+        "apiOnly": true
+    },
+    {
+        "name": "承認者は判断待ちでない他人の稟議の履歴を見られない",
+        "flow": [
+            "flow-trace-decisions"
+        ],
+        "body": {
+            "message": "その稟議は見つかりません"
+        },
+        "uri": "app://self/request-history?requestId=9b83c089-d8b7-4d90-9549-cb104dfbd753",
+        "code": 404,
+        "path": "/request-history",
+        "description": "判断待ちでない他人の稟議の履歴は、承認者でも見られない。",
+        "actor": 2,
+        "apiOnly": true
+    },
+    {
+        "name": "申請者は他人の稟議の履歴を見られない",
+        "flow": [
+            "flow-trace-decisions"
+        ],
+        "body": {
+            "message": "その稟議は見つかりません"
+        },
+        "uri": "app://self/request-history?requestId=9b83c089-d8b7-4d90-9549-cb104dfbd753",
+        "code": 404,
+        "path": "/request-history",
+        "description": "ほかの人の稟議の履歴は、見つからない。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "承認者も申請者として稟議を書ける",
+        "flow": [
+            "flow-applicant-draft-request"
+        ],
+        "body": {
+            "status": "draft",
+            "applicantName": "佐藤太郎"
+        },
+        "uri": "app://self/requests#link=self:doCreateRequest?title=%E5%82%99%E5%93%81%E3%81%AE%E8%B3%BC%E5%85%A5&body=%E4%BB%98%E7%AE%8B%E3%82%92%E8%B2%B7%E3%81%84%E3%81%BE%E3%81%99%E3%80%82&amount=1200",
+        "code": 200,
+        "path": "/request",
+        "description": "承認者も、申請者として稟議を書ける。",
+        "actor": 2,
+        "apiOnly": true
+    }
+]

@@ -1,0 +1,117 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Request",
+    "description": "One request of the signed-in member, with its attachments and the last decision's comment.",
+    "type": "object",
+    "required": [
+        "requestId",
+        "title",
+        "body",
+        "amount",
+        "status",
+        "applicantName",
+        "submittedAt",
+        "comment",
+        "attachments"
+    ],
+    "properties": {
+        "requestId": {
+            "type": "string",
+            "description": "Request ID",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "title": {
+            "type": "string",
+            "description": "Request title",
+            "minLength": 1,
+            "maxLength": 50
+        },
+        "body": {
+            "type": "string",
+            "description": "Request body",
+            "minLength": 1,
+            "maxLength": 1000
+        },
+        "amount": {
+            "type": "integer",
+            "description": "Amount in yen",
+            "minimum": 0,
+            "maximum": 1000000000
+        },
+        "status": {
+            "type": "string",
+            "description": "Request status",
+            "enum": [
+                "draft",
+                "submitted",
+                "approved",
+                "rejected",
+                "returned",
+                "withdrawn"
+            ]
+        },
+        "applicantName": {
+            "type": "string",
+            "description": "Applicant name",
+            "minLength": 1,
+            "maxLength": 100
+        },
+        "submittedAt": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "description": "Submission time in UTC; null for a draft",
+            "format": "date-time"
+        },
+        "comment": {
+            "type": [
+                "string",
+                "null"
+            ],
+            "description": "Comment of the last decision; null when none or no comment",
+            "minLength": 1,
+            "maxLength": 500
+        },
+        "attachments": {
+            "type": "array",
+            "maxItems": 5,
+            "items": {
+                "type": "object",
+                "required": [
+                    "attachmentId",
+                    "fileName",
+                    "mediaType",
+                    "size"
+                ],
+                "properties": {
+                    "attachmentId": {
+                        "type": "string",
+                        "description": "Attachment ID",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "fileName": {
+                        "type": "string",
+                        "description": "File name",
+                        "minLength": 1,
+                        "maxLength": 255
+                    },
+                    "mediaType": {
+                        "type": "string",
+                        "enum": [
+                            "application/pdf",
+                            "image/png",
+                            "image/jpeg"
+                        ]
+                    },
+                    "size": {
+                        "type": "integer",
+                        "description": "Size in bytes",
+                        "minimum": 1,
+                        "maximum": 10485760
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<span th:fragment="status(status)" class="importStatus" th:switch="${status}"
+  ><th:block th:case="waiting">待っている</th:block
+  ><th:block th:case="running">取り込み中</th:block
+  ><th:block th:case="finished">終わった</th:block></span>
+</body>
+</html>

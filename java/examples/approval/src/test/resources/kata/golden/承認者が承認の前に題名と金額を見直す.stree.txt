@@ -1,0 +1,24 @@
+link_request get 'app://self/review#link=self:goApproveConfirm'
+├── uri: app://self/review
+├── method: GET
+├── links[0]: self:goApproveConfirm
+├── resource_request get 'app://self/review?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a'
+│   ├── uri: app://self/review
+│   ├── method: GET
+│   ├── params.requestId: 9ae11b25-a531-4861-9f51-1b1d654e5b5a
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/approve-confirm?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a&submittedAt=2025-12-09T04%3A24%3A49.263992Z'
+│   ├── uri: app://self/approve-confirm
+│   ├── method: GET
+│   ├── params.requestId: 9ae11b25-a531-4861-9f51-1b1d654e5b5a
+│   ├── params.submittedAt: 2025-12-09T04:24:49.263992Z
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

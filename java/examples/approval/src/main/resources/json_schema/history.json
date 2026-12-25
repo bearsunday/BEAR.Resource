@@ -1,0 +1,60 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "History",
+    "description": "The approvers' decisions on a request, oldest first. Never rewritten.",
+    "type": "object",
+    "required": [
+        "requestId",
+        "decisions"
+    ],
+    "properties": {
+        "requestId": {
+            "type": "string",
+            "description": "Request ID",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "decisions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "decision",
+                    "approverName",
+                    "comment",
+                    "decidedAt"
+                ],
+                "properties": {
+                    "decision": {
+                        "type": "string",
+                        "description": "Decision",
+                        "enum": [
+                            "approved",
+                            "rejected",
+                            "returned"
+                        ]
+                    },
+                    "approverName": {
+                        "type": "string",
+                        "description": "Approver name",
+                        "minLength": 1,
+                        "maxLength": 100
+                    },
+                    "comment": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Comment; null when none",
+                        "minLength": 1,
+                        "maxLength": 500
+                    },
+                    "decidedAt": {
+                        "type": "string",
+                        "description": "Decision time in UTC",
+                        "format": "date-time"
+                    }
+                }
+            }
+        }
+    }
+}

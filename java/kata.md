@@ -1,6 +1,6 @@
 # BEAR for Spring の型（Kata）
 
-Spring Boot のアプリを、BEAR の考え方で書くときの型です。例はすべて [`examples/todo-bear`](examples/todo-bear) と [`examples/todo-domain`](examples/todo-domain) で動いていて、PHP 版と同じ golden を通ります。
+Spring Boot のアプリを、BEAR の考え方で書くときの型です。例は、動いているアプリのものです。ToDo（[`todo-bear`](examples/todo-bear) と [`todo-domain`](examples/todo-domain)）、稟議（[`approval`](examples/approval)）、売上の取り込み（[`sales-import`](examples/sales-import)）の 3 つがあり、どれも PHP 版と同じ golden を通ります。
 
 ## 進め方
 
@@ -9,13 +9,24 @@ Spring Boot のアプリを、BEAR の考え方で書くときの型です。例
 3. **型を選んで実装する。** 遷移ひとつに、リソースのメソッドひとつ。
 4. **ストーリーをたどって確かめる。** URI とリンクの列を実行し、終わりの状態と通った道を見る。
 
-置き場所は 4 つだけです。
+`pom.xml` に足すもの:
+
+| 使うもの | 依存 |
+|---|---|
+| リソース、リンク、HAL、JSON Schema | `bear-resource-spring-boot-starter` |
+| SQL ファイル | `bear-media-query`、`spring-boot-starter-jdbc` と JDBC ドライバー |
+| 画面 | `spring-boot-starter-thymeleaf` |
+| ログイン、CSRF | `spring-boot-starter-security` |
+| ストーリーのテスト | `bear-resource-story`、`spring-boot-starter-webmvc-test`（どちらも test） |
+
+置き場所は次のとおりです。
 
 | 置き場所 | 中身 |
 |---|---|
 | `domain` | エンティティ、Query と Command のインターフェイス、行からエンティティを作る factory、Fake |
 | `resource/app` | `app://self/…`。アプリの状態と遷移。決まりはここに書く |
 | `resource/page` | `page://self/…`。app の状態を画面にし、フォームを app に渡す。決まりは書かない |
+| `batch`、`security` など | リソースでない仕事。決まった時刻の処理、ログイン |
 | `resources/<sql-dir>`、`json_schema`、`json_validate`、`templates` | SQL、応答と入力のスキーマ、画面 |
 
 ---
@@ -46,6 +57,8 @@ class TodoResource {
 - 引数: 必須はそのまま、省略できるものは `@Nullable`（jspecify）、既定値は `@Default("1")`。型に合わない値と、必須の欠けは 400 になる。
 - enum と日付は、そのままの型で本文と引数に使う。enum は `@JsonProperty("low")` のように外の名前を付ける。URI では大小を区別しない。
 
+- 一覧の `page` は、リンクの `{?page}` に入れない。入れると、今のページで埋まる。たどる側が `?page=2` を渡す。
+
 **しない:** エンティティが見つからないときに例外を投げる。リンクを文字列で本文に入れる。
 
 ## 2. 断る
@@ -58,7 +71,11 @@ Resource.conflict(Map.of("message", "List name is already used"))           // 4
 Resource.refused(403, Map.of("message", "…"))                               // そのほか
 ```
 
-同じ断り方は、[`Problems`](examples/todo-bear/src/main/java/todo/resource/app/Problems.java) のように 1 か所に集めます。例外（`ResourceException`）は、リクエストそのものが合わないとき（400、405）に、枠組みが投げます。
+同じ断り方は、[`Problems`](examples/todo-bear/src/main/java/todo/resource/app/Problems.java) のように 1 か所に集めます。例外（`ResourceException`）は、引数の欠けやスキーマ違反のように、メソッドを呼ぶ前に分かる誤り（400、405）に、枠組みが投げます。
+
+- 分かれ目は、だれが断ったか。リソースが中身を見て断るなら、400 でも `Resource.refused(400, …)`。
+- 今の状態によって断る 409 には、`message` のほかに**今の状態も入れる**（`"status", request.status()`）。受け取った側が、次にできることを決められる。
+- 画面では、リソースが断れば `problem.html`、枠組みが断れば `error.html` になる。
 
 ## 3. 書き込む
 
@@ -91,6 +108,8 @@ Resource<Void> onPut(String todoId) {
 }
 ```
 
+ストーリーの終わりの状態に出ないことも決まりです。「終わったものだけ消す」なら、終わっていないものが残ることをテストで確かめます。
+
 書き込みが 2 つ以上あるときは `@Transactional`（Spring のもの）を付けます。リソースのメソッドに、そのまま付けられます。
 
 ## 4. データベース（BDR）
@@ -120,10 +139,16 @@ public interface TodoCommand {
 - 列 `list_id` は、record の component `listId` に入る。列とエンティティの形が違うときだけ、`RowFactory<Row, Entity>` を書く（例: [`TodoFactory`](examples/todo-domain/src/main/java/todo/domain/TodoFactory.java)）。factory は Bean を受け取れる。
 - `Pages.page(n)` は、範囲外の `n` を最初か最後のページに丸める。
 - `Instant` は `yyyy-MM-dd HH:mm:ss`（UTC）で保存する。ほかの形で保存するときは、String で受け渡し、形を決める場所を 1 つにする。
+- 1 列だけの SELECT は `List<String>` で、BLOB は `byte[]` で受け渡せる。
+- SQLite は接続の URL に `foreign_keys=on&busy_timeout=5000&transaction_mode=IMMEDIATE` を付ける。外部キーは既定で効かず、読んでから書くトランザクションは同時に走ると失敗する。
 - SQL ファイルが無い、引数の名前が合わない、などは起動時に落ちる。
 - 設定: `bear.media-query.sql-dir`（既定は `sql/`）、`bear.media-query.packages`（`@SpringBootApplication` の下にインターフェイスが無いとき）。
 
 **Fake:** 同じインターフェイスを実装した `@Component @Profile("fake")` を置くと、そちらが使われます（例: [`FakeTodos`](examples/todo-domain/src/main/java/todo/domain/FakeTodos.java)）。SQL の条件と並びも、同じ結果にします。
+
+- `item(String)` のように同じ形で戻り値の違うメソッドがぶつかるときは、データを 1 つの Bean に置き、Fake をインターフェイスごとに分ける（例: [`FakeDb`](examples/sales-import/src/main/java/sales/domain/FakeDb.java)）。
+- `@Transactional` を使うなら、Fake のときも `DataSource` が要る。Fake のデータは、失敗しても戻らない。
+- 見本データを入れる処理は、開発とテストだけで動かす。
 
 ## 5. JSON Schema
 
@@ -164,17 +189,25 @@ class TodoListPage {
 
 - `page://self/todos` の画面は `templates/page/todos.html`（Thymeleaf）。テンプレートは、API の本文と同じ名前で値を見る。
 - フォームは GET と POST だけ。PUT と DELETE の遷移には、POST を受けるページを作り、app に渡す。
+- **`action` と `href` は `th:action="@{/todos}"` のように書く。** Spring Security の CSRF トークンは、`th:action` のフォームにだけ入る。素の `action` だと 403 になる。
+- 利用者が入力する項目は、ページでは `@Nullable String` で受け、そのまま app に渡す。必須にすると、欠けたときにページの手前で 400 になり、理由の文を出せない。
+- レイアウトの引数に、本文と同じ名前を付けない。`page(title, …)` とすると、画面の `${title}` が本文の題名でなくレイアウトの引数になる。
+- `th:if` と `th:replace` を同じ要素に書かない。`th:replace` が先に効く。
+- 本文に無い、読む人によって変わること（自分のものか、など）は、小さな Bean で画面に渡す（例: [`Ownership`](examples/approval/src/main/java/approval/resource/page/Ownership.java)）。
 - リンクとフォームの `class` に rel を書く。ストーリーは、これをたどる。
 - 断られたときは、どのページでも `templates/problem.html`。リクエストが合わないときと、パスが無いときは `templates/error.html`。
 - `bear.resource.http=page` で画面、`app` で HAL の API を HTTP に出す。
 
 ## 8. ログインと権限
 
-Spring Security をそのまま使います。（この節の例は、まだこのリポジトリにありません。）
+Spring Security を使います。例は [`approval/security`](examples/approval/src/main/java/approval/security) です。
 
-- 今のユーザーは、小さなインターフェイス（`CurrentUser`）で受け取る。リソースは `SecurityContextHolder` を直接見ない。ストーリーのテストは、これを差し替える。
-- 役割で決まる可否は、メソッドに宣言する。断りは応答（403）なので、例外のまま外に出さない。
+- 今のユーザーは、小さなインターフェイス（[`CurrentUser`](examples/approval/src/main/java/approval/domain/CurrentUser.java)）で受け取る。ログインしていなければ、これが `ResourceException(401, …)` を投げる。リソースは `SecurityContextHolder` を直接見ない。ストーリーのテストは、これを差し替える。
+- 役割で決まる可否は、メソッドに宣言する（[`@ApproverOnly`](examples/approval/src/main/java/approval/security/ApproverOnly.java)）。中身は `@PreAuthorize` と `@HandleAuthorizationDenied` で、断りを例外でなく `Resource.refused(403, …)` の応答にする。
+- 宣言を付け忘れたリソースがあれば、起動時に落とす（[`DeclaredAccess`](examples/approval/src/main/java/approval/security/DeclaredAccess.java)）。
 - 持ち主で決まる可否は、データを読んで決める。他人のものは、無いときと同じ 404 にする。
+- `@Embed` は、既定では同じスレッドで読むので、ログイン中のユーザーがそのまま見える。Executor を渡して並列にするときは、SecurityContext も渡す。
+- ログインが無いアプリでも、画面のフォームには CSRF の守りが要る（[`SecurityConfiguration`](examples/sales-import/src/main/java/sales/web/SecurityConfiguration.java)）。API をブラウザのセッションで使わせるなら、API でも外さない。
 
 ## 9. ファイル
 
@@ -185,13 +218,38 @@ Resource<Download> onGet(String attachmentId)                                 //
 
 `UploadedFile` の `mediaType` と名前は、送った側が書いたものです。受け入れる種類と大きさは、リソースが確かめます。
 
-## 10. ストーリー
+- Spring Boot の上限は、既定で 1 ファイル 1MB。`spring.servlet.multipart.max-file-size` と `max-request-size` を、決まりの上限より少し大きくする。そうすると、超えたことをリソースが自分の文で断れる。
+- その設定も超えるファイルは、リソースに届かず 413 になる。それも自分の文で断るなら、フィルターが要る（例: [`UploadLimitFilter`](examples/sales-import/src/main/java/sales/web/UploadLimitFilter.java)）。
+- ページから app へは、`client.request(Method.POST, uri, query, Map.of("attachment", attachment))` で渡す。
+
+## 10. リソースでない仕事
+
+決まった時刻の処理は `@Scheduled` の Bean に置き、Query と Command を使います（例: [`ImportRunner`](examples/sales-import/src/main/java/sales/batch/ImportRunner.java)）。
+
+- 1 件ごとに確定する処理は、別の Bean の `@Transactional` メソッドにする。同じクラスの中から呼んでも、トランザクションにならない。
+- メールは、確定したあとに送る。送れなくても、確定した仕事は戻さない。
+- テストでは止めておき（`cron` に `-`）、`run()` を直接呼ぶ。
+
+## 11. ストーリー
 
 ```java
 new StoryRunner(registry, options).run(story, "/kata/golden");
 ```
 
 `app://self/todos?listId=1#link=self:goTodo?todoId=x,self:doCompleteTodo` は、一覧から 1 件を開き、終わった印を付けます。`#link=` の中は、利用者が押す順です。`?` の後ろは、利用者が選んだ値です。リンクは宣言したメソッドで送られ、201 と 303 は `Location` をたどります。
+
+ふだんの `ResourceClient` は、GET のリンクしかたどりません。書き込みのリンクもたどるのは、`options.declared(…)` で作ったクライアントだけです。`client.request(PUT, …)` のように直接呼んだときは、303 の先へは進みません。
+
+**golden が無いアプリ**では、同じ URI を自分でたどります。
+
+```java
+var user = new ResourceClient(registry, options.declared(ResourceObserver.NONE));
+var end = user.request(Method.GET, "app://self/todos?listId=1#link=self:goTodo?todoId=x,self:doCompleteTodo");
+```
+
+`StoryRunner` は golden と比べるので、PHP と `tools/stree` が要ります。
+
+**`HttpStoryRunner`** は、同じ行を HTTP でたどります。フォームから拾うのは hidden の項目だけなので、利用者が書く値は行に書きます。ログインは、たどる前に `send("POST", "/login", …)` で済ませます。画面に出た値は見ないので、題名や入力欄の中身は別に確かめます。
 
 例: [`AbstractStoryTest`](examples/todo-bear/src/test/java/todo/AbstractStoryTest.java)（Fake と SQL の両方）、[`ApiStoryTest`](examples/todo-bear/src/test/java/todo/ApiStoryTest.java)、[`PageStoryTest`](examples/todo-bear/src/test/java/todo/PageStoryTest.java)。
 

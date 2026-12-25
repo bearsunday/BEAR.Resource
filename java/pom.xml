@@ -22,6 +22,8 @@
     <module>examples/todo-domain</module>
     <module>examples/todo-bear</module>
     <module>examples/todo-spring</module>
+    <module>examples/sales-import</module>
+    <module>examples/approval</module>
   </modules>
   <dependencyManagement>
     <dependencies>

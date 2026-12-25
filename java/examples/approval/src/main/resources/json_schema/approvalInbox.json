@@ -1,0 +1,67 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ApprovalInbox",
+    "description": "Requests waiting for a decision, oldest submission first. The approver's own requests are left out.",
+    "type": "object",
+    "required": [
+        "page",
+        "lastPage",
+        "requests"
+    ],
+    "properties": {
+        "page": {
+            "type": "integer",
+            "description": "Page number",
+            "minimum": 1
+        },
+        "lastPage": {
+            "type": "integer",
+            "description": "Last page number",
+            "minimum": 1
+        },
+        "requests": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+                "type": "object",
+                "required": [
+                    "requestId",
+                    "title",
+                    "applicantName",
+                    "amount",
+                    "submittedAt"
+                ],
+                "properties": {
+                    "requestId": {
+                        "type": "string",
+                        "description": "Request ID",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Request title",
+                        "minLength": 1,
+                        "maxLength": 50
+                    },
+                    "applicantName": {
+                        "type": "string",
+                        "description": "Applicant name",
+                        "minLength": 1,
+                        "maxLength": 100
+                    },
+                    "amount": {
+                        "type": "integer",
+                        "description": "Amount in yen",
+                        "minimum": 0,
+                        "maximum": 1000000000
+                    },
+                    "submittedAt": {
+                        "type": "string",
+                        "description": "Submission time in UTC",
+                        "format": "date-time"
+                    }
+                }
+            }
+        }
+    }
+}

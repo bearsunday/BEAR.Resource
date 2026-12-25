@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:fragment="page(pageTitle, pageContent)">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:replace="${pageTitle}">稟議</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header>
+    <a href="/requests">稟議</a>
+    <form th:if="${@viewer.userName}" method="post" th:action="@{/logout}">
+      <span class="userName" th:text="${@viewer.userName}">山田花子</span>
+      <button type="submit" title="ログアウト">ログアウト</button>
+    </form>
+  </header>
+  <main>
+    <section th:replace="${pageContent}"></section>
+  </main>
+</body>
+</html>

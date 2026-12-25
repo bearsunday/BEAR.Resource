@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "doUpdateRequest",
+  "description": "Input for PUT app://self/request-edit. A field left out keeps its value.",
+  "type": "object",
+  "required": ["requestId"],
+  "properties": {
+    "requestId": {"type": "string", "minLength": 1},
+    "title": {"type": ["string", "null"], "minLength": 1, "maxLength": 50, "pattern": "\\S"},
+    "body": {"type": ["string", "null"], "minLength": 1, "maxLength": 1000, "pattern": "\\S"},
+    "amount": {"type": ["integer", "null"], "minimum": 0, "maximum": 1000000000}
+  }
+}

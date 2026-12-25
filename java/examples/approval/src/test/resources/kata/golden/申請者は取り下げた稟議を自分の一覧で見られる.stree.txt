@@ -1,0 +1,39 @@
+link_request get 'app://self/request#link=self:doWithdrawRequest,self:goMyRequestList'
+├── uri: app://self/request
+├── method: GET
+├── links[0]: self:doWithdrawRequest
+├── links[1]: self:goMyRequestList
+├── resource_request get 'app://self/request?requestId=dc663db3-035c-450e-b46a-d447aebc2c14'
+│   ├── uri: app://self/request
+│   ├── method: GET
+│   ├── params.requestId: dc663db3-035c-450e-b46a-d447aebc2c14
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request put 'app://self/request-withdraw?requestId=dc663db3-035c-450e-b46a-d447aebc2c14'
+│   ├── uri: app://self/request-withdraw
+│   ├── method: PUT
+│   ├── params.requestId: dc663db3-035c-450e-b46a-d447aebc2c14
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 303
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/request?requestId=dc663db3-035c-450e-b46a-d447aebc2c14'
+│   ├── uri: app://self/request
+│   ├── method: GET
+│   ├── params.requestId: dc663db3-035c-450e-b46a-d447aebc2c14
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/requests'
+│   ├── uri: app://self/requests
+│   ├── method: GET
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

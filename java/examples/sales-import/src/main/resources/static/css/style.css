@@ -1,0 +1,25 @@
+/* Selectors are elements and ALPS descriptor ids only. */
+:root { --text: #1f1f1f; --muted: #6b6b6b; --border: #e6e6e6; --surface: #fafafa; --accent: #efac3b; --danger: #c92a2a; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: var(--text); font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; font-size: 15px; line-height: 1.6; }
+a { color: inherit; }
+body > header { display: flex; justify-content: space-between; padding: 0.85rem 1.5rem; background: var(--surface); border-top: 3px solid var(--accent); border-bottom: 1px solid var(--border); }
+body > header > a { font-weight: 700; text-decoration: none; }
+main { max-width: 60rem; margin: 2rem auto 4rem; padding: 0 1.5rem; }
+h1 { margin: 0 0 1rem; font-size: 1.6rem; overflow-wrap: anywhere; }
+h2 { margin: 2rem 0 0.75rem; font-size: 1.15rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--border); text-align: left; }
+th { color: var(--muted); font-size: 0.8rem; }
+.importedCount, .duplicateCount, .failedCount, .quantity, .amount, .monthTotal, .rowNumber, time { font-variant-numeric: tabular-nums; }
+.fileName, .rowText { overflow-wrap: anywhere; }
+button { padding: 0.5rem 1.1rem; border: 1px solid var(--text); border-radius: 7px; background: var(--text); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.doUploadSales { margin: 0 0 1.5rem; padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.doUploadSales p, .doCancelImport p { margin: 0.6rem 0; color: var(--muted); font-size: 0.85rem; }
+.doCancelImport button { background: #fff; border-color: var(--danger); color: var(--danger); }
+section > nav { display: flex; justify-content: center; gap: 1rem; margin-top: 1.25rem; }
+dl { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; }
+dt { color: var(--muted); font-size: 0.8rem; }
+dd { margin: 0; font-weight: 600; }
+[role="alert"], [role="status"] { padding: 0.75rem 1rem; border: 1px solid #e9d18a; border-radius: 10px; background: #fff8db; }
+@media (max-width: 40rem) { main { padding: 0 1rem; } section > table { display: block; overflow-x: auto; } }

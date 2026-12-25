@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>自分の稟議 - 稟議</title></head>
+<body>
+<main><section class="MyRequestList">
+  <h1>自分の稟議</h1>
+  <nav th:if="${@viewer.approver}"><a href="/inbox" class="goApprovalInbox" title="判断待ちの一覧">判断待ちの一覧</a></nav>
+
+  <p th:if="${#lists.isEmpty(requests)}" class="empty">まだ稟議はありません</p>
+  <ul th:unless="${#lists.isEmpty(requests)}">
+    <li th:each="item : ${requests}">
+      <span class="requestId" hidden th:text="${item.requestId}">20f1a7f9</span>
+      <span class="status" th:data-status="${item.status}" th:text="${@labels.status(item.status)}">下書き</span>
+      <a th:href="@{/request(requestId=${item.requestId})}" class="goRequest" title="稟議を開く"><span class="title" th:text="${item.title}">研修参加費</span></a>
+      <th:block th:if="${item.submittedAt}"><time th:replace="~{parts :: time('submittedAt', ${item.submittedAt})}"></time></th:block>
+    </li>
+  </ul>
+  <nav th:replace="~{parts :: pager('/requests', 'goMyRequestList', ${page}, ${lastPage})}"></nav>
+
+  <h2>新しく書く</h2>
+  <form method="post" th:action="@{/requests}" class="doCreateRequest">
+    <label>題名（50 文字まで） <input type="text" name="title" class="title" required maxlength="50"></label>
+    <label>内容（1,000 文字まで） <textarea name="body" class="body" required maxlength="1000" rows="6"></textarea></label>
+    <label>金額（円） <input type="number" name="amount" class="amount" required min="0" max="1000000000" step="1"></label>
+    <button type="submit" title="下書きする">下書きする</button>
+  </form>
+</section></main>
+</body>
+</html>

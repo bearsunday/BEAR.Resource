@@ -1,0 +1,349 @@
+[
+    {
+        "name": "店長がその日の売上の CSV を上げる",
+        "flow": [
+            "flow-manager-import-daily-sales"
+        ],
+        "body": {
+            "importId": "00000000-0000-4000-8000-000000000001",
+            "fileName": "sales-20261217-cafe.csv",
+            "importStatus": "waiting",
+            "importedCount": null,
+            "failedRows": []
+        },
+        "uri": "app://self/imports#link=self:doUploadSales",
+        "code": 200,
+        "path": "/import",
+        "files": {
+            "salesFile": "tests/fixtures/sales-20261217-cafe.csv"
+        },
+        "description": "店長が取り込みの一覧から売上の CSV を上げると、取り込みの結果の画面に移り、待っている状態で受け付けられる。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が取り込みの一覧を上げたのが新しい順に見る",
+        "flow": [
+            "flow-manager-import-daily-sales"
+        ],
+        "body": {
+            "page": 1,
+            "lastPage": 2,
+            "imports.0.fileName": "sales-20261217-takeout.csv",
+            "imports.0.importStatus": "waiting",
+            "imports.0.importedCount": null,
+            "imports.1.fileName": "sales-20261217.csv",
+            "imports.1.importStatus": "running",
+            "imports.2.fileName": "sales-20261216-fixed.csv",
+            "imports.2.importStatus": "finished",
+            "imports.2.importedCount": 6,
+            "imports.2.duplicateCount": 11,
+            "imports.2.failedCount": 0
+        },
+        "uri": "app://self/imports",
+        "code": 200,
+        "path": "/imports",
+        "description": "アプリを開くと取り込みの一覧が出る。上げたのが新しい順で、待っている・取り込み中・終わったが分かり、終わったものだけに 3 つの数が出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が取り込みの一覧の 2 ページ目を見る",
+        "flow": [
+            "flow-manager-import-daily-sales"
+        ],
+        "body": {
+            "page": 2,
+            "lastPage": 2,
+            "imports.0.fileName": "sales-2026-11.csv",
+            "imports.19.fileName": "sales-2025-04.csv"
+        },
+        "uri": "app://self/imports#link=self:goImportList?page=2",
+        "code": 200,
+        "path": "/imports",
+        "description": "1 ページは 20 件まで。2 ページ目に、残りの古い取り込みが出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が同じファイルを 2 回上げても売上は二重にならない",
+        "flow": [
+            "flow-manager-import-daily-sales"
+        ],
+        "body": {
+            "fileName": "sales-20261215.csv",
+            "importedCount": 0,
+            "duplicateCount": 6,
+            "failedCount": 0,
+            "failedRows": []
+        },
+        "uri": "app://self/imports#link=self:goImport?importId=27b53810-2612-4ada-b145-a3e25e772264",
+        "code": 200,
+        "path": "/import",
+        "description": "間違えて 2 回上げた sales-20261215.csv の 2 回目は、6 行とも取り込み済みだった行に数えられ、新しく入った行は無い。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が CSV でないファイルを上げると断られる",
+        "flow": [
+            "flow-manager-import-daily-sales"
+        ],
+        "body": {
+            "reason": "notCsv"
+        },
+        "uri": "app://self/imports#link=self:doUploadSales",
+        "code": 400,
+        "path": "/imports",
+        "files": {
+            "salesFile": "tests/fixtures/sales.txt"
+        },
+        "description": "拡張子が csv でないファイルは受け付けない。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が空のファイルを上げると断られる",
+        "flow": [
+            "flow-manager-import-daily-sales"
+        ],
+        "body": {
+            "reason": "empty"
+        },
+        "uri": "app://self/imports#link=self:doUploadSales",
+        "code": 400,
+        "path": "/imports",
+        "files": {
+            "salesFile": "tests/fixtures/empty.csv"
+        },
+        "description": "中身の無いファイルは受け付けない。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が見出しの違うファイルを上げると断られる",
+        "flow": [
+            "flow-manager-import-daily-sales"
+        ],
+        "body": {
+            "reason": "badHeader"
+        },
+        "uri": "app://self/imports#link=self:doUploadSales",
+        "code": 400,
+        "path": "/imports",
+        "files": {
+            "salesFile": "tests/fixtures/bad-header.csv"
+        },
+        "description": "1 行目の見出しが「売上日,レシート番号,明細番号,商品名,数量,金額」でないファイルは受け付けない。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が 1 万行を超えるファイルを上げると断られる",
+        "flow": [
+            "flow-manager-import-daily-sales"
+        ],
+        "body": {
+            "reason": "tooLarge"
+        },
+        "uri": "app://self/imports#link=self:doUploadSales",
+        "code": 400,
+        "path": "/imports",
+        "files": {
+            "salesFile": "var/tmp/too-many-rows.csv"
+        },
+        "description": "明細が 1 万行を超えるファイルは受け付けず、分けて上げるように言う。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が月ごとの売上の合計を新しい月から見る",
+        "flow": [
+            "flow-manager-plan-purchases"
+        ],
+        "body": {
+            "page": 1,
+            "lastPage": 2,
+            "months.0.month": "2026-12",
+            "months.0.monthTotal": 64400,
+            "months.1.month": "2026-11",
+            "months.1.monthTotal": 112860,
+            "months.19.month": "2025-05"
+        },
+        "uri": "app://self/imports#link=self:goMonthList",
+        "code": 200,
+        "path": "/months",
+        "description": "取り込みの一覧から月の一覧を開くと、売上のある月が新しい順に、月ごとの合計とともに 20 か月まで出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が月の一覧の 2 ページ目を見る",
+        "flow": [
+            "flow-manager-plan-purchases"
+        ],
+        "body": {
+            "page": 2,
+            "lastPage": 2,
+            "months.0.month": "2025-04"
+        },
+        "uri": "app://self/months#link=self:goMonthList?page=2",
+        "code": 200,
+        "path": "/months",
+        "description": "21 か月目からは 2 ページ目に出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が月を開いて商品ごとの売上を金額の多い順に見る",
+        "flow": [
+            "flow-manager-plan-purchases"
+        ],
+        "body": {
+            "month": "2026-11",
+            "monthTotal": 112860,
+            "products.0.productName": "ブレンドコーヒー",
+            "products.0.quantity": 41,
+            "products.0.amount": 22550,
+            "products.1.productName": "カフェラテ",
+            "products.11.productName": "スコーン"
+        },
+        "uri": "app://self/months#link=self:goMonth?month=2026-11",
+        "code": 200,
+        "path": "/month",
+        "description": "2026-11 を開くと、12 の商品の数量と金額が金額の多い順に出て、返品を引いた月の合計が出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が売上の無い月を開くと見つからない",
+        "flow": [
+            "flow-manager-plan-purchases"
+        ],
+        "body": {
+            "month": "2024-01"
+        },
+        "uri": "app://self/months#link=self:goMonth?month=2024-01",
+        "code": 404,
+        "path": "/month",
+        "description": "売上が 1 行も無い月を開くと、その月の売上は見つからないと出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が取り込めなかった行とその理由を見る",
+        "flow": [
+            "flow-manager-fix-failed-rows"
+        ],
+        "body": {
+            "fileName": "sales-20261216.csv",
+            "importedCount": 11,
+            "duplicateCount": 0,
+            "failedCount": 7,
+            "failedRows.0.rowNumber": 3,
+            "failedRows.0.rowText": "2026-12-16,0001,2,ベーグル,0,0",
+            "failedRows.0.failReason": "数量が 0 です。",
+            "failedRows.1.failReason": "同じファイルの中で、同じ明細が 2 回目に出ました。",
+            "failedRows.3.failReason": "売上日が今日より先です。",
+            "failedRows.6.rowNumber": 15,
+            "failedRows.6.failReason": "列が 6 つではありません。"
+        },
+        "uri": "app://self/imports#link=self:goImport?importId=6a210253-7398-4ec3-a349-f4c951571754",
+        "code": 200,
+        "path": "/import",
+        "description": "sales-20261216.csv の結果を開くと、取り込めなかった 7 行が、何行目・その行の中身・理由とともに行の順に出る。ほかの 11 行は取り込まれている。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が直したファイルをまるごと上げ直すと直した行だけが入る",
+        "flow": [
+            "flow-manager-fix-failed-rows"
+        ],
+        "body": {
+            "fileName": "sales-20261216-fixed.csv",
+            "importedCount": 6,
+            "duplicateCount": 11,
+            "failedCount": 0
+        },
+        "uri": "app://self/imports#link=self:goImport?importId=3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e",
+        "code": 200,
+        "path": "/import",
+        "description": "Excel で直して上げ直した sales-20261216-fixed.csv は、直した 6 行だけが取り込まれ、前の 0 が消えた番号の行も含めて残りの 11 行は取り込み済みに数えられる。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長がお知らせのリンクから取り込みの結果を開く",
+        "flow": [
+            "flow-manager-know-import-done"
+        ],
+        "body": {
+            "fileName": "sales-20261216-fixed.csv",
+            "importStatus": "finished",
+            "importedCount": 6
+        },
+        "uri": "app://self/import?importId=3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e",
+        "code": 200,
+        "path": "/import",
+        "description": "お知らせのメールに書いてあるリンクを開くと、その取り込みの結果の画面が出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が間違えて上げた取り込みを取り消す",
+        "flow": [
+            "flow-manager-undo-wrong-import"
+        ],
+        "body": {
+            "months.0.month": "2026-12",
+            "months.0.monthTotal": 60510
+        },
+        "uri": "app://self/imports#link=self:goImport?importId=db201ee6-3de7-4611-8448-23a0079ffebc,self:doCancelImport,self:goMonthList",
+        "code": 200,
+        "path": "/months",
+        "description": "sales-20261215.csv の取り込みを取り消すと取り込みの一覧に戻り、12 月の売上から、その取り込みで入った 3,890 円が引かれる。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が取り消した取り込みを開くと見つからない",
+        "flow": [
+            "flow-manager-undo-wrong-import"
+        ],
+        "body": {
+            "importId": "db201ee6-3de7-4611-8448-23a0079ffebc"
+        },
+        "uri": "app://self/imports#link=self:goImport?importId=db201ee6-3de7-4611-8448-23a0079ffebc,self:doCancelImport,self:goImport?importId=db201ee6-3de7-4611-8448-23a0079ffebc",
+        "code": 404,
+        "path": "/import",
+        "description": "取り消した取り込みは一覧から消え、開こうとすると見つからないと出る。",
+        "apiOnly": false
+    },
+    {
+        "name": "店長が待っている取り込みは取り消せない",
+        "flow": [
+            "flow-manager-undo-wrong-import"
+        ],
+        "body": {
+            "importStatus": "waiting"
+        },
+        "uri": "app://self/imports#link=self:goImport?importId=a7fd720b-0b22-4ef0-a814-2eb19faae8e3,self:doCancelImport",
+        "code": 409,
+        "path": "/import-cancel",
+        "description": "まだ取り込んでいない取り込みは取り消せない。画面には取り消しのボタンが出ない。",
+        "apiOnly": true
+    },
+    {
+        "name": "店長が取り込み中の取り込みは取り消せない",
+        "flow": [
+            "flow-manager-undo-wrong-import"
+        ],
+        "body": {
+            "importStatus": "running"
+        },
+        "uri": "app://self/imports#link=self:goImport?importId=af70324f-8406-450f-9ee2-b3f9280f05a7,self:doCancelImport",
+        "code": 409,
+        "path": "/import-cancel",
+        "description": "取り込み中の取り込みは取り消せない。画面には取り消しのボタンが出ない。",
+        "apiOnly": true
+    },
+    {
+        "name": "店長がファイルを選ばずに上げると断られる",
+        "flow": [
+            "flow-manager-import-daily-sales"
+        ],
+        "body": {
+            "reason": "noFile"
+        },
+        "uri": "app://self/imports#link=self:doUploadSales",
+        "code": 400,
+        "path": "/imports",
+        "description": "ファイルを選ばずに上げると、ファイルが選ばれていないと出る。画面のフォームはファイルを選ばないと送れない。",
+        "apiOnly": true
+    }
+]

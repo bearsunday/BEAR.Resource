@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#nav}, ~{::main/section})}">
+<head><title>取り込みの一覧 - 売上の取り込み</title></head>
+<body>
+<a id="nav" href="/months" class="goMonthList" title="月の一覧を見る">月の売上</a>
+<main><section class="ImportList">
+  <h1>取り込みの一覧</h1>
+
+  <form method="post" th:action="@{/imports}" enctype="multipart/form-data" class="doUploadSales">
+    <label>売上の CSV <input type="file" name="salesFile" class="salesFile" accept=".csv,text/csv" required></label>
+    <button type="submit" title="売上の CSV を上げる">上げる</button>
+    <p>1 行目は見出し「売上日,レシート番号,明細番号,商品名,数量,金額」。1 万行、2MB まで。取り込みは 5 分おきに行います。</p>
+  </form>
+
+  <p class="empty" th:if="${#lists.isEmpty(imports)}">まだ取り込みはありません</p>
+  <table th:unless="${#lists.isEmpty(imports)}">
+    <thead><tr><th>ファイル名</th><th>上げた日時</th><th>状態</th><th>取り込んだ行</th><th>取り込み済みだった行</th><th>取り込めなかった行</th></tr></thead>
+    <tbody>
+      <tr th:each="import : ${imports}">
+        <td><a th:href="@{/import(importId=${import.importId})}" class="goImport" title="取り込みの結果を見る"><span class="fileName" th:text="${import.fileName}">sales.csv</span></a></td>
+        <td><time class="uploadedAt" th:datetime="${import.uploadedAt}" th:text="${@japanTime.apply(import.uploadedAt)}">2026-12-18 09:15</time></td>
+        <td><span th:replace="~{status :: status(${import.importStatus})}">終わった</span></td>
+        <td class="importedCount" th:text="${import.importedCount}">6</td>
+        <td class="duplicateCount" th:text="${import.duplicateCount}">0</td>
+        <td class="failedCount" th:text="${import.failedCount}">0</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <nav>
+    <a th:if="${page > 1}" th:href="@{/imports(page=${page - 1})}" class="goImportList" title="取り込みの一覧を見る">前のページ</a>
+    <span><span class="page" th:text="${page}">1</span> / <span class="lastPage" th:text="${lastPage}">2</span></span>
+    <a th:if="${page < lastPage}" th:href="@{/imports(page=${page + 1})}" class="goImportList" title="取り込みの一覧を見る">次のページ</a>
+  </nav>
+</section></main>
+</body>
+</html>

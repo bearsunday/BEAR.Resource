@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "month",
+  "description": "Input for GET app://self/month.",
+  "type": "object",
+  "required": ["month"],
+  "properties": {
+    "month": {"type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"}
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "doReturnRequest",
+  "description": "Input for PUT app://self/request-return. The comment is required.",
+  "type": "object",
+  "required": ["requestId", "submittedAt", "comment"],
+  "properties": {
+    "requestId": {"type": "string", "minLength": 1},
+    "submittedAt": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{6}Z$"},
+    "comment": {"type": "string", "minLength": 1, "maxLength": 500, "pattern": "\\S"}
+  }
+}

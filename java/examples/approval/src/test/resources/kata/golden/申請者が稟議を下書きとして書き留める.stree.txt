@@ -1,0 +1,32 @@
+link_request get 'app://self/requests#link=self:doCreateRequest'
+├── uri: app://self/requests
+├── method: GET
+├── links[0]: self:doCreateRequest
+├── resource_request get 'app://self/requests'
+│   ├── uri: app://self/requests
+│   ├── method: GET
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request post 'app://self/requests?title=%E5%A4%A7%E9%98%AA%E5%87%BA%E5%BC%B5%E3%81%AE%E5%AE%BF%E6%B3%8A%E8%B2%BB&body=2+%E6%B3%8A%E5%88%86%E3%81%A7%E3%81%99%E3%80%82&amount=18000'
+│   ├── uri: app://self/requests
+│   ├── method: POST
+│   ├── params.title: 大阪出張の宿泊費
+│   ├── params.body: 2 泊分です。
+│   ├── params.amount: 18000
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 201
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/request?requestId=00000000-0000-4000-8000-000000000001'
+│   ├── uri: app://self/request
+│   ├── method: GET
+│   ├── params.requestId: 00000000-0000-4000-8000-000000000001
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

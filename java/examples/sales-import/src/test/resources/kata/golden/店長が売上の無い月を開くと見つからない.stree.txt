@@ -1,0 +1,22 @@
+link_request get 'app://self/months#link=self:goMonth'
+├── uri: app://self/months
+├── method: GET
+├── links[0]: self:goMonth
+├── resource_request get 'app://self/months'
+│   ├── uri: app://self/months
+│   ├── method: GET
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/month?month=2024-01'
+│   ├── uri: app://self/month
+│   ├── method: GET
+│   ├── params.month: 2024-01
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 404
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 404
+    └── durationMs: [volatile]

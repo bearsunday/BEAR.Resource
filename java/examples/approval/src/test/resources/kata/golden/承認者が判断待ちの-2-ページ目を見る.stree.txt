@@ -1,0 +1,8 @@
+resource_request get 'app://self/inbox?page=2'
+├── uri: app://self/inbox
+├── method: GET
+├── params.page: 2
+├── replayable: true
+└── close resource_response
+    ├── code: 200
+    └── durationMs: [volatile]

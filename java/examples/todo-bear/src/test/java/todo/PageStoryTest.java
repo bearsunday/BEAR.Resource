@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import bear.resource.story.Story;
 import java.util.List;
 import java.util.Map;
+import org.jsoup.Jsoup;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -45,5 +47,14 @@ class PageStoryTest extends AbstractHttpStoryTest {
 
         assertThat(page.code()).isEqualTo(code);
         assertThat(page.view()).contains(sentence).contains("href=\"/lists\"").doesNotContain("Exception");
+    }
+
+    @Test
+    void theFormOfATodoHoldsItsValues() {
+        var page = Jsoup.parse(user().follow("app://self/todos?listId=1#link=self:goTodo?todoId=d447aebc-2c14-4666-9879-41d2f4d6914a").view());
+
+        assertThat(page.select("h1").text()).isEqualTo("Send the estimate");
+        assertThat(page.select("input[name=title]").val()).isEqualTo("Send the estimate");
+        assertThat(page.select("[name=note]").val()).isEqualTo("Do it in the morning");
     }
 }

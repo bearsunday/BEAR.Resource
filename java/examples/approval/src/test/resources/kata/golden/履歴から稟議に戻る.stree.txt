@@ -1,0 +1,32 @@
+link_request get 'app://self/request#link=self:goHistory,self:goRequest'
+├── uri: app://self/request
+├── method: GET
+├── links[0]: self:goHistory
+├── links[1]: self:goRequest
+├── resource_request get 'app://self/request?requestId=dc663db3-035c-450e-b46a-d447aebc2c14'
+│   ├── uri: app://self/request
+│   ├── method: GET
+│   ├── params.requestId: dc663db3-035c-450e-b46a-d447aebc2c14
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/request-history?requestId=dc663db3-035c-450e-b46a-d447aebc2c14'
+│   ├── uri: app://self/request-history
+│   ├── method: GET
+│   ├── params.requestId: dc663db3-035c-450e-b46a-d447aebc2c14
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/request?requestId=dc663db3-035c-450e-b46a-d447aebc2c14'
+│   ├── uri: app://self/request
+│   ├── method: GET
+│   ├── params.requestId: dc663db3-035c-450e-b46a-d447aebc2c14
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

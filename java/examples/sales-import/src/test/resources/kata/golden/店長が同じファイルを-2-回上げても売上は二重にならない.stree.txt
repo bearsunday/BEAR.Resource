@@ -1,0 +1,22 @@
+link_request get 'app://self/imports#link=self:goImport'
+├── uri: app://self/imports
+├── method: GET
+├── links[0]: self:goImport
+├── resource_request get 'app://self/imports'
+│   ├── uri: app://self/imports
+│   ├── method: GET
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/import?importId=27b53810-2612-4ada-b145-a3e25e772264'
+│   ├── uri: app://self/import
+│   ├── method: GET
+│   ├── params.importId: 27b53810-2612-4ada-b145-a3e25e772264
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

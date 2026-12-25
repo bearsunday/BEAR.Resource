@@ -1,0 +1,27 @@
+{"importId":"b9ef43f5-aa8e-433b-b15e-ba2907e8e12a","rowNumber":189,"rowText":"2025-08-31,0099,,ブレンドコーヒー,1,550","failReason":"明細番号が空です。"}
+{"importId":"b9ef43f5-aa8e-433b-b15e-ba2907e8e12a","rowNumber":190,"rowText":"2025-08-31,0098,1,季節のタルト（いちじくとカシス）とホットの紅茶の午後のセット、焼き菓子をひとつ選べます（店内でお召し上がりの方のみ）,1,1450","failReason":"商品名が 50 文字を超えています。"}
+{"importId":"b9ef43f5-aa8e-433b-b15e-ba2907e8e12a","rowNumber":191,"rowText":"2025-08-31,0097,1,ブレンドコーヒー,1.5,825","failReason":"数量が整数ではありません。"}
+{"importId":"27b53810-2612-4ada-b145-a3e25e772264","rowNumber":2,"rowText":null,"failReason":null}
+{"importId":"27b53810-2612-4ada-b145-a3e25e772264","rowNumber":3,"rowText":null,"failReason":null}
+{"importId":"27b53810-2612-4ada-b145-a3e25e772264","rowNumber":4,"rowText":null,"failReason":null}
+{"importId":"27b53810-2612-4ada-b145-a3e25e772264","rowNumber":5,"rowText":null,"failReason":null}
+{"importId":"27b53810-2612-4ada-b145-a3e25e772264","rowNumber":6,"rowText":null,"failReason":null}
+{"importId":"27b53810-2612-4ada-b145-a3e25e772264","rowNumber":7,"rowText":null,"failReason":null}
+{"importId":"6a210253-7398-4ec3-a349-f4c951571754","rowNumber":3,"rowText":"2026-12-16,0001,2,ベーグル,0,0","failReason":"数量が 0 です。"}
+{"importId":"6a210253-7398-4ec3-a349-f4c951571754","rowNumber":5,"rowText":"2026-12-16,0001,3,アイスコーヒー,2,1100","failReason":"同じファイルの中で、同じ明細が 2 回目に出ました。"}
+{"importId":"6a210253-7398-4ec3-a349-f4c951571754","rowNumber":7,"rowText":"2026-12-32,0003,1,カフェモカ,2,1300","failReason":"売上日が日付として読めません。"}
+{"importId":"6a210253-7398-4ec3-a349-f4c951571754","rowNumber":9,"rowText":"2026-12-26,0003,3,カフェラテ,1,600","failReason":"売上日が今日より先です。"}
+{"importId":"6a210253-7398-4ec3-a349-f4c951571754","rowNumber":11,"rowText":"2026-12-16,0005,1,,1,550","failReason":"商品名が空です。"}
+{"importId":"6a210253-7398-4ec3-a349-f4c951571754","rowNumber":13,"rowText":"2026-12-16,0006,1,シナモンロール,1,350円","failReason":"金額が円の整数ではありません。"}
+{"importId":"6a210253-7398-4ec3-a349-f4c951571754","rowNumber":15,"rowText":"2026-12-16,0007,1,スコーン,1","failReason":"列が 6 つではありません。"}
+{"importId":"3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e","rowNumber":2,"rowText":null,"failReason":null}
+{"importId":"3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e","rowNumber":4,"rowText":null,"failReason":null}
+{"importId":"3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e","rowNumber":5,"rowText":null,"failReason":null}
+{"importId":"3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e","rowNumber":7,"rowText":null,"failReason":null}
+{"importId":"3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e","rowNumber":9,"rowText":null,"failReason":null}
+{"importId":"3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e","rowNumber":11,"rowText":null,"failReason":null}
+{"importId":"3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e","rowNumber":13,"rowText":null,"failReason":null}
+{"importId":"3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e","rowNumber":15,"rowText":null,"failReason":null}
+{"importId":"3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e","rowNumber":16,"rowText":null,"failReason":null}
+{"importId":"3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e","rowNumber":17,"rowText":null,"failReason":null}
+{"importId":"3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e","rowNumber":18,"rowText":null,"failReason":null}

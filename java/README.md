@@ -2,7 +2,7 @@
 
 Spring の開発者が、Spring を離れずに BEAR の考え方で作れるかを確かめる試作です。BEAR.Resource の移植ではありません。
 
-題材は [BEAR.Kata の ToDo](https://github.com/bearsunday/BEAR.Kata/tree/1.x/examples/apps/todo) です。PHP 版のストーリーの行（17 件）を、PHP 版の golden と JSON Schema で判定します。
+題材は [BEAR.Kata](https://github.com/bearsunday/BEAR.Kata/tree/1.x/examples/apps) の 3 つのアプリです。PHP 版のストーリーの行（ToDo 17 件、稟議 60 件、売上の取り込み 20 件）を、PHP 版の golden と JSON Schema で判定します。
 
 ```java
 @ResourceUri("app://self/todo")
@@ -48,7 +48,25 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 | `story` | ストーリーを、リソース、HAL、HTML のどれかでたどり、終わりの状態を確かめる。リソースでは、通った道も golden と比べる |
 | `examples/todo-domain` | エンティティ、Query と Command、SQL、Fake |
 | `examples/todo-bear` | 全ストーリーを、app と page のリソースで書いたもの |
+| `examples/approval` | 社内の稟議。ログイン、承認者だけの操作、資料の添付 |
+| `examples/sales-import` | 店の売上の CSV の取り込み。ファイルの検査、決まった時刻の処理 |
 | `examples/todo-spring` | ストーリー 1 本を Controller と Service で書いたもの（比較用） |
+
+## 型だけで伝わるか
+
+`approval` と `sales-import` は、PHP のソースも golden もストーリーの行も見ていないエージェントが、[`kata.md`](kata.md) と ToDo の例だけを手本に書いた。渡したのは、`stories.md`、ALPS、設計の決定（`kata.md`）、JSON Schema、SQL、テーブル定義、見本データである。書き終わってから、手を入れる前に golden と比べた。
+
+| | リソース（Fake と SQLite） | 画面 | HAL |
+|---|---|---|---|
+| 稟議 | 60 件中 59 件 | 33 件中 33 件 | 未確認 |
+| 売上の取り込み | 20 件中 18 件 | 17 件中 17 件 | 17 件中 17 件 |
+
+外れた 3 件は次の 2 つで、どちらも渡した資料に書いていなかった。今は直してあり、すべて一致する。
+
+- 409 の本文に、今の状態が無かった（2 件）。`kata.md` の書き漏らしで、書き足した。
+- 承認者は、判断待ちの稟議を申請者と同じ画面でも開ける（1 件）。
+
+書いている間に迷ったことも聞き取り、`kata.md` に足した。足したあとの版では、まだ試していない。
 
 ## 決めたこと
 
@@ -64,4 +82,7 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 
 - `crawl` の DataLoader は無い。同じ URI を 1 回にまとめるだけである。
 - SQL ファイルに文が複数あっても、トランザクションにはならない。要るときは `@Transactional` を付ける。
+- 引数の整数は Spring の変換に従うので、`0x10` は 16、全角の `１２` は 12 になる。
+- JSON Schema の `\S` は、全角の空白を文字とみなす。
+- `approval` と ToDo は、空のデータベースに起動時に見本データを入れる。本番で使う作りではない。
 - `@Pager` は `LIMIT` と `OFFSET` を持つデータベースだけで動く。

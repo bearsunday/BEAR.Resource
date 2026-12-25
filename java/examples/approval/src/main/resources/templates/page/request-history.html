@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>判断の履歴 - 稟議</title></head>
+<body>
+<main><section class="History">
+  <nav>
+    <a th:if="${@ownership.isMine(requestId)}" th:href="@{/request(requestId=${requestId})}" class="goRequest" title="稟議を開く">稟議に戻る</a>
+    <a th:unless="${@ownership.isMine(requestId)}" th:href="@{/review(requestId=${requestId})}" class="goReview" title="内容を確かめる">稟議に戻る</a>
+  </nav>
+  <span class="requestId" hidden th:text="${requestId}">dc663db3</span>
+  <h1>判断の履歴</h1>
+  <p th:if="${#lists.isEmpty(decisions)}" class="empty">まだ判断はありません</p>
+  <ol th:unless="${#lists.isEmpty(decisions)}">
+    <li th:each="item : ${decisions}">
+      <time th:replace="~{parts :: time('decidedAt', ${item.decidedAt})}"></time>
+      <span class="decision" th:data-status="${item.decision}" th:text="${@labels.status(item.decision)}">差し戻し</span>
+      <span class="approverName" th:text="${item.approverName}">佐藤太郎</span>
+      <p th:if="${item.comment}" class="comment" th:text="${item.comment}">内容を詳しく書いてください。</p>
+    </li>
+  </ol>
+</section></main>
+</body>
+</html>

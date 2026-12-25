@@ -1,0 +1,8 @@
+resource_request get 'app://self/requests?page=99'
+├── uri: app://self/requests
+├── method: GET
+├── params.page: 99
+├── replayable: true
+└── close resource_response
+    ├── code: 200
+    └── durationMs: [volatile]

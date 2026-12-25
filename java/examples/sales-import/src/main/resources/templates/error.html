@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{}, ~{::main/section})}">
+<head><title>売上の取り込み</title></head>
+<body>
+<main><section>
+  <th:block th:switch="${status}">
+    <p role="alert" th:case="400">入力が正しくありません。取り込みの一覧からやり直してください</p>
+    <p role="alert" th:case="403">この操作は受け付けられませんでした。画面を開き直してから、もう一度お試しください</p>
+    <p role="alert" th:case="404">ページが見つかりません</p>
+    <p role="alert" th:case="405">ページが見つかりません</p>
+    <p role="alert" th:case="*">うまくいきませんでした。時間をおいて、もう一度お試しください</p>
+  </th:block>
+  <p><a href="/imports" class="goImportList" title="取り込みの一覧を見る">取り込みの一覧に戻る</a></p>
+</section></main>
+</body>
+</html>

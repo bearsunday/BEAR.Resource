@@ -1,0 +1,21 @@
+link_request get 'app://self/imports#link=self:goMonthList'
+├── uri: app://self/imports
+├── method: GET
+├── links[0]: self:goMonthList
+├── resource_request get 'app://self/imports'
+│   ├── uri: app://self/imports
+│   ├── method: GET
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/months'
+│   ├── uri: app://self/months
+│   ├── method: GET
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

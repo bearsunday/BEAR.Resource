@@ -1,0 +1,32 @@
+link_request get 'app://self/review#link=self:doRejectRequest'
+├── uri: app://self/review
+├── method: GET
+├── links[0]: self:doRejectRequest
+├── resource_request get 'app://self/review?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a'
+│   ├── uri: app://self/review
+│   ├── method: GET
+│   ├── params.requestId: 9ae11b25-a531-4861-9f51-1b1d654e5b5a
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request put 'app://self/request-reject?requestId=9ae11b25-a531-4861-9f51-1b1d654e5b5a&submittedAt=2025-12-09T04%3A24%3A49.263992Z&comment=%E4%BA%88%E7%AE%97%E3%81%AE%E7%AF%84%E5%9B%B2%E3%82%92%E8%B6%85%E3%81%88%E3%81%A6%E3%81%84%E3%81%BE%E3%81%99%E3%80%82'
+│   ├── uri: app://self/request-reject
+│   ├── method: PUT
+│   ├── params.requestId: 9ae11b25-a531-4861-9f51-1b1d654e5b5a
+│   ├── params.submittedAt: 2025-12-09T04:24:49.263992Z
+│   ├── params.comment: 予算の範囲を超えています。
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 303
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/inbox'
+│   ├── uri: app://self/inbox
+│   ├── method: GET
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

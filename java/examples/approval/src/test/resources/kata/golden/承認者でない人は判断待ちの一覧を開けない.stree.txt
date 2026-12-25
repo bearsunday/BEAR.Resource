@@ -1,0 +1,7 @@
+resource_request get 'app://self/inbox'
+├── uri: app://self/inbox
+├── method: GET
+├── replayable: true
+└── close resource_response
+    ├── code: 403
+    └── durationMs: [volatile]

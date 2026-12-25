@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#nav}, ~{::main/section})}">
+<head><title>月の売上 - 売上の取り込み</title></head>
+<body>
+<a id="nav" href="/months" class="goMonthList" title="月の一覧を見る">月の一覧</a>
+<main><section class="Month">
+  <h1><span class="month" th:text="${month}">2026-12</span> の売上</h1>
+  <p>合計 <strong class="monthTotal" th:text="|${#numbers.formatInteger(monthTotal, 1, 'COMMA')} 円|">120,000 円</strong></p>
+  <table>
+    <thead><tr><th>商品名</th><th>数量</th><th>金額</th></tr></thead>
+    <tbody>
+      <tr th:each="product : ${products}">
+        <td class="productName" th:text="${product.productName}">カフェラテ</td>
+        <td class="quantity" th:text="${#numbers.formatInteger(product.quantity, 1, 'COMMA')}">10</td>
+        <td class="amount" th:text="|${#numbers.formatInteger(product.amount, 1, 'COMMA')} 円|">6,000 円</td>
+      </tr>
+    </tbody>
+  </table>
+</section></main>
+</body>
+</html>

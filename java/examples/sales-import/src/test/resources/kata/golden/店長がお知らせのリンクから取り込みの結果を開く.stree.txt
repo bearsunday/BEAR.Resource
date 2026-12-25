@@ -1,0 +1,8 @@
+resource_request get 'app://self/import?importId=3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e'
+├── uri: app://self/import
+├── method: GET
+├── params.importId: 3e0a035a-158f-4cd9-a1bc-a6fc90dd4d7e
+├── replayable: true
+└── close resource_response
+    ├── code: 200
+    └── durationMs: [volatile]

@@ -1,0 +1,43 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ApproveConfirm",
+    "description": "The title and amount to be approved, for one last look.",
+    "type": "object",
+    "required": [
+        "requestId",
+        "title",
+        "amount",
+        "applicantName",
+        "submittedAt"
+    ],
+    "properties": {
+        "requestId": {
+            "type": "string",
+            "description": "Request ID",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "title": {
+            "type": "string",
+            "description": "Request title",
+            "minLength": 1,
+            "maxLength": 50
+        },
+        "amount": {
+            "type": "integer",
+            "description": "Amount in yen",
+            "minimum": 0,
+            "maximum": 1000000000
+        },
+        "applicantName": {
+            "type": "string",
+            "description": "Applicant name",
+            "minLength": 1,
+            "maxLength": 100
+        },
+        "submittedAt": {
+            "type": "string",
+            "description": "Submission time in UTC",
+            "format": "date-time"
+        }
+    }
+}

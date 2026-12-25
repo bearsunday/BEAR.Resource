@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "doCreateRequest",
+  "description": "Input for POST app://self/requests.",
+  "type": "object",
+  "required": ["title", "body", "amount"],
+  "properties": {
+    "title": {"type": "string", "minLength": 1, "maxLength": 50, "pattern": "\\S"},
+    "body": {"type": "string", "minLength": 1, "maxLength": 1000, "pattern": "\\S"},
+    "amount": {"type": "integer", "minimum": 0, "maximum": 1000000000}
+  }
+}
