@@ -141,7 +141,7 @@ public final class ResourceClient {
         return request(method, uri, Map.of());
     }
 
-    /** @param query added to the parameters of the URI; a collection is a list, and a null value is not sent */
+    /** @param query added to the parameters of the URI; a collection is a list, a record in it is a row, and a null value is not sent */
     public Response request(Method method, String uri, Map<String, ? extends @Nullable Object> query) {
         return request(method, uri, query, Map.of());
     }

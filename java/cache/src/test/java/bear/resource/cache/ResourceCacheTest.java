@@ -93,6 +93,17 @@ class ResourceCacheTest {
     }
 
     @Test
+    void theRowsAreAPartOfTheUri() {
+        assertThat(get("app://self/table?filters[0][column]=a&filters[0][values]=x").body()).isEqualTo(1);
+        assertThat(get("app://self/table?filters[7][column]=a&filters[7][values][]=x").body()).isEqualTo(1);
+        assertThat(store.reads("table")).isEqualTo(1);
+
+        assertThat(get("app://self/table?filters[0][column]=a").body()).isEqualTo(-1);
+        var empty = client.request(Method.GET, "app://self/table", Map.of("filters", List.of(Map.of("column", "a", "values", List.of()))));
+        assertThat(empty.content()).as("an empty list is not the same as none").isEqualTo(0);
+    }
+
+    @Test
     void aRefusedRequestIsNotKept() {
         assertThat(get("app://self/author?id=9").code()).isEqualTo(404);
         store.names.put("9", "New");

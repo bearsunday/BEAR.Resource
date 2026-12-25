@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "properties": {
+    "guests": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {"$ref": "shared.json#/$defs/guest", "errorMessage": "This row does not fit"},
+      "errorMessage": {"minItems": "Bring somebody"}
+    },
+    "place": {"type": "string", "minLength": 2, "maxLength": 20, "errorMessage": "Choose a place"}
+  }
+}

@@ -13,6 +13,7 @@ import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.RecordComponent;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
@@ -267,6 +268,9 @@ public final class ResourceCache {
             query.put(name, value instanceof Collection<?> ? value : value.toString());
             if (value instanceof Collection<?> list && list.isEmpty()) {
                 empty.add(name);
+            } else if (value instanceof Collection<?> list && list.iterator().next() instanceof Record) {
+                // The same goes for a list in a row
+                empty.addAll(emptyColumns(name, list));
             }
         });
         var tags = new TreeSet<String>();
@@ -275,6 +279,21 @@ public final class ResourceCache {
         }
 
         return new Key("state:" + new AppUri(base, query, List.of()) + (empty.isEmpty() ? "" : "#empty=" + empty), tags);
+    }
+
+    private static List<String> emptyColumns(String name, Collection<?> rows) {
+        var empty = new ArrayList<String>();
+        var number = 0;
+        for (var row : rows) {
+            var place = name + '.' + number++ + '.';
+            BodyValues.of(row).forEach((column, value) -> {
+                if (value instanceof Collection<?> list) {
+                    empty.addAll(list.isEmpty() ? List.of(place + column) : emptyColumns(place + column, list));
+                }
+            });
+        }
+
+        return empty;
     }
 
     @Nullable Entry find(Key key) {

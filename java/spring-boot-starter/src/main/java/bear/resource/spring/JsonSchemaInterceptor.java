@@ -11,12 +11,15 @@ import com.networknt.schema.InputFormat;
 import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaLocation;
 import com.networknt.schema.SchemaRegistry;
-import com.networknt.schema.SpecificationVersion;
+import com.networknt.schema.dialect.Dialect;
+import com.networknt.schema.dialect.Dialects;
+import com.networknt.schema.keyword.NonValidationKeyword;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
 import org.jspecify.annotations.Nullable;
@@ -25,7 +28,12 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Validates the parameters and the body of the methods that declare a {@link JsonSchema}. */
 final class JsonSchemaInterceptor implements MethodInterceptor {
-    private final SchemaRegistry registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12);
+    /** That of a schema without a $schema first. None of them knows errorMessage, and each would warn of it. */
+    private static final List<Dialect> DIALECTS = Stream.of(Dialects.getDraft202012(), Dialects.getDraft201909(), Dialects.getDraft7(), Dialects.getDraft6(), Dialects.getDraft4())
+            .map(dialect -> Dialect.builder(dialect).keyword(new NonValidationKeyword("errorMessage")).build()).toList();
+
+    private final SchemaRegistry registry = SchemaRegistry.withDialects(DIALECTS, options -> options.defaultDialectId(DIALECTS.getFirst().getId()));
+    private final SchemaSentences sentences = new SchemaSentences(registry);
     private final Map<String, Schema> schemas = new ConcurrentHashMap<>();
     private final String bodyDir;
     private final String paramsDir;
@@ -47,7 +55,7 @@ final class JsonSchemaInterceptor implements MethodInterceptor {
             if (!errors.isEmpty()) {
                 throw ResourceException.input(
                         invocation.getMethod().getDeclaringClass(), message(errors),
-                        errors.stream().map(JsonSchemaInterceptor::inputError).toList(), null);
+                        errors.stream().map(error -> inputError(schema(paramsDir + schema.params()), error)).toList(), null);
             }
         }
 
@@ -62,10 +70,12 @@ final class JsonSchemaInterceptor implements MethodInterceptor {
         return result;
     }
 
-    private List<Error> validate(String location, Object value) {
-        var schema = schemas.computeIfAbsent(location, path -> registry.getSchema(SchemaLocation.of("classpath:" + path)));
+    private Schema schema(String location) {
+        return schemas.computeIfAbsent(location, path -> registry.getSchema(SchemaLocation.of("classpath:" + path)));
+    }
 
-        return schema.validate(json.getObject().writeValueAsString(value), InputFormat.JSON,
+    private List<Error> validate(String location, Object value) {
+        return schema(location).validate(json.getObject().writeValueAsString(value), InputFormat.JSON,
                 context -> context.executionConfig(config -> config.formatAssertionsEnabled(true)));
     }
 
@@ -88,11 +98,14 @@ final class JsonSchemaInterceptor implements MethodInterceptor {
         return values;
     }
 
-    private static InputError inputError(Error error) {
+    private InputError inputError(Schema schema, Error error) {
         // "required" is about the object that lacks the property, and names the property apart
         var field = error.getInstanceLocation() + (error.getProperty() == null ? "" : "/" + error.getProperty());
 
-        return new InputError(field.replaceFirst("^/+", "").replace('/', '.'), error.getKeyword(), error.getMessage());
+        var sentence = sentences.of(schema, error);
+
+        return new InputError(
+                field.replaceFirst("^/+", "").replace('/', '.'), error.getKeyword(), sentence == null ? error.getMessage() : sentence);
     }
 
     private static String message(List<Error> errors) {
