@@ -268,6 +268,87 @@ class CompositionTest {
                 .hasMessageContaining("embed:needsMore").hasMessageNotContaining("insideRecord");
     }
 
+    @ResourceUri("app://self/articles")
+    static class ArticlesResource {
+        @Embed(rel = "author", src = "app://self/author{?authorId}")
+        @Embed(rel = "best", src = "app://self/article{?id}")
+        Resource<List<Article>> onGet(int id) {
+            return Resource.ok(List.of(new Article(id, 1)));
+        }
+    }
+
+    @Test
+    void anEmbedThatNeedsAValueOfARowIsFoundBeforeTheFirstRequest() {
+        var registry = registry();
+        registry.register(ArticlesResource.class, ArticlesResource::new);
+
+        assertThatThrownBy(registry::verifyLinks).isInstanceOf(LinkException.class)
+                .hasMessageContaining("GET app://self/articles embed:author -> app://self/author{?authorId}")
+                .hasMessageContaining("[authorId]").hasMessageContaining("@Link(crawl").hasMessageNotContaining("embed:best");
+    }
+
+    record Booking(String bookingId, int doctorId, String date, String time) {
+    }
+
+    @ResourceUri("app://self/slots")
+    static class SlotsResource {
+        Resource<Void> onGet(@Nullable Integer doctorId, @Nullable String date, @Default("1") int page) {
+            return Resource.empty();
+        }
+    }
+
+    @ResourceUri("page://self/slots")
+    static class SlotsPage {
+        @Embed(rel = Embed.SELF, src = "app://self/slots{?date}")
+        Resource<Void> onGet(@Nullable Integer doctorId, @Nullable String date, @Default("1") int page) {
+            return Resource.empty();
+        }
+    }
+
+    @ResourceUri("app://self/bookings")
+    static class BookingsResource {
+        @Link(rel = "slots", href = "app://self/slots{?date}")
+        @Link(rel = "again", href = "app://self/bookings{?date}", method = Method.POST)
+        @Link(rel = "change", href = "app://self/booking{?bookingId}", method = Method.PUT)
+        Resource<List<Booking>> onGet() {
+            return Resource.ok(List.of());
+        }
+
+        Resource<Void> onPost(int doctorId, String date, String time) {
+            return Resource.empty();
+        }
+    }
+
+    @ResourceUri("app://self/booking")
+    static class BookingResource {
+        @Link(rel = "slots", href = "app://self/slots{?doctorId,date}")
+        @Link(rel = "other", href = "app://self/booking")
+        @Link(rel = "again", href = "app://self/bookings{?date}", method = Method.POST)
+        Resource<Booking> onGet(@Nullable String bookingId) {
+            return Resource.ok(new Booking("1", 1, "", ""));
+        }
+
+        Resource<Void> onPut(String bookingId, String time) {
+            return Resource.empty();
+        }
+    }
+
+    /** It can be meant, so it is told and nothing stops. */
+    @Test
+    void aLinkThatLeavesOutWhatIsThereIsTold() {
+        var registry = new ResourceRegistry();
+        registry.register(SlotsResource.class, SlotsResource::new);
+        registry.register(SlotsPage.class, SlotsPage::new);
+        registry.register(BookingsResource.class, BookingsResource::new);
+        registry.register(BookingResource.class, BookingResource::new);
+        registry.verifyLinks();
+
+        assertThat(registry.doubtfulLinks()).containsExactly(
+                "GET app://self/booking rel:again -> POST app://self/bookings{?date} leaves out [doctorId, time], which the body has",
+                "GET app://self/bookings rel:slots -> GET app://self/slots{?date} leaves out [doctorId], which the body has",
+                "GET page://self/slots embed:_self -> app://self/slots{?date} leaves out [doctorId], which the parameters or the body have");
+    }
+
     @Test
     void aRequestDoesNotChooseWhatIsEmbedded() {
         assertThat(client.get("app://self/article?id=1&authorId=999").embedded().get("author").uri())
