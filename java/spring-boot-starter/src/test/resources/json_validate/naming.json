@@ -1,0 +1,18 @@
+{
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["authorId", "rows"],
+    "properties": {
+        "authorId": {"type": "string", "minLength": 1},
+        "rows": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["firstName", "nickNames"],
+                "properties": {"firstName": {"type": "string", "minLength": 2}, "nickNames": {"type": "array"}}
+            }
+        },
+        "seatCount": {"type": "integer"}
+    }
+}

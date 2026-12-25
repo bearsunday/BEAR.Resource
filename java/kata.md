@@ -52,11 +52,13 @@ class TodoResource {
 }
 ```
 
+- `onGet` などは、そのクラスに書く。親クラスから受け継いだものは読まず、起動時に断られる。
 - クラスは package-private。`@ResourceUri` があれば Bean になる（`@Component` は要らない）。依存はコンストラクタで受ける。`onGet` などを `private` や `final` にすると、`@Transactional` や `@PreAuthorize` が効かないので、起動時に断られる。
-- 本文は record。画面と API に出す項目だけを持つ。一覧の行のように項目が違えば、リソースの中に別の record を置く。
+- 本文は record。画面と API に出す項目だけを持つ。一覧の行のように項目が違えば、リソースの中に別の record を置く。JPA の `@Entity` は、本文の型に現れると起動時に断られる。Spring Data の `Page` のような、名前を読めない型は警告になる。
+- `@ResourceUri` に `{id}` は書けない（起動時に断られる）。1 件は `app://self/todo` と `onGet(String todoId)`。
 - **行ける遷移は、`@Link` ですべて宣言する。** 今の状態でできないものは、応答で外す（[3 章](#今の状態でできない遷移を外す)）。`{?listId}` は本文の値で埋まり、本文に無い名前は、たどる側が渡す。名前が違うときは `?authorId={id}` と書く。
 - 本文にある名前を行き先が受けるのに、href に書いていなければ、起動時のログに警告が出る（`leaves out`）。わざとでなければ足す。
-- 引数: 必須はそのまま、省略できるものは `@Nullable`（jspecify）、既定値は `@Default("1")`。型に合わない値と、必須の欠けは 400 になる。
+- 引数: 必須はそのまま、省略できるものは `@Nullable`（jspecify。数なら `@Nullable Integer`）、既定値は `@Default("1")`。型に合わない値と、必須の欠けは 400 になる。
 - 複数の値は `List<Integer> ids`。`?ids=1&ids=2`、JSON の配列、同じ `name` のチェックボックスを受ける。何も選ばないフォームは名前ごと届かないので `@Default({})` を付ける。リンクは `{?ids*}`。
 - **表のように行を並べる入力**は、record の `List` で受ける（`List<Guest> guests`）。フォームの欄は `guests[0][name]`、`guests[0][phone]` と書き、JSON は `{"guests": [{"name": …}]}` で送る。
   - 番号は、どの欄が同じ行かを示すだけで、続いていなくてよい。`guests[][name]` は、行が決まらないので 400 になる。
@@ -95,10 +97,11 @@ Resource.refused(403, Map.of("message", "…"))                               //
 
 | すること | メソッド | 成功の応答 |
 |---|---|---|
-| 作る | `onPost` | `Resource.created("/todo?todoId=" + id, new TodoRef(…))`（201 と Location） |
-| 直す・遷移する | `onPut` | `Resource.seeOther("/todo?todoId=" + id)`（303 と Location） |
-| 消す | `onDelete` | `Resource.seeOther("/todos?listId=" + …)`（303 と Location） |
+| 作る | `onPost` | `Resource.created("/todo", Map.of("todoId", id), new TodoRef(…))`（201 と Location） |
+| 直す・遷移する | `onPut` | `Resource.seeOther("/todo", Map.of("todoId", id))`（303 と Location） |
+| 消す | `onDelete` | `Resource.seeOther("/todos", Map.of("listId", …))`（303 と Location） |
 
+- 行き先の値は `Map` で渡す。符号化され、`&` や日本語が入っていても 1 つの値のまま届く。文字列につなぐと、`a&b=c` は引数が割れる。
 - 書き込みは、行き先を `Location` で答える。たどる側は、そこを GET した状態を次の状態にする。
 - 303 は、結果を見に行かせる決まり。画面と API を同じリソースから出すときに合う。API だけで、呼ぶ側が見に行かないなら、`204` でもよい。
 - 書く前に対象を読み、無ければ 404。
@@ -144,7 +147,14 @@ return Resource.ok(body).withhold(notFrom(order.status()));
 
 ストーリーの終わりの状態に出ないことも決まりです。「終わったものだけ消す」なら、終わっていないものが残ることをテストで確かめます。
 
-書き込みが 2 つ以上あるときは `@Transactional`（Spring のもの）を付けます。リソースのメソッドに、そのまま付けられます。
+書き込みが 2 つ以上あるときは `@Transactional`（Spring のもの）を付けます。リソースのメソッドかクラスに、そのまま付けられます。
+
+**4xx と 5xx を返すと、例外を投げたときと同じに、書いたものは戻ります。** 設定は要りません。
+
+- 断っても残す記録（ログインに失敗した回数など）は、別の Bean の `@Transactional(propagation = REQUIRES_NEW)` で書く。
+- `@Transactional` のリソースが、同じく `@Transactional` のリソースを `client` で呼んで断られたら、呼んだ側の書き込みも戻る。断りを `forward()` で返せば、そのまま 409 になる。続けて成功を返すと `UnexpectedRollbackException`（500）になる。例外を捕まえて続けたときの Spring と同じ。
+- 断られても続けたいなら、呼ばれる側を `REQUIRES_NEW` か `NESTED` にする（JPA では、`NESTED` は既定で使えない）。
+- 呼ばれた GET の 404 は、呼んだ側を戻さない。`@Transactional` の無いリソースの断りも、戻さない。
 
 `WHERE` で守れるのは、更新する行そのものの状態です。「重なる行が無いこと」は、書き込みが 1 つずつ進む SQLite では守れますが、ほかのデータベースでは排他制約かロックが要るはずです（まだ試していません）。
 
@@ -207,12 +217,13 @@ public interface TodoCommand {
 Resource<TodoRef> onPost(TodoCreateInput input)
 ```
 
-- `params`（`json_validate/`）に合わない入力は 400。文字数や範囲の決まりは、Java でなくここに書く。
+- `params`（`json_validate/`）に合わない入力は 400。文字数や範囲の決まりは、Java でなくここに書く。名前は要求の名前（引数と、record の項目の名前）で、`@JsonProperty` で変えた名前ではない。
 - 利用者に見せる文は、`errorMessage` でその項目の横に書ける。決まりごとに分けるなら `{"minItems": "1 人以上書いてください", "maxItems": "5 人までです"}`。破った決まりにいちばん近い文が、その項目の誤り（`errors` の `message`）になる。
   - 送られない `@Nullable` の項目は、Schema には `null` として届くので、`required` でなく `type` の誤りになる。決まりごとに分けるときは `"type"` の文を書く。`spring.jackson.default-property-inclusion=non_null` なら `null` も届かないので、`required` に挙げた項目だけが、`required` の誤りになる。
   - `@Nullable` でも `@Default` でもない項目が欠けたときは、Schema より前に枠組みが断る。その文は `messages.properties` に書く（`input.title.required=…`）。
 - 文を選ぶ順番は、項目を名指しする `messages.properties` の文（`input.request-reject.comment=…`、`input.comment=…`）、`errorMessage`、`input.*.maxLength=…`、`input=…`。
 - `value`（`json_schema/`）に合わない本文は 500。断る応答は検証しない。
+- Bean Validation の `@Valid` と `@NotBlank` なども、引数と、入力の record に付けられる。合わなければ、同じ形の 400 になる（`type` は `NotBlank` のような注釈の名前）。`spring-boot-starter-validation` が要り、無ければ起動しない。record の中の制約は、引数に `@Valid` を付けたときだけ効く。
 
 ## 6. ほかのリソースを合わせる
 
@@ -266,6 +277,7 @@ class TodoListPage {
 
 Spring Security を使います。例は [`approval/security`](examples/approval/src/main/java/approval/security) です。
 
+- 引数は、すべて要求から埋まる。`@AuthenticationPrincipal`、`Principal`、`@RequestHeader`、`@CookieValue`、`@RequestParam` などは、付けると起動時に断られる。
 - 今のユーザーは、小さなインターフェイス（[`CurrentUser`](examples/approval/src/main/java/approval/domain/CurrentUser.java)）で受け取る。ログインしていなければ、これが `ResourceException(401, …)` を投げる。リソースは `SecurityContextHolder` を直接見ない。ストーリーのテストは、これを差し替える。
 - 役割で決まる可否は、メソッドに宣言する（[`@ApproverOnly`](examples/approval/src/main/java/approval/security/ApproverOnly.java)）。中身は `@PreAuthorize` と `@HandleAuthorizationDenied` で、断りを例外でなく `Resource.refused(403, …)` の応答にする。
 - 宣言を付け忘れたリソースがあれば、起動時に落とす（[`DeclaredAccess`](examples/approval/src/main/java/approval/security/DeclaredAccess.java)）。**権限を付けるときは、これを最初に入れる。** 入れてはいけない人の話は書き忘れるので、ストーリーが全部通っても、守れているとは言えない。登録された全リソースをログインなしで呼ぶテストも 1 本置く。
@@ -333,11 +345,57 @@ new HttpStoryRunner(base, headers, "/kata", Set.of("birthDate", "phone")).run(st
 class NoticeResource { … }
 ```
 
+- `@CacheableResource` の `onGet` の引数は、文字、数、日付、enum と、そのリストか record。自分で作った値の型は、起動時に断られる。`String` で受けて、中で作る。
 - `@CacheableResource` は、だれにでも同じ状態の GET にだけ付ける。ログイン中の人や Cookie を読むもの、フォームのあるページには付けない。フォームには、その人だけの CSRF トークンが入る。
 - 書き込みは、変わったものを `@Purge` で宣言する。自分の URI と、`@Embed` した親は、宣言しなくても古くなる。
 - 自分の SQL で、ほかのリソースの状態でもある行を読んだら、`@DependsOnResource` で宣言する。
 - 消えるのは `@Transactional` のコミットのあと。
 - golden はキャッシュなし（`NoOpCacheManager`）で比べる。
+
+## 13. いまの Spring アプリに入れる
+
+starter を足しただけでは、何も変わりません。リソースは HTTP に出ず、Controller が受けて返す形式も同じです。
+
+**外側を残す形。** URL も JSON も変えず、中だけを移します。Controller は残し、`ResourceClient` を呼んで、いまの DTO に詰めます。関連を `@Embed` に分けたい GET から始めます。
+
+```java
+@GetMapping("/{id}")
+ArticleResponse get(@PathVariable Long id) {
+    return ArticleResponse.from(client.get("app://self/article?id=" + id));
+}
+```
+
+**JPA で書く形。** Repository をリソースで受け、`@Transactional` を付け、断りを返します。Service に例外を投げさせて直す必要はありません。
+
+```java
+@Transactional
+Resource<Void> onPut(Long id, @Valid ArticleUpdate input) {
+    var article = articles.findById(id).orElse(null);
+    if (article == null) {
+        return Problems.notFound("Article", id);
+    }
+
+    if (article.getVersion() != input.version()) {
+        return Problems.changedBySomeoneElse();
+    }
+
+    article.edit(input.title(), input.body());
+    try {
+        articles.flush();   // 同時に直した人がいれば、ここで分かる
+    } catch (ObjectOptimisticLockingFailureException e) {
+        return Problems.changedBySomeoneElse();
+    }
+
+    return Resource.seeOther("/article", Map.of("id", id));
+}
+```
+
+- Service に残っている書き込みが例外を投げるなら、リソースで捕まえて断りに直す。`@Transactional` は付けたままでよく、断りを返せば全部戻る。成功を返すと `UnexpectedRollbackException`（500）になる。
+- `th:field` と `BindingResult` を使う入力フォームは、移さない。`th:field` はページのリソースでは動かない。いまの Controller のまま、送る先だけ `client` にできる。
+- `@WebMvcTest` にリソースは入らない。`ResourceClient.of(new OneArticle(), …)` の Bean を、代役のリソースで作る。代役には `@Profile("stand-in")` を付け、ほかのテストのスキャンに拾わせない。
+- `spring.jackson.property-naming-strategy=SNAKE_CASE` は本文の名前だけを変える。引数は `authorId` のままで、`json_validate/` にもその名前で書く。
+
+**しない:** `bear.resource.http.app` を設定する。中だけで使うつもりのリソースも、すべて URL になる。entity を本文にする。
 
 ## 確かめること
 

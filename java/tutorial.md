@@ -349,7 +349,7 @@ class TodoCompleteResource {
 
         command.complete(todoId, clock.instant());
 
-        return Resource.seeOther("/todo?todoId=" + todoId);
+        return Resource.seeOther("/todo", Map.of("todoId", todoId));
     }
 }
 ```

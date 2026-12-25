@@ -112,6 +112,8 @@ final class Arguments {
                 }
             } else if (type.isArray() || Collection.class.isAssignableFrom(type)) {
                 return name + " is a " + type.getSimpleName() + "; several values are a List";
+            } else if (type.isPrimitive() && defaultValue == null && parameter.getAnnotatedType().isAnnotationPresent(Nullable.class)) {
+                return "@Nullable %s %s cannot be null; take a class such as Integer, or give it a @Default".formatted(type.getSimpleName(), name);
             } else if (defaultValue != null && defaultValue.value().length != 1) {
                 return name + " takes one value, and its @Default has " + defaultValue.value().length;
             }
