@@ -7,12 +7,17 @@ namespace BEAR\Resource;
 use Nocarrier\Hal;
 use Override;
 use Ray\Aop\ReflectionMethod;
+use ReflectionParameter;
 use RuntimeException;
 
+use function array_flip;
+use function array_intersect_key;
+use function array_map;
 use function array_replace;
 use function array_values;
 use function assert;
 use function http_build_query;
+use function in_array;
 use function is_array;
 use function is_object;
 use function is_scalar;
@@ -33,6 +38,8 @@ use const PHP_URL_QUERY;
  */
 final readonly class HalRenderer implements RenderInterface
 {
+    private const WRITE_METHODS = ['post', 'put', 'patch', 'delete'];
+
     /** @psalm-pure */
     public function __construct(
         private HalLinker $linker,
@@ -64,7 +71,7 @@ final readonly class HalRenderer implements RenderInterface
         $method = 'on' . ucfirst($ro->uri->method);
         $hasMethod = method_exists($ro, $method);
         $annotations = $hasMethod ? (new ReflectionMethod($ro, $method))->getAnnotations() : [];
-        $hal = $this->getHal($ro->uri, $body, $annotations);
+        $hal = $this->getHal($ro, $body, $annotations);
         $json = $hal->asJson(true);
         assert(is_string($json));
         $ro->view = $json . PHP_EOL;
@@ -135,14 +142,38 @@ final readonly class HalRenderer implements RenderInterface
      * @param Body          $body
      * @param array<object> $annotations
      */
-    private function getHal(AbstractUri $uri, array $body, array $annotations): Hal
+    private function getHal(ResourceObject $ro, array $body, array $annotations): Hal
     {
-        $query = $uri->query ? '?' . http_build_query($uri->query) : '';
-        $path = $uri->path . $query;
+        $uri = $ro->uri;
+        $selfQuery = $this->selfQuery($ro);
+        $path = $uri->path . ($selfQuery ? '?' . http_build_query($selfQuery) : '');
         $selfLink = $this->linker->getReverseLink($path, $uri->query);
         $hal = new Hal($selfLink, $body);
 
         return $this->linker->addHalLink($body, array_values($annotations), $hal);
+    }
+
+    /**
+     * Return the query of the self link, an address to GET
+     *
+     * A write is sent content as well, such as a password. Only what `onGet` takes is part of the address.
+     *
+     * @return Query
+     */
+    private function selfQuery(ResourceObject $ro): array
+    {
+        $query = $ro->uri->query;
+        if (! in_array($ro->uri->method, self::WRITE_METHODS, true)) {
+            return $query;
+        }
+
+        if (! method_exists($ro, 'onGet')) {
+            return [];
+        }
+
+        $names = array_map(static fn (ReflectionParameter $param): string => $param->name, (new ReflectionMethod($ro, 'onGet'))->getParameters());
+
+        return array_intersect_key($query, array_flip($names));
     }
 
     /** @return array<array-key, mixed> */

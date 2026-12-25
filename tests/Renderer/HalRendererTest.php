@@ -10,6 +10,7 @@ use BEAR\Resource\FakeChild;
 use BEAR\Resource\FakeHal;
 use BEAR\Resource\FakeHalLinkAttr;
 use BEAR\Resource\FakeLazyRequest;
+use BEAR\Resource\FakeQueryRecordingReverseLinker;
 use BEAR\Resource\FakeRo;
 use BEAR\Resource\HalLinker;
 use BEAR\Resource\HalRenderer;
@@ -129,6 +130,45 @@ EOT;
 
 EOT;
         $this->assertJsonStringEqualsJsonString($expected, $actual);
+    }
+
+    #[DataProvider('selfLinks')]
+    public function testSelfLinkOfAWriteHasOnlyWhatOnGetTakes(ResourceObject $ro, string $method, string $expected): void
+    {
+        $reverseLinker = new FakeQueryRecordingReverseLinker();
+        $query = ['id' => '1', 'password' => 'secret'];
+        $ro->uri = new Uri('app://self/user', $query);
+        $ro->uri->method = $method;
+        $ro->setRenderer(new HalRenderer(new HalLinker($reverseLinker)));
+        /** @var array{_links: array{self: array{href: string}}} $hal */
+        $hal = json_decode((string) $ro, true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame($expected, $hal['_links']['self']['href']);
+        $this->assertSame($query, $reverseLinker->queries[0], 'A route is expanded with the whole query');
+    }
+
+    /** @return iterable<string, array{ResourceObject, string, string}> */
+    public static function selfLinks(): iterable
+    {
+        $readable = static fn (): ResourceObject => new class extends ResourceObject {
+            public function onGet(string $id): static
+            {
+                unset($id);
+
+                return $this;
+            }
+        };
+        $writeOnly = static fn (): ResourceObject => new class extends ResourceObject {
+        };
+
+        foreach (['get', 'head', 'options'] as $method) {
+            yield $method => [$readable(), $method, '/user?id=1&password=secret'];
+        }
+
+        foreach (['post', 'put', 'patch', 'delete'] as $method) {
+            yield $method => [$readable(), $method, '/user?id=1'];
+            yield "{$method} without onGet" => [$writeOnly(), $method, '/user'];
+        }
     }
 
     public function testLocationHeader(): void
