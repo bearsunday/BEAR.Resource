@@ -20,6 +20,7 @@ class ListTest {
     static class SearchResource {
         @Link(rel = "same", href = "app://self/search{?tags*,ids*,order*}")
         @Link(rel = "one", href = "app://self/search?tags={word}")
+        @Link(rel = "byTag", href = "app://self/search{?word,tags*}")
         @Embed(rel = "echo", src = "app://self/echo{?tags*}")
         Resource<Search> onGet(Search search) {
             return Resource.ok(search);
@@ -54,6 +55,13 @@ class ListTest {
         assertThat(search("app://self/search?" + query).tags()).containsExactly("a", "b,c");
         assertThat(search("app://self/search#link=self:same?" + query).tags()).containsExactly("a", "b,c");
         assertThat(AppUri.parse("app://self/search?" + query)).hasToString("app://self/search?tags=a&tags=b%2Cc");
+    }
+
+    @Test
+    void whatIsChosenTakesThePlaceOfTheStateInTheLink() {
+        var chosen = client.get("app://self/search?tags=a&tags=b#link=self:byTag?tags=c&word=x&ids=1");
+
+        assertThat(chosen.uri()).hasToString("app://self/search?word=x&tags=c&ids=1");
     }
 
     @Test

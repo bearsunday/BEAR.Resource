@@ -184,7 +184,7 @@ public final class ResourceClient {
                 throw new LinkException("rel:%s is a %s link; this client follows only GET links".formatted(link.rel(), link.method()));
             }
 
-            var uri = LinkTemplate.parse(link.href()).expand(BodyValues.of(current.origin())).withQuery(step.query());
+            var uri = LinkTemplate.parse(link.href()).expand(BodyValues.of(current.origin()), step.query());
 
             return invoke(link.method(), uri, upload.takeFor(link.method()));
         }

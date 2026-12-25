@@ -73,8 +73,22 @@ public record LinkTemplate(String base, Map<String, String> variables, Map<Strin
 
     /** A name without a value is left out, as RFC 6570 does. */
     public AppUri expand(Map<String, Object> values) {
+        return expand(values, Map.of());
+    }
+
+    /**
+     * What was chosen takes the place of the value of the state, where the template has it. The rest is added.
+     *
+     * @param chosen by the name of the parameter, not of the variable
+     */
+    AppUri expand(Map<String, Object> values, Map<String, ?> chosen) {
         var query = new LinkedHashMap<>(constants);
         variables.forEach((name, variable) -> {
+            if (chosen.containsKey(name)) {
+                query.put(name, chosen.get(name));
+                return;
+            }
+
             var value = values.get(variable);
             if (value instanceof Collection<?> && !lists.contains(name)) {
                 throw new LinkException("%s of %s is a list, which only {?%s*} takes".formatted(variable, base, variable));
@@ -85,7 +99,7 @@ public record LinkTemplate(String base, Map<String, String> variables, Map<Strin
             }
         });
 
-        return AppUri.parse(base).withQuery(query);
+        return AppUri.parse(base).withQuery(query).withQuery(chosen);
     }
 
     /** The parameters that have no value, which the client has to supply. */
