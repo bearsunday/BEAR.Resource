@@ -8,10 +8,16 @@
   </parent>
   <artifactId>bear-resource-story</artifactId>
   <description>Runs a story and records it as the semantic log BEAR.DevTools compares with a golden.</description>
+  <properties>
+    <commonmark.version>0.27.0</commonmark.version>
+  </properties>
   <dependencies>
     <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-core</artifactId></dependency>
     <dependency><groupId>tools.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
     <dependency><groupId>org.jsoup</groupId><artifactId>jsoup</artifactId><version>1.21.2</version></dependency>
+    <dependency><groupId>org.commonmark</groupId><artifactId>commonmark</artifactId><version>${commonmark.version}</version></dependency>
+    <dependency><groupId>org.commonmark</groupId><artifactId>commonmark-ext-gfm-tables</artifactId><version>${commonmark.version}</version></dependency>
+    <dependency><groupId>org.commonmark</groupId><artifactId>commonmark-ext-yaml-front-matter</artifactId><version>${commonmark.version}</version></dependency>
     <dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId></dependency>
     <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
   </dependencies>

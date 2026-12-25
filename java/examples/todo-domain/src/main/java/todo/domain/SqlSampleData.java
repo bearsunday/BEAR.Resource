@@ -31,6 +31,8 @@ class SqlSampleData implements SampleData {
     public final void reset() {
         jdbc.sql("DELETE FROM todos").update();
         jdbc.sql("DELETE FROM lists").update();
+        // The numbers of the lists start again too, or the next story makes another one than the last run did
+        jdbc.sql("DELETE FROM sqlite_sequence WHERE name = 'lists'").update();
         for (var list : data.lists()) {
             jdbc.sql("INSERT INTO lists (id, name) VALUES (?, ?)").params(list.listId(), list.listName()).update();
         }

@@ -38,6 +38,7 @@ public final class HttpStoryRunner {
     private final URI base;
     private final Map<String, String> headers;
     private final String fixtureDir;
+    private @Nullable HttpLog log;
 
     public HttpStoryRunner(URI base, Map<String, String> headers) {
         this(base, headers, "/kata");
@@ -70,6 +71,21 @@ public final class HttpStoryRunner {
 
     /** Checks the code and the path of the end, and the body where it is JSON. */
     public Page run(Story story) {
+        var requests = new HttpLog(headers);
+        var way = headers.getOrDefault("Accept", "").contains("html") ? "html" : "http";
+
+        return StoryOutput.recorded(story, way, () -> {
+            log = requests;
+            try {
+                return check(story);
+            } finally {
+                log = null;
+                StoryOutput.log(story, way, requests.text());
+            }
+        });
+    }
+
+    private Page check(Story story) {
         var end = follow(story.uri(), Fixtures.files(story, fixtureDir));
         assertThat(end.code()).as("code of " + end.path()).isEqualTo(story.code());
         assertThat(end.path()).as("path").isEqualTo(story.path());
@@ -131,6 +147,9 @@ public final class HttpStoryRunner {
 
         try {
             var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+            if (log != null) {
+                log.add(method, path, query, files, response);
+            }
 
             return new Page(
                     response.statusCode(),

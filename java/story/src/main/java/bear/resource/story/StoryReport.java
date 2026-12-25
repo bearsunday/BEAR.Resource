@@ -1,0 +1,241 @@
+package bear.resource.story;
+
+import bear.resource.AppUri;
+import bear.resource.LinkStep;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+import org.jspecify.annotations.Nullable;
+import org.jsoup.Jsoup;
+import org.jsoup.nodes.Element;
+import org.jsoup.nodes.Node;
+import org.jsoup.nodes.TextNode;
+import org.jsoup.select.NodeVisitor;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * What is known of one story after a run.
+ *
+ * @param failures how the story failed, or null when no test ran it
+ * @param tree the tree of this run, or the golden when no test made one
+ */
+record StoryReport(
+        Story story,
+        List<Rules.Rule> rules,
+        @Nullable String failures,
+        String tree,
+        String httpLog,
+        String htmlLog,
+        List<Step> steps,
+        List<Screen> screens) {
+    private static final Pattern PAGE = Pattern.compile("(?m)^[├└]── resource_request \\S+ '[a-z][a-z0-9+.-]*://[^/']+([^?#']*)");
+    private static final String BLOCKS = "address article aside blockquote dd div dl dt fieldset figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table tr ul label button";
+
+    /**
+     * What the user did to leave a screen.
+     *
+     * @param label the words on the link or the button
+     * @param inputs what was entered, by the label of the field
+     */
+    record Step(String rel, String label, Map<String, String> inputs) {
+    }
+
+    /**
+     * What the user saw.
+     *
+     * @param number the step that led here; 0 is the start
+     * @param state the state of the ALPS profile
+     */
+    record Screen(int number, @Nullable String state, String path, int code, String uri, String html) {
+        String file() {
+            return "%02d.png".formatted(number + 1);
+        }
+
+        /** The words on the screen, one block a line, with what the fields hold. */
+        String words() {
+            return visibleText(html);
+        }
+    }
+
+    boolean failed() {
+        return failures != null && !failures.isEmpty();
+    }
+
+    boolean passed() {
+        return failures != null && failures.isEmpty();
+    }
+
+    String slug() {
+        return story.slug();
+    }
+
+    static StoryReport of(Story story, List<Rules.Rule> rules, @Nullable String failures, String tree, String httpLog, String htmlLog, Map<String, String> states) {
+        var links = AppUri.parse(story.uri()).links();
+        var pages = answers(htmlLog);
+        var steps = new ArrayList<Step>();
+        for (int i = 0; i < links.size(); i++) {
+            steps.add(step(links.get(i), i < pages.size() && pages.get(i).isHtml() ? pages.get(i).body() : ""));
+        }
+
+        var screens = new ArrayList<Screen>();
+        for (int i = 0; i < pages.size(); i++) {
+            var page = pages.get(i);
+            if (page.isHtml()) {
+                screens.add(new Screen(i, states.get(page.uri().getPath()), page.uri().getPath(), page.code(), page.uri().toString(), page.body()));
+            }
+        }
+
+        return new StoryReport(story, rules, failures, tree, httpLog, htmlLog, steps, screens);
+    }
+
+    /** The answers the story stops at: a redirect the runner follows by itself is not one. */
+    static List<HttpLog.Exchange> answers(String log) {
+        var exchanges = HttpLog.read(log);
+        var answers = new ArrayList<HttpLog.Exchange>();
+        for (int i = 0; i < exchanges.size(); i++) {
+            if (i + 1 == exchanges.size() || !exchanges.get(i).leadsTo(exchanges.get(i + 1))) {
+                answers.add(exchanges.get(i));
+            }
+        }
+
+        return answers;
+    }
+
+    /** The state behind each path, as the links of the pages of a story tell it. */
+    static Map<String, String> states(String htmlLog, AlpsProfile alps) {
+        var states = new LinkedHashMap<String, String>();
+        for (var page : answers(htmlLog)) {
+            for (var link : page.isHtml() ? Jsoup.parse(page.body()).select("a[href]") : List.<Element>of()) {
+                for (var name : link.classNames()) {
+                    var state = alps.returns(name);
+                    if (state != null) {
+                        states.putIfAbsent(link.attr("href").replaceAll("[?#].*", ""), state);
+                    }
+                }
+            }
+        }
+
+        return states;
+    }
+
+    /** The paths the story went through, as the tree tells them; the last is where it ended. */
+    List<String> paths() {
+        var paths = new ArrayList<String>();
+        if (tree.startsWith("link_request ")) {
+            PAGE.matcher(tree).results().map(match -> match.group(1)).forEach(path -> {
+                if (paths.isEmpty() || !paths.getLast().equals(path)) {
+                    paths.add(path);
+                }
+            });
+        }
+
+        if (paths.isEmpty() || !paths.getLast().equals(story.path())) {
+            paths.add(story.path());
+        }
+
+        if (paths.size() == 1 && !steps.isEmpty()) {
+            paths.addFirst(AppUri.parse(story.uri()).path());
+        }
+
+        return paths;
+    }
+
+    /** The values the row compares with the body. */
+    Map<String, String> checks() {
+        var checks = new LinkedHashMap<String, String>();
+        story.body().forEach((name, value) -> checks.put(name, value instanceof String text ? text : JsonMapper.shared().writeValueAsString(value)));
+
+        return checks;
+    }
+
+    /** Finds what the user touched on the page: the link or the form that holds the ids the story gives. */
+    private static Step step(LinkStep link, String html) {
+        var inputs = new LinkedHashMap<>(link.query());
+        Element best = null;
+        var found = -1;
+        for (var element : Jsoup.parse(html).select("a[href], form[action]")) {
+            if (!element.hasClass(link.rel()) && !element.attr("rel").equals(link.rel())) {
+                continue;
+            }
+
+            var given = (int) link.query().entrySet().stream().filter(entry -> holds(element, entry.getKey(), entry.getValue())).count();
+            if (given > found) {
+                best = element;
+                found = given;
+            }
+        }
+
+        if (best == null) {
+            return new Step(link.rel(), "", inputs);
+        }
+
+        var touched = best;
+        inputs.entrySet().removeIf(entry -> holds(touched, entry.getKey(), entry.getValue()));
+        var button = touched.nameIs("form") ? touched.selectFirst("button, input[type=submit]") : touched;
+        var label = button == null ? "" : button.text().isEmpty() ? button.attr("value") : button.text();
+        var row = touched.nameIs("form") ? touched.closest("li, tr") : null;
+        var name = row == null ? null : row.selectFirst("a");
+        var named = new LinkedHashMap<String, String>();
+        inputs.forEach((field, value) -> named.put(label(touched, field), value));
+
+        return new Step(link.rel(), name == null ? label : name.text() + " / " + label, named);
+    }
+
+    private static boolean holds(Element element, String name, String value) {
+        if (!element.nameIs("form")) {
+            return ("&" + element.attr("href").replaceFirst("^[^?]*\\?", "") + "&").contains("&" + name + "=" + value + "&");
+        }
+
+        return element.select("input[type=hidden]").stream().anyMatch(input -> input.attr("name").equals(name) && input.attr("value").equals(value));
+    }
+
+    private static String label(Element form, String field) {
+        for (var control : form.select("input, select, textarea")) {
+            var label = control.closest("label");
+            if (control.attr("name").equals(field) && label != null) {
+                return label.ownText().strip();
+            }
+        }
+
+        return field;
+    }
+
+    private static String visibleText(String html) {
+        var text = new StringBuilder();
+        var body = Jsoup.parse(html).body();
+        body.select("[hidden], script, style, template, input[type=hidden]").remove();
+        body.traverse(new NodeVisitor() {
+            @Override
+            public void head(Node node, int depth) {
+                if (node instanceof TextNode words) {
+                    text.append(words.text());
+                } else if (node instanceof Element element) {
+                    breakLine(element);
+                    if (element.nameIs("input") && !element.attr("type").equals("file")) {
+                        text.append(" [").append(element.attr("value")).append(']');
+                    } else if (element.nameIs("option")) {
+                        text.append(element.hasAttr("selected") ? "* " : " ");
+                    }
+                }
+            }
+
+            @Override
+            public void tail(Node node, int depth) {
+                if (node instanceof Element element) {
+                    breakLine(element);
+                }
+            }
+
+            private void breakLine(Element element) {
+                if (List.of(BLOCKS.split(" ")).contains(element.normalName()) || element.nameIs("br")) {
+                    text.append('\n');
+                }
+            }
+        });
+
+        return text.toString().lines().map(line -> line.strip().replaceAll("\\s+", " ")).filter(line -> !line.isEmpty())
+                .reduce((above, below) -> above + '\n' + below).orElse("");
+    }
+}

@@ -27,6 +27,10 @@ public final class StoryRunner {
      * @return the body the story ended in, as JSON, or nothing when it is a download
      */
     public String run(Story story, String goldenDir) {
+        return StoryOutput.recorded(story, "resource", () -> follow(story, goldenDir));
+    }
+
+    private String follow(Story story, String goldenDir) {
         // A log for each story: what one that failed left behind is not the start of the next
         var log = new SemanticLog();
         var response = new ResourceClient(registry, options.declared(log)).request(Method.GET, story.uri(), Map.of(), Fixtures.files(story, goldenDir.substring(0, goldenDir.lastIndexOf('/'))));
@@ -38,7 +42,12 @@ public final class StoryRunner {
             BodyAssert.assertBody(body, story.body());
         }
 
-        assertThat(Stree.render(log.flush())).as("golden").isEqualTo(new String(Fixtures.read(goldenDir + '/' + story.slug() + ".stree.txt"), StandardCharsets.UTF_8).stripTrailing());
+        var tree = Stree.render(log.flush());
+        var file = goldenDir + '/' + story.slug() + ".stree.txt";
+        var approved = Fixtures.find(file);
+        var golden = approved == null ? "" : new String(approved, StandardCharsets.UTF_8).stripTrailing();
+        StoryOutput.received(story, tree, tree.equals(golden));
+        assertThat(tree).as(approved == null ? "No " + file : "golden").isEqualTo(golden);
 
         return body;
     }
