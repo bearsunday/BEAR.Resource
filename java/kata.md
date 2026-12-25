@@ -52,12 +52,13 @@ class TodoResource {
 }
 ```
 
+- `onGet` などは、そのクラスに書く。親クラスから受け継いだものは読まず、起動時に断られる。
 - クラスは package-private。`@ResourceUri` があれば Bean になる（`@Component` は要らない）。依存はコンストラクタで受ける。`onGet` などを `private` や `final` にすると、`@Transactional` や `@PreAuthorize` が効かないので、起動時に断られる。
 - 本文は record。画面と API に出す項目だけを持つ。一覧の行のように項目が違えば、リソースの中に別の record を置く。JPA の `@Entity` は、本文の型に現れると起動時に断られる。Spring Data の `Page` のような、名前を読めない型は警告になる。
 - `@ResourceUri` に `{id}` は書けない（起動時に断られる）。1 件は `app://self/todo` と `onGet(String todoId)`。
 - **行ける遷移は、`@Link` ですべて宣言する。** 今の状態でできないものは、応答で外す（[3 章](#今の状態でできない遷移を外す)）。`{?listId}` は本文の値で埋まり、本文に無い名前は、たどる側が渡す。名前が違うときは `?authorId={id}` と書く。
 - 本文にある名前を行き先が受けるのに、href に書いていなければ、起動時のログに警告が出る（`leaves out`）。わざとでなければ足す。
-- 引数: 必須はそのまま、省略できるものは `@Nullable`（jspecify）、既定値は `@Default("1")`。型に合わない値と、必須の欠けは 400 になる。
+- 引数: 必須はそのまま、省略できるものは `@Nullable`（jspecify。数なら `@Nullable Integer`）、既定値は `@Default("1")`。型に合わない値と、必須の欠けは 400 になる。
 - 複数の値は `List<Integer> ids`。`?ids=1&ids=2`、JSON の配列、同じ `name` のチェックボックスを受ける。何も選ばないフォームは名前ごと届かないので `@Default({})` を付ける。リンクは `{?ids*}`。
 - enum と日付は、そのままの型で本文と引数に使う。enum は `@JsonProperty("low")` のように外の名前を付ける。URI では大小を区別しない。
 
@@ -91,10 +92,11 @@ Resource.refused(403, Map.of("message", "…"))                               //
 
 | すること | メソッド | 成功の応答 |
 |---|---|---|
-| 作る | `onPost` | `Resource.created("/todo?todoId=" + id, new TodoRef(…))`（201 と Location） |
-| 直す・遷移する | `onPut` | `Resource.seeOther("/todo?todoId=" + id)`（303 と Location） |
-| 消す | `onDelete` | `Resource.seeOther("/todos?listId=" + …)`（303 と Location） |
+| 作る | `onPost` | `Resource.created("/todo", Map.of("todoId", id), new TodoRef(…))`（201 と Location） |
+| 直す・遷移する | `onPut` | `Resource.seeOther("/todo", Map.of("todoId", id))`（303 と Location） |
+| 消す | `onDelete` | `Resource.seeOther("/todos", Map.of("listId", …))`（303 と Location） |
 
+- 行き先の値は `Map` で渡す。符号化され、`&` や日本語が入っていても 1 つの値のまま届く。文字列につなぐと、`a&b=c` は引数が割れる。
 - 書き込みは、行き先を `Location` で答える。たどる側は、そこを GET した状態を次の状態にする。
 - 303 は、結果を見に行かせる決まり。画面と API を同じリソースから出すときに合う。API だけで、呼ぶ側が見に行かないなら、`204` でもよい。
 - 書く前に対象を読み、無ければ 404。
@@ -266,6 +268,7 @@ class TodoListPage {
 
 Spring Security を使います。例は [`approval/security`](examples/approval/src/main/java/approval/security) です。
 
+- 引数は、すべて要求から埋まる。`@AuthenticationPrincipal`、`Principal`、`@RequestHeader`、`@CookieValue`、`@RequestParam` などは、付けると起動時に断られる。
 - 今のユーザーは、小さなインターフェイス（[`CurrentUser`](examples/approval/src/main/java/approval/domain/CurrentUser.java)）で受け取る。ログインしていなければ、これが `ResourceException(401, …)` を投げる。リソースは `SecurityContextHolder` を直接見ない。ストーリーのテストは、これを差し替える。
 - 役割で決まる可否は、メソッドに宣言する（[`@ApproverOnly`](examples/approval/src/main/java/approval/security/ApproverOnly.java)）。中身は `@PreAuthorize` と `@HandleAuthorizationDenied` で、断りを例外でなく `Resource.refused(403, …)` の応答にする。
 - 宣言を付け忘れたリソースがあれば、起動時に落とす（[`DeclaredAccess`](examples/approval/src/main/java/approval/security/DeclaredAccess.java)）。**権限を付けるときは、これを最初に入れる。** 入れてはいけない人の話は書き忘れるので、ストーリーが全部通っても、守れているとは言えない。登録された全リソースをログインなしで呼ぶテストも 1 本置く。
@@ -326,6 +329,7 @@ var end = user.request(Method.GET, "app://self/todos?listId=1#link=self:goTodo?t
 class NoticeResource { … }
 ```
 
+- `@CacheableResource` の `onGet` の引数は、文字、数、日付、enum と、そのリストか record。自分で作った値の型は、起動時に断られる。`String` で受けて、中で作る。
 - `@CacheableResource` は、だれにでも同じ状態の GET にだけ付ける。ログイン中の人や Cookie を読むもの、フォームのあるページには付けない。フォームには、その人だけの CSRF トークンが入る。
 - 書き込みは、変わったものを `@Purge` で宣言する。自分の URI と、`@Embed` した親は、宣言しなくても古くなる。
 - 自分の SQL で、ほかのリソースの状態でもある行を読んだら、`@DependsOnResource` で宣言する。
@@ -366,7 +370,7 @@ Resource<Void> onPut(Long id, @Valid ArticleUpdate input) {
         return Problems.changedBySomeoneElse();
     }
 
-    return Resource.seeOther("/article?id=" + id);
+    return Resource.seeOther("/article", Map.of("id", id));
 }
 ```
 
