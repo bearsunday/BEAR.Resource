@@ -36,6 +36,9 @@ public final class HttpStoryRunner {
     private final HttpClient http = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER).cookieHandler(new CookieManager()).build();
     private final URI base;
+
+    /** The path of the base: what comes before a path of the application. */
+    private final String place;
     private final Map<String, String> headers;
     private final String fixtureDir;
 
@@ -44,16 +47,18 @@ public final class HttpStoryRunner {
     }
 
     /**
+     * @param base with a path when the resources are not at the root, as in {@code http://localhost:8080/api}
      * @param headers sent with every request
      * @param fixtureDir the classpath directory the files of a story are read from, as {@link StoryRunner} does
      */
     public HttpStoryRunner(URI base, Map<String, String> headers, String fixtureDir) {
         this.base = base;
+        this.place = base.getRawPath().replaceFirst("/$", "");
         this.fixtureDir = fixtureDir;
         this.headers = Map.copyOf(headers);
     }
 
-    /** A response: what the user sees. */
+    /** A response: what the user sees. The path is that of the application, without the path of the base. */
     public record Page(int code, String path, String contentType, @Nullable String location, String view) {
         boolean isJson() {
             return contentType.contains("json");
@@ -111,10 +116,11 @@ public final class HttpStoryRunner {
     /**
      * Sends one request, as to sign in before a story.
      *
+     * @param path of the application, without the path of the base
      * @param query a collection is sent as its name again for each value
      */
     public Page send(String method, String path, Map<String, ?> query) {
-        return send(method, path, query, Map.of());
+        return send(method, place + path, query, Map.of());
     }
 
     private record Field(String name, String value) {
@@ -152,7 +158,7 @@ public final class HttpStoryRunner {
 
             return new Page(
                     response.statusCode(),
-                    path,
+                    path.startsWith(place + '/') ? path.substring(place.length()) : path,
                     response.headers().firstValue("Content-Type").orElse(""),
                     response.headers().firstValue("Location").orElse(null),
                     response.body());
@@ -221,7 +227,7 @@ public final class HttpStoryRunner {
         }
 
         var href = Href.parse(location);
-        var located = send("GET", href.path(), href.query());
+        var located = send("GET", href.path(), href.query(), Map.of());
         if (located.redirects()) {
             throw new AssertionError(located.path() + ", the Location of " + page.path() + ", redirects again");
         }

@@ -35,37 +35,39 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Answers the path of each resource of one scheme over HTTP: {@code app} as HAL, {@code page} with a view. */
+/** Answers the paths of the resources over HTTP: {@code app} as HAL, {@code page} with a view. */
 final class ResourceEndpoint {
     private static final MediaType HAL = MediaType.parseMediaType("application/hal+json");
 
     private final ResourceClient client;
     private final HalRenderer hal;
     private final PageRenderer pages;
+    private final Places places;
     private final JsonMapper json;
     private final InputMessages messages;
 
-    ResourceEndpoint(ResourceClient client, HalRenderer hal, PageRenderer pages, JsonMapper json, InputMessages messages) {
+    ResourceEndpoint(ResourceClient client, HalRenderer hal, PageRenderer pages, Places places, JsonMapper json, InputMessages messages) {
         this.client = client;
         this.hal = hal;
         this.pages = pages;
+        this.places = places;
         this.json = json;
         this.messages = messages;
     }
 
-    void map(String scheme, ResourceRegistry registry, RequestMappingHandlerMapping mapping) {
-        if (!scheme.equals("app") && !scheme.equals("page")) {
-            throw new IllegalArgumentException("bear.resource.http is app or page, not " + scheme);
-        }
+    void map(ResourceRegistry registry, RequestMappingHandlerMapping mapping) {
+        places.paths().forEach((scheme, place) -> map(scheme, place, registry, mapping));
+    }
 
+    private void map(String scheme, String place, ResourceRegistry registry, RequestMappingHandlerMapping mapping) {
         for (var entry : registry.entries()) {
             var uri = AppUri.parse(entry.uri());
-            if (!uri.base().startsWith(scheme + "://")) {
+            if (!Places.scheme(uri).equals(scheme)) {
                 continue;
             }
 
             for (var method : entry.handlers().keySet()) {
-                var info = RequestMappingInfo.paths(uri.path()).methods(RequestMethod.valueOf(method.name()))
+                var info = RequestMappingInfo.paths(place + uri.path()).methods(RequestMethod.valueOf(method.name()))
                         .options(mapping.getBuilderConfiguration()).build();
                 try {
                     var handler = Handler.class.getDeclaredMethod(scheme, HttpServletRequest.class, HttpServletResponse.class);
@@ -99,7 +101,7 @@ final class ResourceEndpoint {
             }
 
             var answer = ResponseEntity.status(response.code()).contentType(HAL);
-            response.resource().headers().forEach(answer::header);
+            places.headers(response).forEach(answer::header);
 
             return response.content() == null && response.embedded().isEmpty() ? answer.build() : answer.body(hal.render(response));
         } catch (ResourceException e) {
@@ -154,9 +156,9 @@ final class ResourceEndpoint {
     }
 
     /** The bytes of a file, saved and never shown: a page of someone else's making must not run as one of ours. */
-    private static ResponseEntity<Object> download(Response response, Download file) {
+    private ResponseEntity<Object> download(Response response, Download file) {
         var answer = ResponseEntity.status(response.code());
-        response.resource().headers().forEach(answer::header);
+        places.headers(response).forEach(answer::header);
 
         return answer.contentType(mediaType(file))
                 .header(HttpHeaders.CONTENT_DISPOSITION,

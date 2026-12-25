@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.test.context.TestPropertySource;
 
 /** The stories through the _links of the API. */
-@TestPropertySource(properties = "bear.resource.http=app")
+@TestPropertySource(properties = "bear.resource.http.app=/api")
 class ApiTest extends AbstractHttpTest {
     @Override
     String accept() {

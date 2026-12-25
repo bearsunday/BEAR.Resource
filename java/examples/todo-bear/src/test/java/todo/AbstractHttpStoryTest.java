@@ -29,7 +29,7 @@ abstract class AbstractHttpStoryTest {
     abstract String accept();
 
     HttpStoryRunner user() {
-        return new HttpStoryRunner(URI.create("http://localhost:" + port), Map.of("Accept", accept()));
+        return new HttpStoryRunner(URI.create("http://localhost:" + port + (accept().contains("hal") ? "/api" : "")), Map.of("Accept", accept()));
     }
 
     void follow(Story story) {

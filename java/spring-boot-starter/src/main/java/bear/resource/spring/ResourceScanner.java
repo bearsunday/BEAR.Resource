@@ -40,6 +40,7 @@ final class ResourceScanner implements BeanDefinitionRegistryPostProcessor, Bean
 
     @Override
     public void postProcessBeanDefinitionRegistry(BeanDefinitionRegistry registry) {
+        Places.refuseTheOldSetting(environment);
         if (beanFactory == null || !AutoConfigurationPackages.has(beanFactory)) {
             return;
         }

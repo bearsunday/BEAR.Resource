@@ -17,9 +17,11 @@ import org.jspecify.annotations.Nullable;
 public final class HalRenderer {
     private final ResourceRegistry registry;
     private final BodyTree trees;
+    private final Places places;
 
-    HalRenderer(ResourceRegistry registry, BodyTree trees) {
+    HalRenderer(ResourceRegistry registry, BodyTree trees, Places places) {
         this.registry = registry;
+        this.places = places;
         this.trees = trees;
     }
 
@@ -65,20 +67,20 @@ public final class HalRenderer {
     /** Without what was sent to be written, nor what the resource does not take: a URI is kept in logs. */
     private String self(Response response) {
         if (response.method() != Method.GET) {
-            return response.uri().path();
+            return places.at(Places.scheme(response.uri()), response.uri().path());
         }
 
         var parameters = registry.get(response.uri().base()).parameters(Method.GET);
         var query = new LinkedHashMap<>(response.uri().query());
         query.keySet().retainAll(parameters);
 
-        return AppUri.parse(response.uri().base()).withQuery(query).pathAndQuery();
+        return places.href(AppUri.parse(response.uri().base()).withQuery(query));
     }
 
-    private static Map<String, Object> link(Link link, Map<String, Object> values) {
+    private Map<String, Object> link(Link link, Map<String, Object> values) {
         var template = LinkTemplate.parse(link.href());
         var missing = template.missing(values).stream().map(name -> template.lists().contains(name) ? name + "*" : name).toList();
-        var href = template.expand(values).pathAndQuery();
+        var href = places.href(template.expand(values));
         var attributes = new LinkedHashMap<String, Object>();
         if (missing.isEmpty()) {
             attributes.put("href", href);

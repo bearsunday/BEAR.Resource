@@ -9,7 +9,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.web.server.ResponseStatusException;
 
-@SpringBootTest(properties = "bear.resource.http=page")
+@SpringBootTest(properties = "bear.resource.http.page=/")
 @AutoConfigureMockMvc
 class PageEndpointTest {
     @Autowired

@@ -63,6 +63,6 @@ abstract class AbstractStreetTest {
     }
 
     HttpStoryRunner browser(String accept) {
-        return new HttpStoryRunner(URI.create("http://localhost:" + port), Map.of("Accept", accept));
+        return new HttpStoryRunner(URI.create("http://localhost:" + port + (accept.contains("hal") ? "/api" : "")), Map.of("Accept", accept));
     }
 }

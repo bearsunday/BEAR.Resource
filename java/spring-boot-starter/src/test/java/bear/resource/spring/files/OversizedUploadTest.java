@@ -57,7 +57,7 @@ class OversizedUploadTest {
     }
 
     @Nested
-    @SpringBootTest(classes = App.class, webEnvironment = WebEnvironment.RANDOM_PORT, properties = {"bear.resource.http=app", LIMIT})
+    @SpringBootTest(classes = App.class, webEnvironment = WebEnvironment.RANDOM_PORT, properties = {"bear.resource.http.app=/", LIMIT})
     class OnTheApi extends OnTomcat {
         @Test
         void aFileOverTheLimitIsRefusedWithAMessage() throws Exception {
@@ -72,7 +72,7 @@ class OversizedUploadTest {
 
     @Nested
     @SpringBootTest(classes = App.class, webEnvironment = WebEnvironment.RANDOM_PORT,
-            properties = {"bear.resource.http=page", LIMIT, "spring.messages.basename=messages,upload"})
+            properties = {"bear.resource.http.page=/", LIMIT, "spring.messages.basename=messages,upload"})
     class OnAPageWithASentence extends OnTomcat {
         @Test
         void theProblemViewSaysIt() throws Exception {
@@ -85,7 +85,7 @@ class OversizedUploadTest {
     }
 
     @Nested
-    @SpringBootTest(classes = App.class, webEnvironment = WebEnvironment.RANDOM_PORT, properties = {"bear.resource.http=page", LIMIT})
+    @SpringBootTest(classes = App.class, webEnvironment = WebEnvironment.RANDOM_PORT, properties = {"bear.resource.http.page=/", LIMIT})
     class OnAPageWithoutASentence extends OnTomcat {
         @Test
         void itIsLeftToTheErrorPageOfSpring() throws Exception {
@@ -98,7 +98,7 @@ class OversizedUploadTest {
 
     @Nested
     @SpringBootTest(classes = {App.class, OnAPageWithItsOwnAnswer.Own.class}, webEnvironment = WebEnvironment.RANDOM_PORT,
-            properties = {"bear.resource.http=page", LIMIT})
+            properties = {"bear.resource.http.page=/", LIMIT})
     class OnAPageWithItsOwnAnswer extends OnTomcat {
         @Configuration
         static class Own {

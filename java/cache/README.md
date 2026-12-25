@@ -20,7 +20,7 @@ class NoticeResource {
 - **親は宣言しなくてよい。** `@Embed` した相手と、`onGet` の中で `ResourceClient` から読んだ相手（どちらも `@Cacheable` のもの）が変われば、親も古くなる。
 - **`@Purge` で書かなかった引数は「どの値でも」。** `app://self/shop{?shopId}` は、その店の全ページ。行き先と引数の名前は起動時に検査する。
 - リソースのメソッドでない書き込みからは、`ResourceCache` の `purge("app://self/notice?noticeId=1")` を呼ぶ。
-- `bear.resource.http=app` なら、`If-None-Match` に 304 が返る。
+- `bear.resource.http.app=/api` で出した API では、`If-None-Match` に 304 が返る。
 
 ## 宣言する前に
 

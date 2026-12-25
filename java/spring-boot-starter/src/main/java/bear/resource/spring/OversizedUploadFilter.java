@@ -2,6 +2,7 @@ package bear.resource.spring;
 
 import bear.resource.BodyTree;
 import bear.resource.Resource;
+import bear.resource.ResourceRegistry;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -29,7 +30,8 @@ import tools.jackson.databind.json.JsonMapper;
 final class OversizedUploadFilter extends OncePerRequestFilter {
     private static final String CODE = "upload.tooLarge";
 
-    private final String scheme;
+    private final Places places;
+    private final ObjectProvider<ResourceRegistry> registry;
     private final ObjectProvider<OversizedUpload> refusal;
     private final MessageSource messages;
     private final ObjectProvider<HalRenderer> hal;
@@ -39,14 +41,16 @@ final class OversizedUploadFilter extends OncePerRequestFilter {
 
     /** The beans are looked up only when a form is refused: a filter is made before most of the application. */
     OversizedUploadFilter(
-            String scheme,
+            Places places,
+            ObjectProvider<ResourceRegistry> registry,
             ObjectProvider<OversizedUpload> refusal,
             MessageSource messages,
             ObjectProvider<HalRenderer> hal,
             ObjectProvider<BodyTree> trees,
             ObjectProvider<JsonMapper> json,
             ObjectProvider<ViewResolver> views) {
-        this.scheme = scheme;
+        this.places = places;
+        this.registry = registry;
         this.refusal = refusal;
         this.messages = messages;
         this.hal = hal;
@@ -58,7 +62,9 @@ final class OversizedUploadFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        var failure = failure(request);
+        // Another controller of the application reads its form itself
+        var scheme = isForm(request) ? places.schemeOf(request, request.getRequestURI(), registry.getObject()) : null;
+        var failure = scheme == null ? null : failure(request);
         if (failure == null) {
             chain.doFilter(request, response);
 
@@ -66,7 +72,7 @@ final class OversizedUploadFilter extends OncePerRequestFilter {
         }
 
         var tooLarge = failure.getErrorCode() == HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE;
-        var refused = tooLarge ? refusal(request.getLocale()) : null;
+        var refused = tooLarge ? refusal(scheme, request.getLocale()) : null;
         if (refused == null) {
             throw failure;
         }
@@ -81,13 +87,14 @@ final class OversizedUploadFilter extends OncePerRequestFilter {
         }
     }
 
+    private static boolean isForm(HttpServletRequest request) {
+        var type = request.getContentType();
+
+        return type != null && type.toLowerCase(Locale.ROOT).startsWith("multipart/form-data");
+    }
+
     /** Why Tomcat did not read the form. It says so only to the first who asks, so this must not be dropped. */
     private static @Nullable InvalidParameterException failure(HttpServletRequest request) {
-        var type = request.getContentType();
-        if (type == null || !type.toLowerCase(Locale.ROOT).startsWith("multipart/form-data")) {
-            return null;
-        }
-
         try {
             request.getParameterMap();
 
@@ -97,7 +104,7 @@ final class OversizedUploadFilter extends OncePerRequestFilter {
         }
     }
 
-    private @Nullable Resource<?> refusal(Locale locale) {
+    private @Nullable Resource<?> refusal(String scheme, Locale locale) {
         var own = refusal.getIfAvailable();
         if (own != null) {
             var refused = own.refuse();
@@ -114,7 +121,7 @@ final class OversizedUploadFilter extends OncePerRequestFilter {
     }
 
     private void show(Resource<?> refused, HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        var page = new PageRenderer(trees.getObject()).refusal(refused, response);
+        var page = new PageRenderer(trees.getObject(), places).refusal(refused, response);
         try {
             view(String.valueOf(page.getViewName()), request.getLocale()).render(page.getModel(), request, response);
         } catch (ServletException | IOException | RuntimeException e) {

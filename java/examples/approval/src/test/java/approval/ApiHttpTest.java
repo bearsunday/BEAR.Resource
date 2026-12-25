@@ -19,7 +19,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.ActiveProfiles;
 
 /** The API as HAL. It keeps the CSRF protection, so a client sends the token of its session in a header. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "bear.resource.http=app")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "bear.resource.http.app=/api")
 @ActiveProfiles({"fake", "dev-login"})
 class ApiHttpTest {
     @LocalServerPort
@@ -27,7 +27,7 @@ class ApiHttpTest {
 
     @Test
     void withoutASignInItAnswers401() {
-        var page = new HttpStoryRunner(URI.create("http://localhost:" + port), Map.of()).send("GET", "/requests", Map.of());
+        var page = new HttpStoryRunner(uri("/api"), Map.of()).send("GET", "/requests", Map.of());
 
         assertThat(page.code()).isEqualTo(401);
         assertThat(page.view()).contains("ログインしてください");
@@ -53,7 +53,7 @@ class ApiHttpTest {
         http.send(HttpRequest.newBuilder(uri("/login")).header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(body)).build(), BodyHandlers.discarding());
 
-        return new HttpStoryRunner(uri(""), Map.of(
+        return new HttpStoryRunner(uri("/api"), Map.of(
                 "X-CSRF-TOKEN", token(http),
                 "Cookie", cookies.getCookieStore().getCookies().getFirst().toString().replace("\"", "")));
     }

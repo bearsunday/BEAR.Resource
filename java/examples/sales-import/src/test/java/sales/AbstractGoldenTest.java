@@ -97,6 +97,6 @@ abstract class AbstractGoldenTest {
     }
 
     void followHttp(Story story, String accept) {
-        new HttpStoryRunner(URI.create("http://localhost:" + port), Map.of("Accept", accept)).run(story);
+        new HttpStoryRunner(URI.create("http://localhost:" + port + (accept.contains("hal") ? "/api" : "")), Map.of("Accept", accept)).run(story);
     }
 }

@@ -53,6 +53,8 @@ class HttpStoryRunnerTest {
                     exchange.getResponseHeaders().add("Location", "/loop");
                     answer(exchange, 303, "text/html", "");
                 }
+                case "/api/hal" -> answer(exchange, 200, "application/hal+json", "{\"_links\": {\"goItem\": {\"href\": \"/api/item\"}}}");
+                case "/api/item" -> answer(exchange, 200, "application/hal+json", "{}");
                 default -> answer(exchange, 404, "text/html", "<a class=\"goItem\" href=\"/item\">x</a>");
             }
         });
@@ -71,6 +73,15 @@ class HttpStoryRunnerTest {
         exchange.sendResponseHeaders(code, bytes.length == 0 ? -1 : bytes.length);
         exchange.getResponseBody().write(bytes);
         exchange.close();
+    }
+
+    @Test
+    void theApplicationMayBeBelowAPath() {
+        var client = new HttpStoryRunner(URI.create("http://localhost:" + server.getAddress().getPort() + "/api"), Map.of());
+
+        assertThat(client.follow("app://self/hal#link=self:goItem").path()).isEqualTo("/item");
+        assertThat(client.send("GET", "/item", Map.of()).code()).isEqualTo(200);
+        assertThat(requests).containsExactly("GET /api/hal", "GET /api/item", "GET /api/item");
     }
 
     @Test

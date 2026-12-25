@@ -70,10 +70,10 @@ mvn install -DskipTests -pl core,spring-boot-starter,media-query,story -am
 `src/main/resources/application.properties`
 
 ```properties
-bear.resource.http=app
+bear.resource.http.app=/
 ```
 
-`app://` のリソースを HTTP に出す設定です。`app://self/todos` は `/todos` で開けます。
+`app://` のリソースを HTTP の `/` の下に出す設定です。`app://self/todos` は `/todos` で開けます。
 
 `src/main/java/todo/TodoApplication.java`
 
@@ -470,10 +470,11 @@ class StoryOnFakeTest extends StoryTest {
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-thymeleaf</artifactId></dependency>
 ```
 
-`application.properties` の `bear.resource.http` を書き換えて、API の代わりに画面を出します。
+`application.properties` を書き換えて、画面を `/` に出し、API は `/api` の下に移します。
 
 ```properties
-bear.resource.http=page
+bear.resource.http.page=/
+bear.resource.http.app=/api
 ```
 
 `src/main/java/todo/resource/page/TodoListPage.java`

@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 /** The API as HAL, with no sign-in connected. */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "bear.resource.http=app")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "bear.resource.http.app=/api")
 @Import(World.class)
 @ActiveProfiles("fake")
 class ApiHttpTest {
@@ -20,7 +20,7 @@ class ApiHttpTest {
     private int port;
 
     private HttpStoryRunner user() {
-        return new HttpStoryRunner(URI.create("http://localhost:" + port), Map.of("Accept", "application/hal+json"));
+        return new HttpStoryRunner(URI.create("http://localhost:" + port + "/api"), Map.of("Accept", "application/hal+json"));
     }
 
     @Test

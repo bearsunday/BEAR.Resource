@@ -57,6 +57,7 @@ public class WebApplication {
     @ResourceUri("app://self/event")
     static class EventResource {
         @Link(rel = "rename", href = "app://self/event{?title}", method = Method.PUT)
+        @Link(rel = "edit", href = "page://self/event{?title}")
         @JsonSchema("event.json")
         Resource<Map<String, Object>> onGet(String title) {
             return title.equals("missing") ? Resource.notFound(Map.of("message", "none")) : Resource.ok(Map.of("title", title));
@@ -127,7 +128,8 @@ public class WebApplication {
         }
 
         Resource<Void> onPost(String title) {
-            return title.isEmpty() ? Resource.conflict(Map.of("message", "<empty>")) : Resource.seeOther("/event?title=" + title);
+            return title.isEmpty() ? Resource.conflict(Map.of("message", "<empty>"))
+                    : title.equals("away") ? Resource.seeOther("https://example.com/") : Resource.seeOther("/event?title=" + title);
         }
     }
 

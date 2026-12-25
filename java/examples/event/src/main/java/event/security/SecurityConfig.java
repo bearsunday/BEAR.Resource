@@ -2,9 +2,11 @@ package event.security;
 
 import event.domain.SampleData;
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Map;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,11 +27,12 @@ import tools.jackson.databind.json.JsonMapper;
 @EnableMethodSecurity
 class SecurityConfig {
     private static final String[] ATTENDEES = {"/", "/events", "/event", "/applications", "/application", "/application-cancel", "/css/**"};
-    private final boolean api;
+    /** The path of the API, such as /api; empty without one. */
+    private final String api;
     private final JsonMapper json;
 
-    SecurityConfig(@Value("${bear.resource.http:}") String http, JsonMapper json) {
-        this.api = http.equals("app");
+    SecurityConfig(@Value("${bear.resource.http.app:}") String api, JsonMapper json) {
+        this.api = api;
         this.json = json;
     }
 
@@ -47,8 +50,8 @@ class SecurityConfig {
     @Profile("dev-login")
     SecurityFilterChain developmentLogin(HttpSecurity http, SignIn signIn, SampleData data) {
         LoggerFactory.getLogger(SecurityConfig.class).warn("dev-login: anyone can sign in as anyone. For development only.");
-        if (api) {
-            http.exceptionHandling(handling -> handling.authenticationEntryPoint(unauthorized()));
+        if (!api.isEmpty()) {
+            http.exceptionHandling(handling -> handling.defaultAuthenticationEntryPointFor(unauthorized(), this::isApi));
         }
 
         return common(http)
@@ -67,6 +70,7 @@ class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(ATTENDEES).permitAll()
+                        .requestMatchers(Arrays.stream(ATTENDEES).map(path -> api + path).toArray(String[]::new)).permitAll()
                         .anyRequest().authenticated())
                 .csrf(csrf -> csrf.csrfTokenRequestHandler(tokens))
                 // The token of an application is in its URL
@@ -75,17 +79,21 @@ class SecurityConfig {
     }
 
     private AuthenticationEntryPoint unauthorized() {
-        return (request, response, e) -> refuse(response, 401, "ログインしてください");
+        return (request, response, e) -> refuse(request, response, 401, "ログインしてください");
     }
 
     /** Only CSRF protection refuses this way. */
     private AccessDeniedHandler forbidden() {
-        return (request, response, e) -> refuse(response, 403, "送信を確かめられませんでした");
+        return (request, response, e) -> refuse(request, response, 403, "送信を確かめられませんでした");
+    }
+
+    private boolean isApi(HttpServletRequest request) {
+        return !api.isEmpty() && request.getRequestURI().startsWith(request.getContextPath() + api + "/");
     }
 
     /** A page is shown by error.html. */
-    private void refuse(HttpServletResponse response, int code, String message) throws IOException {
-        if (!api) {
+    private void refuse(HttpServletRequest request, HttpServletResponse response, int code, String message) throws IOException {
+        if (!isApi(request)) {
             response.sendError(code);
 
             return;

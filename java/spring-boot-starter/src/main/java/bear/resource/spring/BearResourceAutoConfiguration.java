@@ -9,6 +9,7 @@ import bear.resource.ResourceClient;
 import bear.resource.ResourceObserver;
 import bear.resource.ResourceRegistry;
 import bear.resource.ResourceUri;
+import jakarta.servlet.DispatcherType;
 import java.util.List;
 import java.util.Map;
 import org.apache.tomcat.util.http.InvalidParameterException;
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.AnyNestedCondition;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -30,6 +32,7 @@ import org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfigura
 import org.springframework.boot.webmvc.error.ErrorAttributes;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Role;
@@ -129,8 +132,13 @@ public class BearResourceAutoConfiguration {
     }
 
     @Bean
-    HalRenderer halRenderer(ResourceRegistry registry, BodyTree trees) {
-        return new HalRenderer(registry, trees);
+    HalRenderer halRenderer(ResourceRegistry registry, BodyTree trees, Places places) {
+        return new HalRenderer(registry, trees, places);
+    }
+
+    @Bean
+    Places bearResourcePlaces(BearResourceProperties properties) {
+        return Places.of(properties.http());
     }
 
     @Bean
@@ -156,11 +164,12 @@ public class BearResourceAutoConfiguration {
     /** Only Tomcat says why it did not read a form; with another server the form fails as it does without this starter. */
     @Configuration(proxyBeanMethods = false)
     @ConditionalOnClass(InvalidParameterException.class)
-    @ConditionalOnProperty("bear.resource.http")
+    @Conditional(OnHttp.class)
     static class TomcatUploads {
         @Bean
         FilterRegistrationBean<OversizedUploadFilter> oversizedUploadFilter(
-                BearResourceProperties properties,
+                Places places,
+                ObjectProvider<ResourceRegistry> registry,
                 ObjectProvider<OversizedUpload> refusal,
                 MessageSource messages,
                 ObjectProvider<HalRenderer> hal,
@@ -168,7 +177,7 @@ public class BearResourceAutoConfiguration {
                 ObjectProvider<JsonMapper> json,
                 ObjectProvider<ViewResolver> views) {
             var registration = new FilterRegistrationBean<>(
-                    new OversizedUploadFilter(properties.http(), refusal, messages, hal, trees, json, views));
+                    new OversizedUploadFilter(places, registry, refusal, messages, hal, trees, json, views));
             // After the character encoding is set, and before Spring Security reads the form for the CSRF token
             registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
 
@@ -176,11 +185,35 @@ public class BearResourceAutoConfiguration {
         }
     }
 
-    /** {@code bear.resource.http=app} answers HTTP requests with the app resources, as HAL; {@code page} with the pages. */
+    /** An application may use its resources without HTTP. */
+    static final class OnHttp extends AnyNestedCondition {
+        OnHttp() {
+            super(ConfigurationPhase.REGISTER_BEAN);
+        }
+
+        @ConditionalOnProperty("bear.resource.http.app")
+        static class App {
+        }
+
+        @ConditionalOnProperty("bear.resource.http.page")
+        static class Page {
+        }
+    }
+
     @Bean
-    @ConditionalOnProperty("bear.resource.http")
+    @Conditional(OnHttp.class)
+    FilterRegistrationBean<ErrorFormatFilter> errorFormatFilter(Places places, ObjectProvider<ResourceRegistry> registry) {
+        var registration = new FilterRegistrationBean<>(new ErrorFormatFilter(places, registry));
+        registration.setDispatcherTypes(DispatcherType.ERROR);
+
+        return registration;
+    }
+
+    /** {@code bear.resource.http.app=/api} answers HTTP requests below it with the app resources, as HAL; {@code page} with the pages. */
+    @Bean
+    @Conditional(OnHttp.class)
     SmartInitializingSingleton resourceEndpoint(
-            BearResourceProperties properties,
+            Places places,
             ResourceRegistry registry,
             ResourceClient client,
             HalRenderer hal,
@@ -188,8 +221,8 @@ public class BearResourceAutoConfiguration {
             JsonMapper json,
             InputMessages messages,
             RequestMappingHandlerMapping requestMappingHandlerMapping) {
-        var endpoint = new ResourceEndpoint(client, hal, new PageRenderer(trees), json, messages);
+        var endpoint = new ResourceEndpoint(client, hal, new PageRenderer(trees, places), places, json, messages);
 
-        return () -> endpoint.map(properties.http(), registry, requestMappingHandlerMapping);
+        return () -> endpoint.map(registry, requestMappingHandlerMapping);
     }
 }

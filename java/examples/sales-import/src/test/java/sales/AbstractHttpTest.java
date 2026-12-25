@@ -47,7 +47,7 @@ abstract class AbstractHttpTest {
         data.reset();
         clock.reset();
         ids.reset();
-        manager = new HttpStoryRunner(URI.create("http://localhost:" + port), Map.of("Accept", accept()));
+        manager = new HttpStoryRunner(URI.create("http://localhost:" + port + (accept().contains("hal") ? "/api" : "")), Map.of("Accept", accept()));
     }
 
     Page upload(UploadedFile file) {

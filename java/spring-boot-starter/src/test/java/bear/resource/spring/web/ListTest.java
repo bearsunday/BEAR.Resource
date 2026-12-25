@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 /** Lists over HTTP, and names that are not the same in JSON. */
-@SpringBootTest(properties = "bear.resource.http=app")
+@SpringBootTest(properties = "bear.resource.http.app=/")
 @AutoConfigureMockMvc
 class ListTest {
     @Autowired

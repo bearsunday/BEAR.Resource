@@ -41,4 +41,21 @@ class SettingsTest {
             assertThat(context.getBean("client", ResourceClient.class).get(uri).code()).isEqualTo(200);
         });
     }
+
+    @Test
+    void theOldSettingSaysWhatToWrite() {
+        runner.withPropertyValues("bear.resource.http=app").run(context -> assertThat(context).getFailure()
+                .hasMessageContaining("bear.resource.http").hasMessageContaining("bear.resource.http.app=/"));
+        runner.withPropertyValues("bear.resource.http=page").run(context -> assertThat(context).getFailure()
+                .hasMessageContaining("bear.resource.http.page=/"));
+    }
+
+    @Test
+    void aPlaceThatCannotBeIsRefused() {
+        runner.withPropertyValues("bear.resource.http.app=api").run(context -> assertThat(context).getFailure()
+                .rootCause().hasMessageContaining("bear.resource.http.app").hasMessageContaining("/api"));
+        runner.withPropertyValues("bear.resource.http.app=/", "bear.resource.http.page=/").run(context -> assertThat(context).getFailure()
+                .rootCause().hasMessageContaining("same place"));
+        runner.withPropertyValues("bear.resource.http.app=/api/", "bear.resource.http.page=").run(context -> assertThat(context).hasNotFailed());
+    }
 }

@@ -7,7 +7,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
 @ActiveProfiles("fake")
-@TestPropertySource(properties = "bear.resource.http=app")
+@TestPropertySource(properties = "bear.resource.http.app=/api")
 class GoldenOnApiTest extends AbstractGoldenTest {
     @ParameterizedTest
     @MethodSource("stories")

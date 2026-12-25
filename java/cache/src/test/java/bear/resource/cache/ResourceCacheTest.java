@@ -30,7 +30,7 @@ import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest(properties = "bear.resource.http=app")
+@SpringBootTest(properties = "bear.resource.http.app=/")
 @AutoConfigureMockMvc
 class ResourceCacheTest {
     private static final String ALICE = "app://self/author?id=1";

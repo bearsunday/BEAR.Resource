@@ -11,7 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
-@SpringBootTest(properties = "bear.resource.http=page", webEnvironment = WebEnvironment.RANDOM_PORT)
+@SpringBootTest(properties = "bear.resource.http.page=/", webEnvironment = WebEnvironment.RANDOM_PORT)
 class ErrorPageTest {
     @LocalServerPort
     private int port;

@@ -21,9 +21,11 @@ import org.springframework.web.servlet.ModelAndView;
  */
 final class PageRenderer {
     private final BodyTree trees;
+    private final Places places;
 
-    PageRenderer(BodyTree trees) {
+    PageRenderer(BodyTree trees, Places places) {
         this.trees = trees;
+        this.places = places;
     }
 
     Object render(Response response, HttpServletResponse http) {
@@ -35,7 +37,7 @@ final class PageRenderer {
         // It says where the page is, or that there is none
         if (resource.location() != null || resource.code() >= 300 || resource.code() == 204) {
             var redirect = ResponseEntity.status(resource.code());
-            resource.headers().forEach(redirect::header);
+            places.headers(response).forEach(redirect::header);
 
             return redirect.build();
         }

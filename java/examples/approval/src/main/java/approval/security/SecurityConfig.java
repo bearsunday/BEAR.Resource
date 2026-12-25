@@ -2,6 +2,7 @@ package approval.security;
 
 import approval.domain.SampleData;
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -22,11 +23,12 @@ import tools.jackson.databind.json.JsonMapper;
 @Configuration
 @EnableMethodSecurity
 class SecurityConfig {
-    private final boolean api;
+    /** The path of the API, such as /api; empty without one. */
+    private final String api;
     private final JsonMapper json;
 
-    SecurityConfig(@Value("${bear.resource.http:}") String http, JsonMapper json) {
-        this.api = http.equals("app");
+    SecurityConfig(@Value("${bear.resource.http.app:}") String api, JsonMapper json) {
+        this.api = api;
         this.json = json;
     }
 
@@ -44,8 +46,8 @@ class SecurityConfig {
     @Profile("dev-login")
     SecurityFilterChain developmentLogin(HttpSecurity http, SignIn signIn, SampleData data) {
         LoggerFactory.getLogger(SecurityConfig.class).warn("dev-login: anyone can sign in as anyone. For development only.");
-        if (api) {
-            http.exceptionHandling(handling -> handling.authenticationEntryPoint(unauthorized()));
+        if (!api.isEmpty()) {
+            http.exceptionHandling(handling -> handling.defaultAuthenticationEntryPointFor(unauthorized(), this::isApi));
         }
 
         return common(http)
@@ -65,17 +67,21 @@ class SecurityConfig {
     }
 
     private AuthenticationEntryPoint unauthorized() {
-        return (request, response, e) -> refuse(response, 401, "ログインしてください");
+        return (request, response, e) -> refuse(request, response, 401, "ログインしてください");
     }
 
     /** What CSRF protection refuses comes here; an approver-only resource answers by itself. */
     private AccessDeniedHandler forbidden() {
-        return (request, response, e) -> refuse(response, 403, "送信を確かめられませんでした");
+        return (request, response, e) -> refuse(request, response, 403, "送信を確かめられませんでした");
+    }
+
+    private boolean isApi(HttpServletRequest request) {
+        return !api.isEmpty() && request.getRequestURI().startsWith(request.getContextPath() + api + "/");
     }
 
     /** A page is shown by error.html. */
-    private void refuse(HttpServletResponse response, int code, String message) throws IOException {
-        if (!api) {
+    private void refuse(HttpServletRequest request, HttpServletResponse response, int code, String message) throws IOException {
+        if (!isApi(request)) {
             response.sendError(code);
 
             return;

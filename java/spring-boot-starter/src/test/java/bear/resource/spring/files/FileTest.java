@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 
-@SpringBootTest(properties = {"bear.resource.http=app", "spring.profiles.active=prod"})
+@SpringBootTest(properties = {"bear.resource.http.app=/", "spring.profiles.active=prod"})
 @AutoConfigureMockMvc
 class FileTest {
     private static final byte[] BYTES = {1, 2, 3};

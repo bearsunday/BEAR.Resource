@@ -14,7 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
-@SpringBootTest(properties = "bear.resource.http=app")
+@SpringBootTest(properties = "bear.resource.http.app=/")
 @AutoConfigureMockMvc
 class AppEndpointTest {
     @Autowired

@@ -14,7 +14,7 @@ import org.springframework.test.context.TestPropertySource;
 
 /** The same stories through the _links of the API. */
 @ActiveProfiles("fake")
-@TestPropertySource(properties = "bear.resource.http=app")
+@TestPropertySource(properties = "bear.resource.http.app=/api")
 class ApiStoryTest extends AbstractHttpStoryTest {
     static List<Story> stories() {
         return Story.load("/kata/stories.json");
