@@ -10,7 +10,8 @@
       "products.1.stock": 0,
       "products.1.name": "木のお盆",
       "products.3.price": 1200
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "客が選んでカートに入れて注文する",
@@ -23,7 +24,8 @@
       "lines.#": 2,
       "address": "Asakusa",
       "paidAt": "null"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "同じものをもう一度入れると数が足される",
@@ -34,7 +36,8 @@
       "lines.#": 1,
       "lines.0.quantity": 5,
       "total": 6000
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "客がカートから出す",
@@ -44,7 +47,8 @@
     "body": {
       "lines.#": 0,
       "total": 0
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "客が注文を払う",
@@ -54,7 +58,8 @@
     "body": {
       "status": "paid",
       "total": 6000
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "客が払う前の注文をやめる",
@@ -63,7 +68,8 @@
     "path": "/order",
     "body": {
       "status": "cancelled"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "客が払った注文を送る前にやめる",
@@ -72,7 +78,8 @@
     "path": "/order",
     "body": {
       "status": "cancelled"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "客が届いたことを知らせて注文を終える",
@@ -81,7 +88,8 @@
     "path": "/order",
     "body": {
       "status": "received"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "店の人が送るべき注文を払われた順に見る",
@@ -92,7 +100,8 @@
       "orders.#": 2,
       "orders.0.orderId": "0d000003-5b7e-4c3a-9d21-6a8e4f2b0003",
       "orders.1.orderId": "0d000002-5b7e-4c3a-9d21-6a8e4f2b0002"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "店の人が払われた注文を送る",
@@ -102,7 +111,8 @@
     "body": {
       "status": "shipped",
       "trackingNumber": "JP-2003"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "店の人が送ったあとの注文に返金する",
@@ -111,7 +121,8 @@
     "path": "/shop-order",
     "body": {
       "status": "refunded"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "空のカートは注文できない",
@@ -121,7 +132,8 @@
     "body": {
       "message": "カートが空です",
       "cartId": "c0000002-7a4e-4b52-8f1d-3c5a9e200002"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "足りない数は払えない",
@@ -131,7 +143,8 @@
     "body": {
       "message": "在庫が足りません",
       "status": "placed"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "断られたカードでは払えない",
@@ -141,7 +154,8 @@
     "body": {
       "message": "カードが使えませんでした。別のカードで払ってください",
       "status": "placed"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "送ったあとはやめられない",
@@ -151,7 +165,8 @@
     "body": {
       "message": "この注文は、今の状態ではやめられません",
       "status": "shipped"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "払われていない注文は送れない",
@@ -161,7 +176,8 @@
     "body": {
       "message": "この注文は、今の状態では送れません",
       "status": "placed"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "やめた注文は払えない",
@@ -171,7 +187,8 @@
     "body": {
       "message": "この注文は、今の状態では払えません",
       "status": "cancelled"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "送っていない注文には返金できない",
@@ -181,6 +198,7 @@
     "body": {
       "message": "この注文は、今の状態では返金できません",
       "status": "paid"
-    }
+    },
+    "apiOnly": false
   }
 ]

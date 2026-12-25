@@ -1,0 +1,84 @@
+package orders;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.net.URI;
+import java.util.Map;
+import orders.domain.OrderQuery;
+import orders.domain.OrderStatus;
+import orders.domain.SampleData;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.test.context.TestPropertySource;
+import shopper.Refused;
+import shopper.Shopper;
+import shopper.State;
+
+/** Another program, which knows the URL of the entrance and no other, buys over HTTP. */
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@TestPropertySource(properties = "spring.datasource.url="
+        + "jdbc:sqlite:target/shopper.sqlite3?foreign_keys=on&transaction_mode=IMMEDIATE&busy_timeout=5000")
+class ShopperTest {
+    @LocalServerPort
+    private int port;
+
+    @Autowired
+    private SampleData data;
+
+    @Autowired
+    private OrderQuery orders;
+
+    private Shopper shopper;
+
+    @BeforeEach
+    void startAgain() {
+        data.reset();
+        shopper = new Shopper(entrance());
+    }
+
+    private URI entrance() {
+        return URI.create("http://localhost:" + port + "/");
+    }
+
+    private OrderStatus status(String orderId) {
+        return orders.order(orderId).orElseThrow().status();
+    }
+
+    private void theShopSends(String orderId) {
+        State.open(entrance().resolve("/shop-orders")).follow("goShopOrder", Map.of("orderId", orderId))
+                .follow("doShipOrder", Map.of("trackingNumber", "JP-1"));
+    }
+
+    @Test
+    void itBuysAndFinishesWhenTheParcelArrives() {
+        var orderId = shopper.order("湯のみ", 2, "東京都台東区浅草 1-1");
+        assertThat(status(orderId)).isEqualTo(OrderStatus.PLACED);
+
+        shopper.goOn(orderId, "tok_visa");
+        assertThat(status(orderId)).isEqualTo(OrderStatus.PAID);
+        shopper.goOn(orderId, "tok_visa");
+        assertThat(status(orderId)).isEqualTo(OrderStatus.PAID);
+
+        theShopSends(orderId);
+        shopper.goOn(orderId, "tok_visa");
+        assertThat(status(orderId)).isEqualTo(OrderStatus.RECEIVED);
+    }
+
+    @Test
+    void aRefusedCardIsToldAndAnotherOnePays() {
+        assertThatThrownBy(() -> shopper.goOn(AbstractStoryTest.PLACED, "tok_declined"))
+                .isInstanceOfSatisfying(Refused.class, e -> assertThat(e.code()).isEqualTo(402));
+
+        shopper.goOn(AbstractStoryTest.PLACED, "tok_visa");
+        assertThat(status(AbstractStoryTest.PLACED)).isEqualTo(OrderStatus.PAID);
+    }
+
+    @Test
+    void itTellsThatThereIsNotEnough() {
+        assertThatThrownBy(() -> shopper.goOn(AbstractStoryTest.TOO_MANY, "tok_visa")).hasMessageContaining("在庫が足りません");
+    }
+}
