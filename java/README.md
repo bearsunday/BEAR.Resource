@@ -42,11 +42,12 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 
 | ディレクトリ | 中身 |
 |---|---|
-| `core` | リソース、リンク、`@Embed`、クライアント。Spring に依存しない |
+| `core` | リソース、リンク、`@Embed`、クライアント。Spring に依存せず、単体でも使える（[`core/README.md`](core/README.md)） |
 | `spring-boot-starter` | `@ResourceUri` のクラスを Bean にし、起動時にリンクを検査する。HAL、Thymeleaf の画面、JSON Schema、ファイルの受け渡し |
 | `media-query` | インターフェイスと SQL ファイルを結ぶ（[Ray.MediaQuery](https://github.com/ray-di/Ray.MediaQuery) の考え方） |
 | `story` | ストーリーを、リソース、HAL、HTML のどれかでたどり、終わりの状態を確かめる。リソースでは、通った道も golden と比べる |
 | `cache` | `@Cacheable`、`@Purge`、`@Embed` の依存、ETag と 304（[`cache/README.md`](cache/README.md)） |
+| `examples/plain` | `core` だけで書いた小さなプログラム。Spring を使わない |
 | `examples/todo-domain` | エンティティ、Query と Command、SQL、Fake |
 | `examples/todo-bear` | 全ストーリーを、app と page のリソースで書いたもの |
 | `examples/approval` | 社内の稟議。ログイン、承認者だけの操作、資料の添付 |
