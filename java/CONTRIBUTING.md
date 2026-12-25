@@ -32,6 +32,6 @@ composer install -d tools/stree
    ./mvnw -Prelease -DskipTests -DaltDeploymentRepository=local::file:/tmp/bear-dist deploy
    ```
 
-   `/tmp/bear-dist` にあるのは 5 つのモジュールだけで、それぞれに jar、sources、javadoc、親を持たない pom がある。
+   `/tmp/bear-dist` にあるのは、ライブラリのモジュールだけで、それぞれに jar、sources、javadoc、親を持たない pom がある。
 
 Maven Central に出す設定（namespace の確認、GPG の署名、`central-publishing-maven-plugin`）は、まだありません。

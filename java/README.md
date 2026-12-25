@@ -49,6 +49,7 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 | `media-query` | インターフェイスと SQL ファイルを結ぶ（[Ray.MediaQuery](https://github.com/ray-di/Ray.MediaQuery) の考え方） |
 | `story` | ストーリーを、リソース、HAL、HTML のどれかでたどり、終わりの状態を確かめる。リソースでは、通った道も golden と比べる |
 | `cache` | `@CacheableResource`、`@DependsOnResource`、`@Purge`、`@Embed` の依存、ETag と 304（[`cache/README.md`](cache/README.md)） |
+| `openapi` | 宣言から OpenAPI 3.1 を作り、`/openapi.json` で答える（[`openapi/README.md`](openapi/README.md)） |
 | `examples/plain` | `core` だけで書いた小さなプログラム。Spring を使わない |
 | `examples/todo-domain` | エンティティ、Query と Command、SQL、Fake |
 | `examples/todo-bear` | 全ストーリーを、app と page のリソースで書いたもの |

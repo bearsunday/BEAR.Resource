@@ -1,0 +1,13 @@
+{
+  "description": "A note about a shop.",
+  "type": "object",
+  "required": ["text"],
+  "properties": {
+    "shopId": {"type": "integer", "minimum": 1},
+    "text": {"type": "string", "minLength": 1},
+    "color": {"type": "string"},
+    "size": {"type": ["integer", "null"]},
+    "kind": {"enum": ["memo", "alert"]},
+    "nobodyTakes": {"type": "string"}
+  }
+}

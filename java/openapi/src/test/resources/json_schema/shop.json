@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A shop that is open.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["shopId", "name", "address"],
+  "properties": {
+    "shopId": {"type": "integer"},
+    "name": {"$ref": "#/$defs/name"},
+    "address": {"$ref": "address.json#/$defs/line"}
+  },
+  "$defs": {"name": {"type": "string", "maxLength": 5}}
+}

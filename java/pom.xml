@@ -45,6 +45,7 @@
     <module>media-query</module>
     <module>story</module>
     <module>cache</module>
+    <module>openapi</module>
     <module>examples/plain</module>
     <module>examples/todo-domain</module>
     <module>examples/todo-bear</module>
@@ -62,6 +63,8 @@
       <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-media-query</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-cache</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-story</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-openapi</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-openapi</artifactId><version>${project.version}</version><type>test-jar</type></dependency>
       <dependency><groupId>io.github.bearsunday</groupId><artifactId>todo-domain</artifactId><version>${project.version}</version></dependency>
     </dependencies>
   </dependencyManagement>
