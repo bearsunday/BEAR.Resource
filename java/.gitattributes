@@ -1,0 +1,2 @@
+# The tests compare bytes: goldens, and CSV files with CRLF and Shift_JIS. Git must not change a line ending.
+* -text

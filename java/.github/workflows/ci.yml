@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  # The goldens have Japanese names. Without a UTF-8 locale, Maven leaves them out of the build
+  LC_ALL: C.UTF-8
+
+jobs:
+  verify:
+    # Has PHP 8.3 and Composer, which render the golden trees
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        java: [21, 25]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+      - run: composer install --no-interaction --no-progress -d tools/stree
+      - run: ./mvnw -B -ntp verify
+      - name: Build what a release distributes
+        if: matrix.java == 21
+        run: ./mvnw -B -ntp -Prelease -DskipTests package

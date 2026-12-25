@@ -1,10 +1,10 @@
 <?php
 
 /**
- * Writes what this repository's PHP client answers for its own test resources, for the Java client to be compared with.
+ * Writes what the PHP client of BEAR.Resource answers for its own test resources, for the Java client to be compared with.
  *
- * Usage, in the root of the repository after `composer install`:
- *   php java/tools/export-conformance.php > java/spring-boot-starter/src/test/resources/conformance.json
+ * Usage, with a clone of https://github.com/bearsunday/BEAR.Resource after `composer install` there (the package has no tests):
+ *   php tools/export-conformance.php <BEAR.Resource> > spring-boot-starter/src/test/resources/conformance.json
  */
 
 declare(strict_types=1);
@@ -15,7 +15,7 @@ use BEAR\Resource\Module\ResourceModule;
 use BEAR\Resource\ResourceInterface;
 use Ray\Di\Injector;
 
-require getcwd() . '/vendor/autoload.php';
+require $argv[1] . '/vendor/autoload.php';
 error_reporting(E_ALL & ~E_DEPRECATED);
 
 $uris = [
