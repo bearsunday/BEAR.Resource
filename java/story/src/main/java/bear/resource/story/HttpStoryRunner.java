@@ -239,24 +239,49 @@ public final class HttpStoryRunner {
         return null;
     }
 
-    /** What a browser sends on Enter: the hidden inputs and the first submit button. */
+    /**
+     * What a browser sends on Enter: the first submit button, and every field with a value the page has filled in. A
+     * field that is empty on the page is for the query of the story.
+     */
     private static Map<String, String> fields(Element form) {
         var fields = new LinkedHashMap<String, String>();
         var submitted = false;
-        for (var control : form.select("input, button")) {
+        for (var control : form.select("input, button, select, textarea")) {
             var type = control.attr("type").toLowerCase(Locale.ROOT);
             var submits = control.nameIs("button") ? !type.equals("button") && !type.equals("reset") : type.equals("submit") || type.equals("image");
-            if (submits && submitted || !submits && !type.equals("hidden")) {
+            if (submits && submitted || !submits && !type.equals("hidden") && !isFilledIn(control, type)) {
                 continue;
             }
 
             submitted |= submits;
             if (!type.equals("image") && !control.attr("name").isEmpty() && !control.hasAttr("disabled")) {
-                fields.put(control.attr("name"), control.attr("value"));
+                fields.put(control.attr("name"), value(control, type));
             }
         }
 
         return fields;
+    }
+
+    private static boolean isFilledIn(Element control, String type) {
+        return switch (type) {
+            case "button", "reset", "file" -> false;
+            case "checkbox", "radio" -> control.hasAttr("checked");
+            default -> !control.nameIs("button") && !value(control, type).isEmpty();
+        };
+    }
+
+    private static String value(Element control, String type) {
+        if (control.nameIs("select")) {
+            var chosen = control.selectFirst("option[selected]");
+
+            return chosen == null ? "" : chosen.hasAttr("value") ? chosen.attr("value") : chosen.text();
+        }
+
+        if (control.nameIs("textarea")) {
+            return control.wholeText().replaceFirst("^\\n", "");
+        }
+
+        return type.equals("checkbox") || type.equals("radio") ? control.hasAttr("value") ? control.attr("value") : "on" : control.attr("value");
     }
 
     /** A path and its query, without the fragment, which names a part of the page. */

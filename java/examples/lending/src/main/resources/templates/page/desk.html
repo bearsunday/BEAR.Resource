@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>今日の窓口 - 備品の貸し出し</title></head>
+<body>
+<main><section class="Desk">
+  <h1>今日の窓口 <time class="today" th:datetime="${today}" th:text="${@days.apply(today)}">1 月 15 日 (木)</time></h1>
+  <h2>渡すもの</h2>
+  <p th:if="${#lists.isEmpty(ready)}">ありません</p>
+  <div class="ready"><ul th:replace="~{parts :: loans(${ready}, true)}"></ul></div>
+  <h2>今日返るもの</h2>
+  <p th:if="${#lists.isEmpty(due)}">ありません</p>
+  <div class="due"><ul th:replace="~{parts :: loans(${due}, true)}"></ul></div>
+  <h2>延滞</h2>
+  <p th:if="${#lists.isEmpty(overdue)}">ありません</p>
+  <div class="overdue"><ul th:replace="~{parts :: loans(${overdue}, true)}"></ul></div>
+  <p><a href="/equipments" class="goEquipmentList">備品を探す</a></p>
+</section></main>
+</body>
+</html>

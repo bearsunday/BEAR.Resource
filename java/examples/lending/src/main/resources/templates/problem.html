@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>できませんでした - 備品の貸し出し</title></head>
+<body>
+<main><section>
+  <p role="alert" th:text="${message}">その備品は見つかりません</p>
+  <p th:if="${equipmentId}"><a th:href="@{/equipment(equipmentId=${equipmentId})}" class="goEquipment">備品のページで選び直す</a></p>
+  <p th:if="${loanId}"><a th:href="@{/loan(loanId=${loanId})}" class="goLoan">この貸し出しに戻る</a></p>
+  <p><a href="/equipments" class="goEquipmentList">備品を探す</a></p>
+</section></main>
+</body>
+</html>

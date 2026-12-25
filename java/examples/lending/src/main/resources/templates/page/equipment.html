@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title th:text="|${name} - 備品の貸し出し|">備品</title></head>
+<body>
+<main><section class="Equipment">
+  <nav><a th:with="link=${@hrefs.to('/equipments', {startOn: startOn, endOn: endOn})}" th:href="${link}" class="goEquipmentList">備品を探す</a></nav>
+  <h1 class="name" th:text="${name}">プロジェクター 1 号機</h1>
+  <p class="note" th:text="${note}">HDMI でつなぎます。</p>
+  <p th:if="${trouble}" class="notice">使えません: <span class="trouble" th:text="${trouble}">ランプがつきません</span></p>
+  <dl>
+    <div><dt>種類</dt><dd th:text="${@labels.categories[category]}">映像・音響</dd></div>
+    <div><dt>借りられる長さ</dt><dd><span class="maxDays" th:text="${maxDays}">7</span> 日まで</dd></div>
+    <div><dt><th:block th:if="${startOn}"><span th:replace="~{parts :: period(${startOn}, ${endOn})}">期間</span></th:block><th:block th:unless="${startOn}">今日</th:block></dt>
+      <dd class="availability" th:data-state="${availability}" th:text="${@labels.availability(availability)}">空いています</dd></div>
+  </dl>
+
+  <h2>ふさがっている期間</h2>
+  <p th:if="${#lists.isEmpty(taken)}">ありません</p>
+  <ul class="taken"><li th:each="one : ${taken}"><span th:replace="~{parts :: period(${one.startOn}, ${one.endOn})}">期間</span><span th:if="${one.overdue}" class="late">まだ返っていません</span></li></ul>
+
+  <form th:unless="${trouble}" method="post" th:action="@{/loans}" class="doReserve">
+    <h2>予約する</h2>
+    <input type="hidden" name="equipmentId" th:value="${equipmentId}">
+    <label>借りる日 <input type="date" name="startOn" required th:value="${startOn}" th:min="${@days.today}" th:max="${@days.lastStart}"></label>
+    <label>返す日 <input type="date" name="endOn" required th:value="${endOn}" th:min="${@days.today}"></label>
+    <button type="submit">予約する</button>
+  </form>
+
+  <div th:if="${@viewer.staff}" class="staff">
+    <h2>窓口の仕事</h2>
+    <p><a th:href="@{/equipment-loans(equipmentId=${equipmentId})}" class="goEquipmentLoanList">借りている人と、次に借りる人</a></p>
+    <form th:unless="${trouble}" method="post" th:action="@{/equipment-trouble}" class="doReportTrouble">
+      <input type="hidden" name="equipmentId" th:value="${equipmentId}">
+      <label>何が起きたか（200 文字まで。利用者にも見えます） <textarea name="trouble" required maxlength="200" rows="2"></textarea></label>
+      <button type="submit">壊れたので貸さない</button>
+    </form>
+    <form th:if="${trouble}" method="post" th:action="@{/equipment-repair}" class="doRepairEquipment">
+      <input type="hidden" name="equipmentId" th:value="${equipmentId}">
+      <button type="submit">直ったので戻す</button>
+    </form>
+  </div>
+</section></main>
+</body>
+</html>

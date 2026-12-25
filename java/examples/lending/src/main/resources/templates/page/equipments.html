@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>備品を探す - 備品の貸し出し</title></head>
+<body>
+<main><section class="EquipmentList">
+  <h1>備品を探す</h1>
+  <form method="get" th:action="@{/equipments}" class="goEquipmentList search">
+    <label>ことば <input type="search" name="keyword" maxlength="50" th:value="${keyword}"></label>
+    <label>種類
+      <select name="category">
+        <option value="">すべて</option>
+        <option th:each="kind : ${@labels.categories}" th:value="${kind.key}" th:text="${kind.value}" th:selected="${kind.key == category}">行事</option>
+      </select>
+    </label>
+    <label>借りる日 <input type="date" name="startOn" th:value="${startOn}" th:min="${@days.today}" th:max="${@days.lastStart}"></label>
+    <label>返す日 <input type="date" name="endOn" th:value="${endOn}" th:min="${@days.today}"></label>
+    <label class="check"><input type="checkbox" name="free" value="true" th:checked="${free}"> 空いているものだけ</label>
+    <button type="submit">探す</button>
+    <a href="/equipments">条件を消す</a>
+  </form>
+  <p class="asked"><span class="count" th:text="${count}">10</span> 件。
+    <th:block th:if="${startOn}"><span th:replace="~{parts :: period(${startOn}, ${endOn})}">期間</span>の空き</th:block><th:block th:unless="${startOn}">今日の空き</th:block></p>
+  <ul>
+    <li th:each="item : ${equipments}">
+      <a th:with="link=${@hrefs.to('/equipment', {equipmentId: item.equipmentId, startOn: startOn, endOn: endOn})}" th:href="${link}" class="goEquipment" th:text="${item.name}">プロジェクター 1 号機</a>
+      <span class="category" th:text="${@labels.categories[item.category]}">映像・音響</span>
+      <span class="availability" th:data-state="${item.availability}" th:text="${@labels.availability(item.availability)}">空いています</span>
+    </li>
+  </ul>
+  <nav class="pager" th:if="${lastPage > 1}">
+    <a th:if="${page > 1}" class="goEquipmentList" title="前のページ" th:with="link=${@hrefs.to('/equipments', {keyword: keyword, category: category, startOn: startOn, endOn: endOn, free: free, page: page - 1})}" th:href="${link}">前へ</a>
+    <span class="page" th:text="${page}">1</span> / <span class="lastPage" th:text="${lastPage}">2</span>
+    <a th:if="${page < lastPage}" class="goEquipmentList" title="次のページ" th:with="link=${@hrefs.to('/equipments', {keyword: keyword, category: category, startOn: startOn, endOn: endOn, free: free, page: page + 1})}" th:href="${link}">次へ</a>
+  </nav>
+</section></main>
+</body>
+</html>

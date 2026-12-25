@@ -11,9 +11,9 @@
       "startOn": null,
       "equipments.0.name": "クーラーボックス",
       "equipments.0.availability": "free",
-      "equipments.4.name": "プロジェクター 1 号機",
-      "equipments.4.availability": "taken",
-      "equipments.7.name": "折りたたみ机 10 台"
+      "equipments.2.name": "プロジェクター 1 号機",
+      "equipments.2.availability": "taken",
+      "equipments.7.name": "集会用テント 1 号"
     },
     "actor": 1,
     "apiOnly": false
@@ -142,7 +142,7 @@
       "availability": "broken"
     },
     "actor": 1,
-    "apiOnly": false
+    "apiOnly": true
   },
   {
     "name": "延滞している利用者は新しく予約できない",

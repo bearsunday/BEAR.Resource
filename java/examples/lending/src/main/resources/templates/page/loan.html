@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title th:text="|${equipmentName} - 備品の貸し出し|">貸し出し</title></head>
+<body>
+<main><section class="Loan" th:with="staff=${@viewer.staff}">
+  <nav><a th:if="${staff}" href="/desk" class="goDesk">今日の窓口</a> <a href="/loans" class="goMyLoanList">自分の貸し出し</a></nav>
+  <h1><a th:href="@{/equipment(equipmentId=${equipmentId})}" class="goEquipment equipmentName" th:text="${equipmentName}">プロジェクター 1 号機</a></h1>
+  <p th:if="${obstacle}" class="notice obstacle" th:text="${@labels.obstacle(obstacle)}">前の人から返っていません</p>
+  <dl>
+    <div><dt>状態</dt><dd><span class="state" th:data-state="${state}" th:text="${@labels.state(state)}">予約</span> <span th:if="${daysLate > 0}" class="late" th:text="|${daysLate} 日遅れ|">3 日遅れ</span></dd></div>
+    <div><dt>期間</dt><dd><span th:replace="~{parts :: period(${startOn}, ${endOn})}">期間</span></dd></div>
+    <div th:if="${returnedOn}"><dt>返した日</dt><dd><time class="returnedOn" th:datetime="${returnedOn}" th:text="${@days.apply(returnedOn)}">1 月 15 日 (木)</time></dd></div>
+    <div><dt>借りる人</dt><dd><span class="borrowerName" th:text="${borrowerName}">佐藤由美</span> <span class="phone" th:text="${phone}">090</span></dd></div>
+  </dl>
+  <form th:if="${staff and state == 'ready' and obstacle == null}" method="post" th:action="@{/loan-hand-over}" class="doHandOver">
+    <input type="hidden" name="loanId" th:value="${loanId}"><button type="submit">渡す</button>
+  </form>
+  <form th:if="${staff and (state == 'lent' or state == 'overdue')}" method="post" th:action="@{/loan-return}" class="doReturnLoan">
+    <input type="hidden" name="loanId" th:value="${loanId}"><button type="submit">返ってきた</button>
+  </form>
+  <form th:if="${state == 'lent'}" method="post" th:action="@{/loan-extend}" class="doExtendLoan">
+    <input type="hidden" name="loanId" th:value="${loanId}">
+    <label>新しい返す日 <input type="date" name="endOn" required th:min="${@days.after(endOn, 1)}"></label>
+    <button type="submit">延ばす</button>
+  </form>
+  <form th:if="${state == 'reserved' or state == 'ready'}" method="post" th:action="@{/loan-cancel}" class="doCancelLoan">
+    <input type="hidden" name="loanId" th:value="${loanId}"><button type="submit">予約を取り消す</button>
+  </form>
+</section></main>
+</body>
+</html>
