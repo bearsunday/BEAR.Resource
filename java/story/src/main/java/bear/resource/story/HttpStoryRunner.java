@@ -48,9 +48,6 @@ public final class HttpStoryRunner {
     private final HttpLog records;
     private @Nullable HttpLog log;
 
-    /** The address of the last answer, which the links of its page are read from. */
-    private URI at;
-
     public HttpStoryRunner(URI base, Map<String, String> headers) {
         this(base, headers, "/kata");
     }
@@ -71,15 +68,19 @@ public final class HttpStoryRunner {
     public HttpStoryRunner(URI base, Map<String, String> headers, String fixtureDir, Set<String> hidden) {
         this.hidden = Set.copyOf(hidden);
         this.base = base;
-        this.at = base;
         this.place = base.getRawPath().replaceFirst("/$", "");
         this.fixtureDir = fixtureDir;
         this.headers = Map.copyOf(headers);
-        this.records = new HttpLog(headers, hidden);
+        this.records = new HttpLog(base, headers, hidden);
     }
 
-    /** A response: what the user sees. The path is that of the application, without the path of the base. */
-    public record Page(int code, String path, String contentType, @Nullable String location, String view) {
+    /**
+     * A response: what the user sees.
+     *
+     * @param address where it came from, which its links are read from
+     * @param path that of the application, without the path of the base
+     */
+    public record Page(int code, URI address, String path, String contentType, @Nullable String location, String view) {
         boolean isJson() {
             return contentType.contains("json");
         }
@@ -102,7 +103,7 @@ public final class HttpStoryRunner {
 
             state.set(rel, absent ? json.nullNode() : json.readTree(linked.view()));
 
-            return new Page(code, path, contentType, location, state.toString());
+            return new Page(code, address, path, contentType, location, state.toString());
         }
 
         private boolean redirects() {
@@ -115,9 +116,12 @@ public final class HttpStoryRunner {
     private record Affordance(String method, String href, Map<String, Object> fields, Map<String, Object> entered) {
     }
 
-    /** Checks the code and the path of the end, the body where it is JSON, and the words of the {@code screen} where it is a page. */
+    /**
+     * Checks the code and the path of the end, the body where it is JSON, and the words of the {@code screen} where it is a
+     * page. The words are those of the Story Docs: what is hidden is {@code ***}.
+     */
     public Page run(Story story) {
-        var requests = new HttpLog(headers, hidden);
+        var requests = new HttpLog(base, headers, hidden);
         var way = headers.getOrDefault("Accept", "").contains("html") ? "html" : "http";
 
         return StoryOutput.recorded(story, way, () -> {
@@ -131,22 +135,24 @@ public final class HttpStoryRunner {
         });
     }
 
+    /** The log of the story that runs, which has seen its pages. */
+    private HttpLog record() {
+        return log == null ? records : log;
+    }
+
     private Page check(Story story) {
         var end = follow(story.uri(), Fixtures.files(story, fixtureDir));
         assertThat(end.code()).as("code of " + end.path()).isEqualTo(story.code());
         assertThat(end.path()).as("path").isEqualTo(story.path());
         if (end.isJson()) {
-            BodyAssert.assertBody(end.view(), story.body(), body -> records.body(end.code(), end.contentType(), body));
+            BodyAssert.assertBody(end.view(), story.body(), body -> record().body(end.code(), end.contentType(), body));
         } else {
-            // They may be copied from the Story Docs, where a link tells its address too
-            var address = base.resolve(place + end.path()).toString();
-            // Whole lines: a word like "Booked" is in many other lines
-            var said = '\n' + ScreenWords.of(end.view()) + '\n' + ScreenWords.told(end.view(), address, List.of()) + '\n';
+            var screen = record().body(end.code(), end.contentType(), end.view());
+            var address = ownPath(end.address().toString());
             for (var words : story.screen()) {
-                if (!said.contains('\n' + words.strip() + '\n')) {
-                    // Without what the record of the story hides
-                    var screen = ScreenWords.of(records.body(end.code(), end.contentType(), end.view()));
-                    throw new AssertionError("the words on the screen of %s%nshould have:%n%s%nbut are:%n%s".formatted(end.path(), words.strip(), screen));
+                // Whole lines: a word like "Booked" is in many other lines
+                if (!ScreenWords.has(screen, address.startsWith("/") ? HttpLog.HOST + address : address, words)) {
+                    throw new AssertionError("the words on the screen of %s%nshould have:%n%s%nbut are:%n%s".formatted(end.path(), words.strip(), ScreenWords.of(screen)));
                 }
             }
         }
@@ -208,7 +214,7 @@ public final class HttpStoryRunner {
         var fields = fields(query);
         var encoded = encoded(fields);
         var hasBody = !method.equals("GET") && !method.equals("DELETE");
-        at = base.resolve(hasBody || encoded.isEmpty() ? path : path + '?' + encoded);
+        var at = base.resolve(hasBody || encoded.isEmpty() ? path : path + '?' + encoded);
         var own = isOwn(at);
         var request = HttpRequest.newBuilder(at);
         if (own) {
@@ -233,6 +239,7 @@ public final class HttpStoryRunner {
 
             return new Page(
                     response.statusCode(),
+                    at,
                     path.startsWith(place + '/') ? path.substring(place.length()) : path,
                     response.headers().firstValue("Content-Type").orElse(""),
                     response.headers().firstValue("Location").orElse(null),
@@ -259,10 +266,10 @@ public final class HttpStoryRunner {
         var link = current.isJson() ? hal(step, current) : html(step, current);
         if (link == null) {
             throw new AssertionError("%s offers no rel:%s:%n%s".formatted(current.path(), step.rel(),
-                    records.body(current.code(), current.contentType(), current.view())));
+                    record().body(current.code(), current.contentType(), current.view())));
         }
 
-        var href = Href.parse(resolved(link.href()));
+        var href = Href.parse(ownPath(PageLinks.resolved(current.address(), link.href())));
         var query = new LinkedHashMap<>(link.fields());
         query.putAll(href.query());
         query.putAll(link.entered());
@@ -294,21 +301,6 @@ public final class HttpStoryRunner {
         return text.getBytes(StandardCharsets.UTF_8);
     }
 
-    /** An address of the page as a path of the server, with its query. */
-    private String resolved(String href) {
-        var address = href.split("#", 2)[0];
-        if (address.startsWith("/")) {
-            return address;
-        }
-
-        // The two that java.net.URI reads in its own way
-        if (address.isEmpty() || address.startsWith("?")) {
-            return at.getRawPath() + (address.isEmpty() && at.getRawQuery() != null ? '?' + at.getRawQuery() : address);
-        }
-
-        return ownPath(at.resolve(address).toString());
-    }
-
     /** A server may send the whole URL of its own path. */
     private String ownPath(String url) {
         var origin = base.resolve("/").toString();
@@ -331,9 +323,9 @@ public final class HttpStoryRunner {
     }
 
     private Page located(Page page) {
-        var location = page.location() == null ? null : ownPath(page.location());
+        var location = page.location() == null ? null : ownPath(PageLinks.resolved(page.address(), page.location()));
         if (location == null || !location.startsWith("/") || location.startsWith("//")) {
-            throw new AssertionError("%s answered %d with the Location %s; a link follows only a path".formatted(page.path(), page.code(), location == null ? null : records.urls(location)));
+            throw new AssertionError("%s answered %d with the Location %s; a link follows only a path".formatted(page.path(), page.code(), location == null ? null : record().urls(location)));
         }
 
         var href = Href.parse(location);
@@ -355,25 +347,24 @@ public final class HttpStoryRunner {
 
     private static @Nullable Affordance html(LinkStep step, Page page) {
         var offered = PageLinks.offered(step.rel(), Jsoup.parse(page.view()));
-        var element = PageLinks.meant(offered, step.query());
-        if (element == null) {
+        var meant = PageLinks.meant(offered, step.query());
+        if (meant == null) {
             return null;
         }
 
+        var element = meant.element();
         var isForm = element.nameIs("form");
         var posts = isForm && element.attr("method").equalsIgnoreCase("post");
-        // A row with a path of its own, /notes/7: a value it does not ask for was meant for another one
-        var isRow = offered.stream().map(PageLinks::path).distinct().count() > 1 || PageLinks.path(element).matches(".*\\d.*");
         var fields = isForm ? fields(element) : Map.<String, Object>of();
         var inQuery = Href.parse(PageLinks.address(element)).query();
         var entered = new LinkedHashMap<String, Object>();
         step.query().forEach((name, value) -> {
             var isAsked = fields.containsKey(name) || inQuery.containsKey(name) || element.select("[name]").eachAttr("name").contains(name);
-            if (!isAsked && PageLinks.isInPath(element, value.toString())) {
+            if (!isAsked && meant.has(name, value.toString())) {
                 return;
             }
 
-            if (!isAsked && isRow) {
+            if (!isAsked && meant.isForAnother(name, value.toString())) {
                 throw new AssertionError("%s offers rel:%s %d times, and none of them leads to %s=%s or asks for it".formatted(page.path(), step.rel(), offered.size(), name, value));
             }
 

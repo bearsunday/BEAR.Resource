@@ -180,12 +180,13 @@ record StoryReport(
     private static Step step(LinkStep link, String html) {
         var query = texts(link.query());
         var inputs = new LinkedHashMap<>(query);
-        var touched = PageLinks.meant(PageLinks.offered(link.rel(), Jsoup.parse(html)), query);
-        if (touched == null) {
+        var meant = PageLinks.meant(PageLinks.offered(link.rel(), Jsoup.parse(html)), query);
+        if (meant == null) {
             return new Step(link.rel(), "", inputs);
         }
 
-        inputs.entrySet().removeIf(entry -> PageLinks.holds(touched, entry.getKey(), entry.getValue()));
+        var touched = meant.element();
+        inputs.entrySet().removeIf(entry -> meant.has(entry.getKey(), entry.getValue()));
         var button = touched.nameIs("form") ? touched.selectFirst("button, input[type=submit]") : touched;
         var label = button == null ? "" : button.text().isEmpty() ? button.attr("value") : button.text();
         var row = touched.nameIs("form") ? touched.closest("li, tr") : null;
