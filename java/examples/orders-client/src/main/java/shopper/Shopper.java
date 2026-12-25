@@ -2,6 +2,7 @@ package shopper;
 
 import java.net.URI;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import tools.jackson.databind.JsonNode;
 
@@ -23,14 +24,16 @@ public final class Shopper {
                 .body().path("orderId").asString();
     }
 
-    /** Goes as far as it can now. Every step is offered in every state, so the status has to tell whose turn it is. */
+    /** Goes as far as it can now: does what it knows of that the order offers. */
     public State goOn(String orderId, String paymentToken) {
         var order = entrance.follow("goOrder", Map.of("orderId", orderId));
-        return switch (order.body().path("status").asString()) {
-            case "placed" -> order.follow("doPayOrder", Map.of("paymentToken", paymentToken));
-            case "shipped" -> order.follow("doReceiveOrder");
-            default -> order;
-        };
+        for (var step : List.of("doPayOrder", "doReceiveOrder")) {
+            if (order.offers(step)) {
+                order = order.follow(step, Map.of("paymentToken", paymentToken));
+            }
+        }
+
+        return order;
     }
 
     private static JsonNode row(JsonNode rows, String name) {

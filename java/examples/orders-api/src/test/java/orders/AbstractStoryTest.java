@@ -32,6 +32,7 @@ abstract class AbstractStoryTest {
     static final String PLACED = "0d000001-5b7e-4c3a-9d21-6a8e4f2b0001";
     static final String PAID = "0d000002-5b7e-4c3a-9d21-6a8e4f2b0002";
     static final String SHIPPED = "0d000004-5b7e-4c3a-9d21-6a8e4f2b0004";
+    static final String CANCELLED = "0d000006-5b7e-4c3a-9d21-6a8e4f2b0006";
     static final String TOO_MANY = "0d000007-5b7e-4c3a-9d21-6a8e4f2b0007";
 
     @Autowired
@@ -137,6 +138,22 @@ abstract class AbstractStoryTest {
 
         assertThat(payments.held(SHIPPED)).isZero();
         assertThat(stock("pot")).isEqualTo(1);
+    }
+
+    /** The link is not there any more, and who sends the request all the same is refused. */
+    @Test
+    void whatTheStateDoesNotAllowIsNeitherOfferedNorDone() {
+        assertThat(client.get("app://self/order?orderId=" + SHIPPED).resource().withheld()).contains("doCancelOrder");
+        refused(put("order-cancel", SHIPPED), "この注文は、今の状態ではやめられません", "shipped");
+        assertThat(client.get("app://self/order?orderId=" + CANCELLED).resource().withheld()).contains("doPayOrder");
+        refused(pay(CANCELLED, "tok_visa"), "この注文は、今の状態では払えません", "cancelled");
+        refused(put("order-receipt", PAID), "この注文は、今の状態では受け取れません", "paid");
+    }
+
+    private static void refused(Response response, String message, String status) {
+        assertThat(response.code()).isEqualTo(409);
+        assertThat(value(response, "message")).isEqualTo(message);
+        assertThat(value(response, "status")).isEqualTo(status);
     }
 
     @Test

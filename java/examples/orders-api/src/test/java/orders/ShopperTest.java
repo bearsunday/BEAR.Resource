@@ -5,11 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URI;
 import java.util.Map;
+import java.util.stream.Collectors;
 import orders.domain.OrderQuery;
 import orders.domain.OrderStatus;
 import orders.domain.SampleData;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -66,6 +69,21 @@ class ShopperTest {
         theShopSends(orderId);
         shopper.goOn(orderId, "tok_visa");
         assertThat(status(orderId)).isEqualTo(OrderStatus.RECEIVED);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "0d000001-5b7e-4c3a-9d21-6a8e4f2b0001, doPayOrder doCancelOrder",
+        "0d000002-5b7e-4c3a-9d21-6a8e4f2b0002, doCancelOrder",
+        "0d000004-5b7e-4c3a-9d21-6a8e4f2b0004, doReceiveOrder",
+        "0d000005-5b7e-4c3a-9d21-6a8e4f2b0005, ''",
+        "0d000006-5b7e-4c3a-9d21-6a8e4f2b0006, ''",
+    })
+    void anOrderOffersWhatCanBeDoneWithIt(String orderId, String transitions) {
+        var order = State.open(entrance()).follow("goOrder", Map.of("orderId", orderId));
+
+        assertThat(order.body().path("_links").propertyNames().stream().filter(rel -> rel.startsWith("do")).collect(Collectors.joining(" ")))
+                .isEqualTo(transitions);
     }
 
     @Test

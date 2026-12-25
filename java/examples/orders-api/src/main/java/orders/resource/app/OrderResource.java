@@ -6,10 +6,19 @@ import bear.resource.JsonSchema;
 import bear.resource.Link;
 import bear.resource.Resource;
 import bear.resource.ResourceUri;
+import java.util.Map;
+import java.util.Set;
 import orders.domain.OrderQuery;
+import orders.domain.OrderStatus;
 
 @ResourceUri("app://self/order")
 class OrderResource {
+    /** The states each transition starts from, as the WHERE of its statement has them. */
+    private static final Map<String, Set<OrderStatus>> FROM = Map.of(
+            "doPayOrder", Set.of(OrderStatus.PLACED),
+            "doCancelOrder", Set.of(OrderStatus.PLACED, OrderStatus.PAID),
+            "doReceiveOrder", Set.of(OrderStatus.SHIPPED));
+
     private final OrderQuery orders;
 
     OrderResource(OrderQuery orders) {
@@ -23,7 +32,11 @@ class OrderResource {
     @JsonSchema("order.json")
     Resource<OrderState> onGet(String orderId) {
         return orders.order(orderId)
-                .map(order -> Resource.ok(OrderState.of(order, orders.orderLines(orderId))))
+                .map(order -> Resource.ok(OrderState.of(order, orders.orderLines(orderId))).withhold(cannot(order.status())))
                 .orElseGet(() -> Problems.orderNotFound(orderId));
+    }
+
+    private static String[] cannot(OrderStatus status) {
+        return FROM.entrySet().stream().filter(transition -> !transition.getValue().contains(status)).map(Map.Entry::getKey).toArray(String[]::new);
     }
 }
