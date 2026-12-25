@@ -44,7 +44,7 @@ class StoryRunnerTest {
     @Test
     void theFileOfARowIsSentAndADownloadCanBeTheEnd() {
         var runner = new StoryRunner(ResourceClient.of(new Start(), new File()));
-        var story = new Story("No golden", "app://self/start#link=self:doAttach", 200, "/file", Map.of(), Map.of("attachment", "tests/fixtures/note.txt"), null, null, null, null, false);
+        var story = new Story("No golden", "app://self/start#link=self:doAttach", 200, "/file", Map.of(), Map.of("attachment", "tests/fixtures/note.txt"), null, null, null, null, false, null);
 
         assertThatThrownBy(() -> runner.run(story, "/kata/golden")).isInstanceOf(AssertionError.class).hasMessageContaining("No /kata/golden/no-golden");
         assertThat(received).isEqualTo("note.txt text/plain hello");

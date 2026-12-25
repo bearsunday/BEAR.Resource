@@ -62,6 +62,23 @@ class HttpStoryRunnerTest {
                     exchange.getResponseHeaders().add("Location", "/loop");
                     answer(exchange, 303, "text/html", "");
                 }
+                case "/redirect" -> {
+                    exchange.getResponseHeaders().add("Location", "http://localhost:" + server.getAddress().getPort() + "/home");
+                    answer(exchange, 302, "text/html", "");
+                }
+                case "/home" -> {
+                    exchange.getResponseHeaders().add("Location", "/notes/new");
+                    answer(exchange, 302, "text/html", "");
+                }
+                case "/notes" -> answer(exchange, 200, "text/html;charset=UTF-8", """
+                        <h1>Notes</h1><ul>
+                        <li><a class="goNote" href="/notes/7">Milk</a> <form class="doDelete" method="post" action="/notes/7/delete"><button>Delete</button></form></li>
+                        <li><a class="goNote" href="/notes/8">Bread</a> <form class="doDelete" method="post" action="/notes/8/delete"><button>Delete</button></form></li>
+                        </ul>""");
+                case "/notes/7" -> answer(exchange, 200, "text/html", "<form class=\"doDelete\" method=\"post\" action=\"/notes/7/delete\"><button>Delete</button></form>");
+                case "/notes/new" -> answer(exchange, 200, "text/html;charset=UTF-8", """
+                        <form class="doWrite" method="post"><input name="text"><button>Add</button></form>
+                        <a class="goHelp" href="help">?</a><a class="goLonger" href="?rows=9">+</a>""");
                 case "/api/hal" -> answer(exchange, 200, "application/hal+json", "{\"_links\": {\"goItem\": {\"href\": \"/api/item\"}}}");
                 case "/api/item" -> answer(exchange, 200, "application/hal+json", "{}");
                 default -> answer(exchange, 404, "text/html", "<a class=\"goItem\" href=\"/item\">x</a>");
@@ -137,6 +154,47 @@ class HttpStoryRunnerTest {
         assertThatThrownBy(() -> user.follow("app://self/loop")).isInstanceOf(AssertionError.class).hasMessageContaining("redirects again");
     }
 
+    /** What Spring answers for "redirect:/home", and what a browser does with it. */
+    @Test
+    void aFoundIsReadAsASeeOtherAndMayLeadToAnother() {
+        assertThat(user.follow("app://self/redirect").path()).isEqualTo("/notes/new");
+        assertThat(requests).containsExactly("GET /redirect", "GET /home", "GET /notes/new");
+    }
+
+    /** Where the path names the row, and not the query, the value of the story tells which row it is. */
+    @Test
+    void theRowIsTheOneWhosePathHasTheValueOfTheStory() {
+        user.follow("app://self/notes#link=self:goNote?noteId=8");
+        user.follow("app://self/notes#link=self:doDelete?noteId=8");
+
+        assertThat(requests).containsExactly("GET /notes", "GET /notes/8", "GET /notes", "POST /notes/8/delete");
+    }
+
+    @Test
+    void aRowThatIsNotThereIsNotTheFirstOne() {
+        assertThatThrownBy(() -> user.follow("app://self/notes#link=self:doDelete?noteId=9")).isInstanceOf(AssertionError.class)
+                .hasMessageContaining("rel:doDelete").hasMessageContaining("noteId=9");
+        assertThatThrownBy(() -> user.follow("app://self/notes/7#link=self:doDelete?noteId=9")).as("the only one").isInstanceOf(AssertionError.class);
+        assertThat(requests).containsExactly("GET /notes", "GET /notes/7");
+    }
+
+    @Test
+    void anAddressIsReadFromWhereThePageIs() {
+        user.follow("app://self/notes/new?rows=5#link=self:doWrite?text=Milk");
+        user.follow("app://self/notes/new#link=self:goLonger");
+        user.follow("app://self/notes/new#link=self:goHelp");
+
+        assertThat(requests).containsExactly("GET /notes/new?rows=5", "POST /notes/new rows=5&text=Milk",
+                "GET /notes/new", "GET /notes/new?rows=9", "GET /notes/new", "GET /notes/help");
+    }
+
+    @Test
+    void theWordsOnTheLastScreenAreComparedWithTheStory() {
+        user.run(screen("Notes", "Milk\nDelete\nBread"));
+
+        assertThatThrownBy(() -> user.run(screen("Mil"))).as("a part of a line").isInstanceOf(AssertionError.class).hasMessageContaining("screen");
+    }
+
     @Test
     void theEndIsComparedWithTheStory() {
         user.run(story(Map.of("item.done", true)));
@@ -156,14 +214,14 @@ class HttpStoryRunnerTest {
 
     @Test
     void theFileOfARowIsReadFromTheFixtures() {
-        user.run(new Story("s", "app://self/page#link=self:doSave", 200, "/item", Map.of(), Map.of("attachment", "tests/fixtures/note.txt"), null, null, null, null, false));
+        user.run(new Story("s", "app://self/page#link=self:doSave", 200, "/item", Map.of(), Map.of("attachment", "tests/fixtures/note.txt"), null, null, null, null, false, null));
 
         assertThat(requests.get(1)).contains("filename=\"note.txt\"\r\nContent-Type: text/plain\r\n\r\nhello");
     }
 
     @Test
     void aBodyThatIsNotJsonIsNotCompared() {
-        assertThat(user.run(new Story("s", "app://self/page", 200, "/page", Map.of("x", 1), null, null, null, null, null, false)).isJson()).isFalse();
+        assertThat(user.run(new Story("s", "app://self/page", 200, "/page", Map.of("x", 1), null, null, null, null, null, false, null)).isJson()).isFalse();
     }
 
     @Test
@@ -177,6 +235,10 @@ class HttpStoryRunnerTest {
     }
 
     private static Story story(Map<String, Object> body) {
-        return new Story("A story", "app://self/hal#link=self:goItem?id=1", 200, "/item", body, null, null, null, null, null, false);
+        return new Story("A story", "app://self/hal#link=self:goItem?id=1", 200, "/item", body, null, null, null, null, null, false, null);
+    }
+
+    private static Story screen(String... words) {
+        return new Story("s", "app://self/notes", 200, "/notes", Map.of(), null, null, null, null, null, false, List.of(words));
     }
 }

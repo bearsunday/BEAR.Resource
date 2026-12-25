@@ -51,7 +51,7 @@ final class HttpLog {
         boolean leadsTo(Exchange next) {
             var location = headers.get("location");
 
-            return (code == 303 || code == 201) && location != null && next.method().equals("GET")
+            return (code == 303 || code == 201 || code == 301 || code == 302) && location != null && next.method().equals("GET")
                     && URI.create(location).getRawPath().equals(next.uri().getRawPath());
         }
     }

@@ -10,6 +10,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,8 @@ import org.junit.jupiter.api.io.TempDir;
 class StoryDocsTest {
     private static final String ROWS = """
             [{"name": "Docs: a memo is written", "uri": "app://self/memos#link=self:doWrite?text=Milk", "code": 200, "path": "/memos",
-              "body": {"memos.0.text": "Milk"}, "description": "It comes first.", "actor": 1, "flow": ["flow-write"], "apiOnly": false},
+              "body": {"memos.0.text": "Milk"}, "description": "It comes first.", "actor": 1, "flow": ["flow-write"],
+              "screen": ["Memos\\nMemos of Hanako"]},
              {"name": "Docs: an empty memo is refused", "uri": "app://self/memos#link=self:doWrite?text=", "code": 400, "path": "/memos",
               "body": {}, "flow": ["flow-write"], "apiOnly": false},
              {"name": "Docs: nobody ran this", "uri": "app://self/memos", "code": 200, "path": "/memos", "body": {}, "flow": [], "apiOnly": true}]""";
@@ -69,6 +71,8 @@ class StoryDocsTest {
                 .contains("- [A new memo comes first.](rules.md#a-new-memo-comes-first)")
                 .contains("1. **Add** `doWrite`\n    - Text: Milk\n")
                 .contains("| memos.0.text | Milk |  |")
+                .contains("> The values were not compared")
+                .contains("On the screen:\n\n- Memos<br>Memos of Hanako\n")
                 .contains("Signed in as: Hanako")
                 .contains("<b>Memos of Hanako</b> <code>Memos</code>")
                 .contains("```text\nMemos\nMemos of Hanako\nMilk\nText []\nAdd\n```");
@@ -115,6 +119,41 @@ class StoryDocsTest {
         Files.writeString(dir.resolve("stories.md"), RULES);
         docs();
         assertThat(dir.resolve("out/mine.md")).exists();
+    }
+
+    /** A row of an application without an API has no body: the rules tell what the screen says. */
+    @Test
+    void theEndOfAStoryWithoutABodyIsItsScreen() throws IOException {
+        Files.writeString(dir.resolve("stories.json"), ROWS.replace("\"body\": {\"memos.0.text\": \"Milk\"},", ""));
+        run("Milk");
+        // And they are found beside the rules, without an option
+        StoryDocs.main("--rules=" + dir.resolve("stories.md"), "--alps=" + dir.resolve("alps.json"), "--out=" + dir.resolve("out"), "--node=");
+
+        assertThat(doc("rules")).contains("It comes first. | `200` Memos<br>Memos of Hanako |");
+        assertThat(doc("docs-a-memo-is-written")).doesNotContain("were not compared");
+    }
+
+    @Test
+    void theWordsTellWhatCanBeChosen() {
+        assertThat(StoryReport.visibleText("""
+                <label><input type="radio" value="9">09:00</label><label><input type="radio" value="10" disabled>10:00</label>
+                <label><input type="checkbox" value="1" checked>All</label>""")).isEqualTo("[ ] 09:00\n[-] 10:00\n[*] All");
+    }
+
+    @Test
+    void aChoiceIsNamedByItsLegend() {
+        var log = """
+                curl -s -i 'http://localhost:8080/slots'
+
+                HTTP/1.1 200
+                Content-Type: text/html
+
+                <form class="goAsk"><fieldset><legend>Time</legend><label><input type="radio" name="time" value="9"><span>09:00</span></label></fieldset>
+                <input type="radio" name="kind" value="a"><button>Next</button></form>
+                """;
+        var story = Story.of("[{\"name\": \"s\", \"uri\": \"app://self/slots#link=self:goAsk?time=9&kind=a\", \"code\": 200, \"path\": \"/ask\"}]").getFirst();
+
+        assertThat(StoryReport.of(story, List.of(), "", false, "", "", log, Map.of()).steps().getFirst().inputs()).containsOnly(Map.entry("Time", "9"), Map.entry("kind", "a"));
     }
 
     private void docs() {

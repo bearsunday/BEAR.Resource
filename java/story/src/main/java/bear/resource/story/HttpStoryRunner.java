@@ -28,11 +28,14 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Follows a story over HTTP with the links the responses offer: {@code _links} of HAL, or the {@code <a>} and
- * {@code <form>} of a page that have the rel as a class. The rules are those of BEAR.DevTools' LinkFollower.
+ * {@code <form>} of a page that have the rel as a class. The rules are those of BEAR.DevTools' LinkFollower, and where a
+ * page has several elements with the rel, the one that holds the values of the story is the one the user means.
  *
  * <p>One runner is one user: it keeps the cookies.
  */
 public final class HttpStoryRunner {
+    private static final int REDIRECTS = 5;
+
     private final HttpClient http = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER).cookieHandler(new CookieManager()).build();
     private final URI base;
@@ -42,6 +45,9 @@ public final class HttpStoryRunner {
     private final Map<String, String> headers;
     private final String fixtureDir;
     private @Nullable HttpLog log;
+
+    /** The address of the last answer, which the links of its page are read from. */
+    private URI at;
 
     public HttpStoryRunner(URI base, Map<String, String> headers) {
         this(base, headers, "/kata");
@@ -54,6 +60,7 @@ public final class HttpStoryRunner {
      */
     public HttpStoryRunner(URI base, Map<String, String> headers, String fixtureDir) {
         this.base = base;
+        this.at = base;
         this.place = base.getRawPath().replaceFirst("/$", "");
         this.fixtureDir = fixtureDir;
         this.headers = Map.copyOf(headers);
@@ -66,15 +73,16 @@ public final class HttpStoryRunner {
         }
 
         private boolean redirects() {
-            return code == 303 || code == 201 && location != null;
+            // 301 and 302 as a browser reads them, and not as a client that repeats the POST
+            return code == 303 || (code == 201 || code == 301 || code == 302) && location != null;
         }
     }
 
     /** What a rel of a page leads to, with the fields a browser sends with it. */
-    private record Affordance(String method, String href, Map<String, Object> fields) {
+    private record Affordance(String method, String href, Map<String, Object> fields, Map<String, Object> entered) {
     }
 
-    /** Checks the code and the path of the end, and the body where it is JSON. */
+    /** Checks the code and the path of the end, the body where it is JSON, and the words of the {@code screen} where it is a page. */
     public Page run(Story story) {
         var requests = new HttpLog(headers);
         var way = headers.getOrDefault("Accept", "").contains("html") ? "html" : "http";
@@ -96,6 +104,10 @@ public final class HttpStoryRunner {
         assertThat(end.path()).as("path").isEqualTo(story.path());
         if (end.isJson()) {
             BodyAssert.assertBody(end.view(), story.body());
+        } else {
+            // Whole lines: a word like "Booked" is in many other lines
+            var screen = '\n' + StoryReport.visibleText(end.view()) + '\n';
+            story.screen().forEach(words -> assertThat(screen).as("the words on the screen").contains('\n' + words.strip() + '\n'));
         }
 
         return end;
@@ -157,7 +169,8 @@ public final class HttpStoryRunner {
         var fields = fields(query);
         var encoded = encoded(fields);
         var hasBody = !method.equals("GET") && !method.equals("DELETE");
-        var request = HttpRequest.newBuilder(base.resolve(hasBody || encoded.isEmpty() ? path : path + '?' + encoded));
+        at = base.resolve(hasBody || encoded.isEmpty() ? path : path + '?' + encoded);
+        var request = HttpRequest.newBuilder(at);
         headers.forEach(request::setHeader);
         if (!hasBody) {
             request.method(method, HttpRequest.BodyPublishers.noBody());
@@ -190,18 +203,18 @@ public final class HttpStoryRunner {
     }
 
     /** The request the link of a step makes, with the query of the story over the fields of the page. */
-    private static Affordance request(LinkStep step, Page current) {
-        var link = current.isJson() ? hal(step.rel(), current) : html(step.rel(), current);
+    private Affordance request(LinkStep step, Page current) {
+        var link = current.isJson() ? hal(step, current) : html(step, current);
         if (link == null) {
             throw new AssertionError("%s offers no rel:%s:%n%s".formatted(current.path(), step.rel(), current.view()));
         }
 
-        var href = Href.parse(link.href());
+        var href = Href.parse(resolved(link.href()));
         var query = new LinkedHashMap<>(link.fields());
         query.putAll(href.query());
-        query.putAll(step.query());
+        query.putAll(link.entered());
 
-        return new Affordance(link.method(), href.path(), query);
+        return new Affordance(link.method(), href.path(), query, Map.of());
     }
 
     private static List<byte[]> multipart(String boundary, List<Field> fields, Map<String, UploadedFile> files) {
@@ -228,34 +241,55 @@ public final class HttpStoryRunner {
         return text.getBytes(StandardCharsets.UTF_8);
     }
 
-    /** The page itself, or the one the Location of a 303 or a 201 names. */
-    private Page locate(Page page) {
-        if (!page.redirects()) {
-            return page;
+    /** An address of the page as a path of the server, with its query. */
+    private String resolved(String href) {
+        var address = href.split("#", 2)[0];
+        if (address.startsWith("/")) {
+            return address;
         }
 
-        var location = page.location();
-        // A server may send the whole URL of its own path
+        // The two that java.net.URI reads in its own way
+        if (address.isEmpty() || address.startsWith("?")) {
+            return at.getRawPath() + (address.isEmpty() && at.getRawQuery() != null ? '?' + at.getRawQuery() : address);
+        }
+
+        return ownPath(at.resolve(address).toString());
+    }
+
+    /** A server may send the whole URL of its own path. */
+    private String ownPath(String url) {
         var origin = base.resolve("/").toString();
-        if (location != null && location.startsWith(origin)) {
-            location = location.substring(origin.length() - 1);
-        }
 
-        if (location == null || !location.startsWith("/") || location.startsWith("//")) {
-            throw new AssertionError("%s answered %d with the Location %s; a link follows only a path".formatted(page.path(), page.code(), location));
-        }
+        return url.startsWith(origin) ? url.substring(origin.length() - 1) : url;
+    }
 
-        var href = Href.parse(location);
-        var located = send("GET", href.path(), href.query(), Map.of());
-        if (located.redirects()) {
-            throw new AssertionError(located.path() + ", the Location of " + page.path() + ", redirects again");
+    /** The page itself, or the one the Location of a redirect or a 201 names. */
+    private Page locate(Page page) {
+        var located = page;
+        for (var redirects = 0; located.redirects(); redirects++) {
+            if (redirects == REDIRECTS) {
+                throw new AssertionError(located.path() + ", where " + page.path() + " leads to, redirects again and again");
+            }
+
+            located = located(located);
         }
 
         return located;
     }
 
-    private static @Nullable Affordance hal(String rel, Page page) {
-        var link = JsonMapper.shared().readTree(page.view()).path("_links").path(rel);
+    private Page located(Page page) {
+        var location = page.location() == null ? null : ownPath(page.location());
+        if (location == null || !location.startsWith("/") || location.startsWith("//")) {
+            throw new AssertionError("%s answered %d with the Location %s; a link follows only a path".formatted(page.path(), page.code(), location));
+        }
+
+        var href = Href.parse(location);
+
+        return send("GET", href.path(), href.query(), Map.of());
+    }
+
+    private static @Nullable Affordance hal(LinkStep step, Page page) {
+        var link = JsonMapper.shared().readTree(page.view()).path("_links").path(step.rel());
         if (!link.path("href").isString()) {
             return null;
         }
@@ -263,23 +297,37 @@ public final class HttpStoryRunner {
         // What the template asks for comes with the query of the story
         var href = link.path("href").asString().replaceAll("\\{[^}]*}", "");
 
-        return new Affordance(link.path("method").asString("get").toUpperCase(Locale.ROOT), href, Map.of());
+        return new Affordance(link.path("method").asString("get").toUpperCase(Locale.ROOT), href, Map.of(), step.query());
     }
 
-    private static @Nullable Affordance html(String rel, Page page) {
-        for (var element : Jsoup.parse(page.view()).select("a[href], area[href], link[href], form[action]")) {
-            if (!element.hasClass(rel) && !element.attr("rel").matches("(?:.*\\s)?" + rel + "(?:\\s.*)?")) {
-                continue;
-            }
-
-            if (!element.nameIs("form")) {
-                return new Affordance("GET", element.attr("href"), Map.of());
-            }
-
-            return new Affordance(element.attr("method").equalsIgnoreCase("post") ? "POST" : "GET", element.attr("action"), fields(element));
+    private static @Nullable Affordance html(LinkStep step, Page page) {
+        var offered = PageLinks.offered(step.rel(), Jsoup.parse(page.view()));
+        var element = PageLinks.meant(offered, step.query());
+        if (element == null) {
+            return null;
         }
 
-        return null;
+        var isForm = element.nameIs("form");
+        var posts = isForm && element.attr("method").equalsIgnoreCase("post");
+        // A row with a path of its own, /notes/7: a value it does not ask for was meant for another one
+        var isRow = offered.stream().map(PageLinks::path).distinct().count() > 1 || PageLinks.path(element).matches(".*\\d.*");
+        var fields = isForm ? fields(element) : Map.<String, Object>of();
+        var inQuery = Href.parse(PageLinks.address(element)).query();
+        var entered = new LinkedHashMap<String, Object>();
+        step.query().forEach((name, value) -> {
+            var isAsked = fields.containsKey(name) || inQuery.containsKey(name) || element.select("[name]").eachAttr("name").contains(name);
+            if (!isAsked && PageLinks.isInPath(element, value.toString())) {
+                return;
+            }
+
+            if (!isAsked && isRow) {
+                throw new AssertionError("%s offers rel:%s %d times, and none of them leads to %s=%s or asks for it".formatted(page.path(), step.rel(), offered.size(), name, value));
+            }
+
+            entered.put(name, value);
+        });
+
+        return new Affordance(posts ? "POST" : "GET", PageLinks.address(element), fields, entered);
     }
 
     /**

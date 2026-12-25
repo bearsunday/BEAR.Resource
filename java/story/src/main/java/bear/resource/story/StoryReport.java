@@ -21,12 +21,14 @@ import tools.jackson.databind.json.JsonMapper;
  * What is known of one story after a run.
  *
  * @param failures how the story failed, or null when no test ran it
+ * @param isCompared whether the body was compared: a page has none
  * @param tree the tree of this run, or the golden when no test made one
  */
 record StoryReport(
         Story story,
         List<Rules.Rule> rules,
         @Nullable String failures,
+        boolean isCompared,
         String tree,
         String httpLog,
         String htmlLog,
@@ -88,7 +90,7 @@ record StoryReport(
         return story.slug();
     }
 
-    static StoryReport of(Story story, List<Rules.Rule> rules, @Nullable String failures, String tree, String httpLog, String htmlLog, Map<String, String> states) {
+    static StoryReport of(Story story, List<Rules.Rule> rules, @Nullable String failures, boolean isCompared, String tree, String httpLog, String htmlLog, Map<String, String> states) {
         var links = AppUri.parse(story.uri()).links();
         var pages = answers(htmlLog);
         var steps = new ArrayList<Step>();
@@ -104,7 +106,7 @@ record StoryReport(
             }
         }
 
-        return new StoryReport(story, rules, failures, tree, httpLog, htmlLog, steps, screens);
+        return new StoryReport(story, rules, failures, isCompared, tree, httpLog, htmlLog, steps, screens);
     }
 
     /** The answers the story stops at: a redirect the runner follows by itself is not one. */
@@ -137,15 +139,13 @@ record StoryReport(
         return states;
     }
 
-    /** The paths the story went through, as the tree tells them; the last is where it ended. */
+    /** The paths the story went through, as the tree tells them, or the screens where there is none; the last is where it ended. */
     List<String> paths() {
         var paths = new ArrayList<String>();
         if (tree.startsWith("link_request ")) {
-            PAGE.matcher(tree).results().map(match -> match.group(1)).forEach(path -> {
-                if (paths.isEmpty() || !paths.getLast().equals(path)) {
-                    paths.add(path);
-                }
-            });
+            PAGE.matcher(tree).results().map(match -> match.group(1)).forEach(path -> add(paths, path));
+        } else {
+            screens.forEach(screen -> add(paths, screen.path()));
         }
 
         if (paths.isEmpty() || !paths.getLast().equals(story.path())) {
@@ -157,6 +157,12 @@ record StoryReport(
         }
 
         return paths;
+    }
+
+    private static void add(List<String> paths, String path) {
+        if (paths.isEmpty() || !paths.getLast().equals(path)) {
+            paths.add(path);
+        }
     }
 
     /** The values the row compares with the body. */
@@ -171,26 +177,12 @@ record StoryReport(
     private static Step step(LinkStep link, String html) {
         var query = texts(link.query());
         var inputs = new LinkedHashMap<>(query);
-        Element best = null;
-        var found = -1;
-        for (var element : Jsoup.parse(html).select("a[href], form[action]")) {
-            if (!element.hasClass(link.rel()) && !element.attr("rel").equals(link.rel())) {
-                continue;
-            }
-
-            var given = (int) query.entrySet().stream().filter(entry -> holds(element, entry.getKey(), entry.getValue())).count();
-            if (given > found) {
-                best = element;
-                found = given;
-            }
-        }
-
-        if (best == null) {
+        var touched = PageLinks.meant(PageLinks.offered(link.rel(), Jsoup.parse(html)), query);
+        if (touched == null) {
             return new Step(link.rel(), "", inputs);
         }
 
-        var touched = best;
-        inputs.entrySet().removeIf(entry -> holds(touched, entry.getKey(), entry.getValue()));
+        inputs.entrySet().removeIf(entry -> PageLinks.holds(touched, entry.getKey(), entry.getValue()));
         var button = touched.nameIs("form") ? touched.selectFirst("button, input[type=submit]") : touched;
         var label = button == null ? "" : button.text().isEmpty() ? button.attr("value") : button.text();
         var row = touched.nameIs("form") ? touched.closest("li, tr") : null;
@@ -201,26 +193,25 @@ record StoryReport(
         return new Step(link.rel(), name == null ? label : name.text() + " / " + label, named);
     }
 
-    private static boolean holds(Element element, String name, String value) {
-        if (!element.nameIs("form")) {
-            return ("&" + element.attr("href").replaceFirst("^[^?]*\\?", "") + "&").contains("&" + name + "=" + value + "&");
-        }
-
-        return element.select("input[type=hidden]").stream().anyMatch(input -> input.attr("name").equals(name) && input.attr("value").equals(value));
-    }
-
     private static String label(Element form, String field) {
         for (var control : form.select("input, select, textarea")) {
-            var label = control.closest("label");
-            if (control.attr("name").equals(field) && label != null) {
-                return label.ownText().strip();
+            if (!control.attr("name").equals(field)) {
+                continue;
             }
+
+            var label = control.closest("label");
+            var legend = control.closest("fieldset") == null ? null : control.closest("fieldset").selectFirst("legend");
+            // The label of a radio button is one of the values
+            var name = control.attr("type").equals("radio") ? legend == null ? "" : legend.text() : label == null ? "" : label.ownText().strip();
+
+            return name.isEmpty() ? field : name;
         }
 
         return field;
     }
 
-    private static String visibleText(String html) {
+    /** The words on a page, one block a line, with what the fields hold. */
+    static String visibleText(String html) {
         var text = new StringBuilder();
         var body = Jsoup.parse(html).body();
         body.select("[hidden], script, style, template, input[type=hidden]").remove();
@@ -231,7 +222,10 @@ record StoryReport(
                     text.append(words.text());
                 } else if (node instanceof Element element) {
                     breakLine(element);
-                    if (element.nameIs("input") && !element.attr("type").equals("file")) {
+                    if (element.nameIs("input") && List.of("radio", "checkbox").contains(element.attr("type"))) {
+                        // The label tells the value; that it cannot be chosen is told by nothing else
+                        text.append(element.hasAttr("disabled") ? " [-] " : element.hasAttr("checked") ? " [*] " : " [ ] ");
+                    } else if (element.nameIs("input") && !element.attr("type").equals("file")) {
                         text.append(" [").append(element.attr("value")).append(']');
                     } else if (element.nameIs("option")) {
                         text.append(element.hasAttr("selected") ? "* " : " ");

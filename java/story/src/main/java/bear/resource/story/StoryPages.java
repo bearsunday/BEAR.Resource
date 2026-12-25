@@ -238,6 +238,9 @@ final class StoryPages {
         }
 
         var message = report.checks().get("message");
+        if (report.checks().isEmpty() && !report.story().screen().isEmpty()) {
+            return "`" + report.story().code() + "` " + report.story().screen().stream().map(StoryPages::inline).collect(Collectors.joining("<br>"));
+        }
 
         return "`" + report.story().code() + "` " + (message == null
                 ? report.checks().entrySet().stream().map(check -> inline(check.getKey()) + ": " + inline(check.getValue())).collect(Collectors.joining("<br>"))
@@ -317,6 +320,15 @@ final class StoryPages {
                     .append(screen == null ? " |\n| --- | --- |\n" : " |\n| --- | --- | --- |\n");
             report.checks().forEach((name, value) -> text.append("| ").append(inline(name)).append(" | ").append(inline(value))
                     .append(screen == null ? "" : " | " + inline(screen.shown(name))).append(" |\n"));
+            text.append('\n');
+            if (report.passed() && !report.isCompared()) {
+                text.append("> ").append(say("The values were not compared: this run followed the story on the pages alone.", "値は比べていない。この実行では、画面だけでたどった。")).append("\n\n");
+            }
+        }
+
+        if (!report.story().screen().isEmpty()) {
+            text.append(say("On the screen:", "画面にある言葉:")).append("\n\n");
+            report.story().screen().forEach(words -> text.append("- ").append(inline(words)).append('\n'));
             text.append('\n');
         }
 
