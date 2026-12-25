@@ -53,7 +53,7 @@ class StoryRunnerTest {
     /** The tree that is left for the reader to accept is one to commit. */
     @Test
     void whatIsHiddenIsNotInTheTree() throws IOException {
-        var story = new Story("A secret", "app://self/guest?partnerPhone=0123", 200, "/guest", Map.of(), null, null, null, null, null, false);
+        var story = new Story("A secret", "app://self/guest?partnerPhone=0123", 200, "/guest", Map.of(), null, null, null, null, null, false, null);
         var runner = new StoryRunner(ResourceClient.of(new Guest()), Set.of("phone"));
 
         assertThatThrownBy(() -> runner.run(story, "/kata/golden")).hasMessageContaining("[FILTERED]").message().doesNotContain("0123");
