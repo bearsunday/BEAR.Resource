@@ -102,6 +102,13 @@
         }
       },
       {
+        "id": "nextStep",
+        "title": "Next Step",
+        "doc": {
+          "value": "The transition the reader is expected to take now. Absent when it is somebody else's turn, or nobody's."
+        }
+      },
+      {
         "id": "Entrance",
         "title": "Entrance",
         "doc": {
@@ -214,6 +221,9 @@
             "href": "#closedAt"
           },
           {
+            "href": "#nextStep"
+          },
+          {
             "href": "#goEntrance"
           },
           {
@@ -287,6 +297,9 @@
           },
           {
             "href": "#closedAt"
+          },
+          {
+            "href": "#nextStep"
           },
           {
             "href": "#goShopOrderList"

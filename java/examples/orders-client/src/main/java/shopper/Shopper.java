@@ -2,8 +2,9 @@ package shopper;
 
 import java.net.URI;
 import java.util.HashMap;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import tools.jackson.databind.JsonNode;
 
 /** Buys one thing from a shop, of which it knows one URL. */
@@ -24,16 +25,26 @@ public final class Shopper {
                 .body().path("orderId").asString();
     }
 
-    /** Goes as far as it can now: does what it knows of that the order offers. */
-    public State goOn(String orderId, String paymentToken) {
+    /**
+     * Does what the shop waits for, one step after another, until it waits for nothing. Which steps there are, only the
+     * shop knows: this program knows what it may tell when a step asks for it.
+     */
+    public State goOn(String orderId, Map<String, ?> known) {
         var order = entrance.follow("goOrder", Map.of("orderId", orderId));
-        for (var step : List.of("doPayOrder", "doReceiveOrder")) {
-            if (order.offers(step)) {
-                order = order.follow(step, Map.of("paymentToken", paymentToken));
+        var done = new HashSet<String>();
+        for (var step = nextStep(order); step != null; step = nextStep(order)) {
+            if (!done.add(step)) {
+                throw new IllegalStateException("The shop asks for " + step + " again and again");
             }
+
+            order = order.follow(step, known);
         }
 
         return order;
+    }
+
+    private static @Nullable String nextStep(State order) {
+        return order.body().path("nextStep").asStringOpt().orElse(null);
     }
 
     private static JsonNode row(JsonNode rows, String name) {

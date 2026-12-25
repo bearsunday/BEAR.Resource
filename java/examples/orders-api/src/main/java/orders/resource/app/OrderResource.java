@@ -10,14 +10,14 @@ import java.util.Map;
 import java.util.Set;
 import orders.domain.OrderQuery;
 import orders.domain.OrderStatus;
+import org.jspecify.annotations.Nullable;
 
 @ResourceUri("app://self/order")
 class OrderResource {
-    /** The states each transition starts from, as the WHERE of its statement has them. */
-    private static final Map<String, Set<OrderStatus>> FROM = Map.of(
+    private static final OrderTransitions TRANSITIONS = new OrderTransitions(Map.of(
             "doPayOrder", Set.of(OrderStatus.PLACED),
             "doCancelOrder", Set.of(OrderStatus.PLACED, OrderStatus.PAID),
-            "doReceiveOrder", Set.of(OrderStatus.SHIPPED));
+            "doReceiveOrder", Set.of(OrderStatus.SHIPPED)));
 
     private final OrderQuery orders;
 
@@ -31,12 +31,15 @@ class OrderResource {
     @Link(rel = "doReceiveOrder", href = "app://self/order-receipt{?orderId}", method = PUT)
     @JsonSchema("order.json")
     Resource<OrderState> onGet(String orderId) {
-        return orders.order(orderId)
-                .map(order -> Resource.ok(OrderState.of(order, orders.orderLines(orderId))).withhold(cannot(order.status())))
-                .orElseGet(() -> Problems.orderNotFound(orderId));
+        return TRANSITIONS.offer(orders, orderId, OrderResource::nextStep);
     }
 
-    private static String[] cannot(OrderStatus status) {
-        return FROM.entrySet().stream().filter(transition -> !transition.getValue().contains(status)).map(Map.Entry::getKey).toArray(String[]::new);
+    /** What the shop waits for from the customer, by the rel of its link. */
+    private static @Nullable String nextStep(OrderStatus status) {
+        return switch (status) {
+            case PLACED -> "doPayOrder";
+            case SHIPPED -> "doReceiveOrder";
+            case PAID, RECEIVED, CANCELLED, REFUNDED -> null;
+        };
     }
 }

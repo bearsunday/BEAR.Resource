@@ -13,7 +13,8 @@
     "paidAt",
     "shippedAt",
     "trackingNumber",
-    "closedAt"
+    "closedAt",
+    "nextStep"
   ],
   "properties": {
     "orderId": {
@@ -110,6 +111,13 @@
       ],
       "description": "Received, cancelled or refunded",
       "format": "date-time"
+    },
+    "nextStep": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The rel of the link to follow now; null when it is somebody else's turn, or nobody's"
     }
   }
 }

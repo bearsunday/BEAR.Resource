@@ -61,13 +61,13 @@ class ShopperTest {
         var orderId = shopper.order("湯のみ", 2, "東京都台東区浅草 1-1");
         assertThat(status(orderId)).isEqualTo(OrderStatus.PLACED);
 
-        shopper.goOn(orderId, "tok_visa");
+        shopper.goOn(orderId, Map.of("paymentToken", "tok_visa"));
         assertThat(status(orderId)).isEqualTo(OrderStatus.PAID);
-        shopper.goOn(orderId, "tok_visa");
+        shopper.goOn(orderId, Map.of("paymentToken", "tok_visa"));
         assertThat(status(orderId)).isEqualTo(OrderStatus.PAID);
 
         theShopSends(orderId);
-        shopper.goOn(orderId, "tok_visa");
+        shopper.goOn(orderId, Map.of("paymentToken", "tok_visa"));
         assertThat(status(orderId)).isEqualTo(OrderStatus.RECEIVED);
     }
 
@@ -86,17 +86,27 @@ class ShopperTest {
                 .isEqualTo(transitions);
     }
 
+    /** The next step is one of the links, in every state and for both sides. */
+    @ParameterizedTest
+    @CsvSource({"order, 1 2 4 5 6", "shop-order, 1 2 4 5 6"})
+    void theNextStepIsOffered(String path, String numbers) {
+        for (var n : numbers.split(" ")) {
+            var order = State.open(entrance().resolve("/%s?orderId=0d00000%s-5b7e-4c3a-9d21-6a8e4f2b000%s".formatted(path, n, n)));
+            order.body().path("nextStep").asStringOpt().ifPresent(step -> assertThat(order.offers(step)).as(path + n + step).isTrue());
+        }
+    }
+
     @Test
     void aRefusedCardIsToldAndAnotherOnePays() {
-        assertThatThrownBy(() -> shopper.goOn(AbstractStoryTest.PLACED, "tok_declined"))
+        assertThatThrownBy(() -> shopper.goOn(AbstractStoryTest.PLACED, Map.of("paymentToken", "tok_declined")))
                 .isInstanceOfSatisfying(Refused.class, e -> assertThat(e.code()).isEqualTo(402));
 
-        shopper.goOn(AbstractStoryTest.PLACED, "tok_visa");
+        shopper.goOn(AbstractStoryTest.PLACED, Map.of("paymentToken", "tok_visa"));
         assertThat(status(AbstractStoryTest.PLACED)).isEqualTo(OrderStatus.PAID);
     }
 
     @Test
     void itTellsThatThereIsNotEnough() {
-        assertThatThrownBy(() -> shopper.goOn(AbstractStoryTest.TOO_MANY, "tok_visa")).hasMessageContaining("在庫が足りません");
+        assertThatThrownBy(() -> shopper.goOn(AbstractStoryTest.TOO_MANY, Map.of("paymentToken", "tok_visa"))).hasMessageContaining("在庫が足りません");
     }
 }

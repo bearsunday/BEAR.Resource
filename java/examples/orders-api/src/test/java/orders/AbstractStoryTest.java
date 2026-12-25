@@ -148,6 +148,11 @@ abstract class AbstractStoryTest {
         assertThat(client.get("app://self/order?orderId=" + CANCELLED).resource().withheld()).contains("doPayOrder");
         refused(pay(CANCELLED, "tok_visa"), "この注文は、今の状態では払えません", "cancelled");
         refused(put("order-receipt", PAID), "この注文は、今の状態では受け取れません", "paid");
+        assertThat(client.get("app://self/shop-order?orderId=" + PLACED).resource().withheld()).contains("doShipOrder");
+        refused(client.request(Method.PUT, "app://self/shop-order-shipment", Map.of("orderId", PLACED, "trackingNumber", "x")),
+                "この注文は、今の状態では送れません", "placed");
+        assertThat(client.get("app://self/shop-order?orderId=" + PAID).resource().withheld()).contains("doRefundOrder");
+        refused(put("shop-order-refund", PAID), "この注文は、今の状態では返金できません", "paid");
     }
 
     private static void refused(Response response, String message, String status) {

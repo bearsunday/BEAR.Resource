@@ -156,27 +156,5 @@
       "status": "placed"
     },
     "apiOnly": false
-  },
-  {
-    "name": "払われていない注文は送れない",
-    "uri": "app://self/shop-order?orderId=0d000001-5b7e-4c3a-9d21-6a8e4f2b0001#link=self:doShipOrder?trackingNumber=x",
-    "code": 409,
-    "path": "/shop-order-shipment",
-    "body": {
-      "message": "この注文は、今の状態では送れません",
-      "status": "placed"
-    },
-    "apiOnly": false
-  },
-  {
-    "name": "送っていない注文には返金できない",
-    "uri": "app://self/shop-order?orderId=0d000002-5b7e-4c3a-9d21-6a8e4f2b0002#link=self:doRefundOrder",
-    "code": 409,
-    "path": "/shop-order-refund",
-    "body": {
-      "message": "この注文は、今の状態では返金できません",
-      "status": "paid"
-    },
-    "apiOnly": false
   }
 ]
