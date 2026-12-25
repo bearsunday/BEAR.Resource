@@ -141,7 +141,7 @@ public final class ResourceClient {
         return request(method, uri, Map.of());
     }
 
-    /** @param query added to the parameters of the URI; a collection is a list, and a null value is not sent */
+    /** @param query added to the parameters of the URI; a collection is a list, a record in it is a row, and a null value is not sent */
     public Response request(Method method, String uri, Map<String, ? extends @Nullable Object> query) {
         return request(method, uri, query, Map.of());
     }
@@ -227,9 +227,14 @@ public final class ResourceClient {
         return new Crawler(name, registry, options, uri -> invoke(Method.GET, uri)).tree(current);
     }
 
-    /** As in a tree: what is not there is null or an empty list, and any other refusal is the answer. */
+    /**
+     * As in a tree: what is not there is null or an empty list, and any other refusal to read is the answer. A write that
+     * is refused is added, as the user who tried it is still where they were; one that fails, or that nothing takes, is
+     * the answer. HttpStoryRunner of the story module ends in the same places.
+     */
     private Response add(String rel, Response current, Response linked) {
-        if (linked.resource().isError() && !linked.isAbsent()) {
+        var refused = linked.method() != Method.GET && linked.code() < 500 && linked.code() != 404 && linked.code() != 405;
+        if (linked.resource().isError() && !linked.isAbsent() && !refused) {
             return linked;
         }
 

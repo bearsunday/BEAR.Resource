@@ -71,6 +71,10 @@ public final class FitsOpenApi extends OncePerRequestFilter {
         }
 
         var code = code(operation.path("responses"), answer.getStatus());
+        if (code.equals("default") && answer.getStatus() < 400) {
+            return "a success that the document does not have";
+        }
+
         seen.add(operation.path("operationId").asString() + " " + code);
         var content = operation.path("responses").path(code).path("content");
         var body = answer.getContentAsByteArray();

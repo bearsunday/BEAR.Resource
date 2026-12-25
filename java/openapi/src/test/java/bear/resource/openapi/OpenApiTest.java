@@ -47,7 +47,7 @@ class OpenApiTest {
 
     @Test
     void onlyTheResourcesHttpAnswersWithAreThere() {
-        assertThat(at("/paths").propertyNames()).containsExactly("/first", "/photo", "/range", "/search", "/shop", "/shop/tags");
+        assertThat(at("/paths").propertyNames()).containsExactly("/first", "/order", "/photo", "/range", "/search", "/shop", "/shop/tags");
         assertThat(at("/paths/~1shop").propertyNames()).containsExactly("get", "post");
     }
 
@@ -89,6 +89,19 @@ class OpenApiTest {
                   {"type": "array", "items": {"type": "string", "enum": ["memo", "alert"]}, "default": ["memo", "alert"]}}]""");
         assertThat(http.get().uri("/search?phase=OPEN&day=2026-01-31&kinds=memo")).hasStatusOk().bodyJson().extractingPath("$.text").isEqualTo("OPEN 2026-01-31 10 1");
         assertThat(http.get().uri("/search?phase=wip")).hasStatus(400);
+        assertThat(api.broken()).isEmpty();
+    }
+
+    @Test
+    void aListOfRecordsHasTheColumnsOfARow() {
+        assertAt("/components/schemas/postOrderInput/properties/lines", """
+                {"type": "array", "description": "A form sends the rows as lines[0][item].", "items": {
+                  "type": "object", "required": ["item"], "properties": {
+                    "item": {"type": "string"},
+                    "count": {"type": "integer", "format": "int32", "default": 1},
+                    "notes": {"type": "array", "items": {"type": "string"}}}}}""");
+        assertThat(http.post().uri("/order").contentType(MediaType.APPLICATION_JSON).content("{\"lines\": [{\"item\": \"tea\"}]}")).hasStatusOk()
+                .bodyJson().extractingPath("$.text").isEqualTo("1 1");
         assertThat(api.broken()).isEmpty();
     }
 

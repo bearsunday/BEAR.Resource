@@ -1,0 +1,1 @@
+{"type": "object", "additionalProperties": false, "required": ["author_id"], "properties": {"author_id": {"type": "string"}}}

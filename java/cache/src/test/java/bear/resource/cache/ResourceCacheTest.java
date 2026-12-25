@@ -98,6 +98,27 @@ class ResourceCacheTest {
     }
 
     @Test
+    void theRowsAreAPartOfTheUri() {
+        assertThat(get("app://self/table?filters[0][column]=a&filters[0][values]=x").body()).isEqualTo(1);
+        assertThat(get("app://self/table?filters[7][column]=a&filters[7][values][]=x").body()).isEqualTo(1);
+        assertThat(store.reads("table")).isEqualTo(1);
+
+        assertThat(get("app://self/table?filters[0][column]=a").body()).isEqualTo(-1);
+        var empty = client.request(Method.GET, "app://self/table", Map.of("filters", List.of(Map.of("column", "a", "values", List.of()))));
+        assertThat(empty.content()).as("an empty list is not the same as none").isEqualTo(0);
+    }
+
+    @Test
+    void aRowWithNothingInItIsARowToo() {
+        assertThat(get("app://self/table?filters[0][column]=a").body()).isEqualTo(-1);
+        assertThat(get("app://self/table?filters[0][column]=a&filters[1][top]=").body()).isEqualTo(-2);
+        assertThat(get("app://self/table?filters[0][column]=a&filters[1][top]=&filters[2][top]=").body()).isEqualTo(-3);
+        assertThat(get("app://self/table").body()).isEqualTo(0);
+        assertThat(get("app://self/table?filters[0][top]=").body()).isEqualTo(-1);
+        assertThat(store.reads("table")).isEqualTo(5);
+    }
+
+    @Test
     void aRefusedRequestIsNotKept() {
         assertThat(get("app://self/author?id=9").code()).isEqualTo(404);
         store.names.put("9", "New");
@@ -478,6 +499,45 @@ class ResourceCacheTest {
         assertThatThrownBy(() -> started(Parent.class, PurgedByOneOfTwo.class, Other.class))
                 .isInstanceOf(LinkException.class).hasMessageContaining("DELETE app://self/child");
         assertThat(started(Parent.class, Unwritten.class, Other.class)).isNotNull();
+    }
+
+    /** What its text is, only its class knows: two values may have the same, and would be given one state. */
+    @Test
+    void aParameterThatIsNoValueOfAUriIsFoundAtTheStart() {
+        @ResourceUri("app://self/broken")
+        @CacheableResource
+        class OwnValue {
+            Resource<Void> onGet(Money price) {
+                return Resource.empty();
+            }
+        }
+        @ResourceUri("app://self/broken")
+        @CacheableResource
+        class InARecord {
+            Resource<Void> onGet(Range price) {
+                return Resource.empty();
+            }
+        }
+        @ResourceUri("app://self/broken")
+        @CacheableResource
+        class InAList {
+            Resource<Void> onGet(List<Money> price) {
+                return Resource.empty();
+            }
+        }
+        for (var type : List.of(OwnValue.class, InARecord.class, InAList.class)) {
+            assertThatThrownBy(() -> started(type)).isInstanceOf(LinkException.class)
+                    .hasMessageContaining("app://self/broken").hasMessageContaining("price").hasMessageContaining("Money").hasMessageContaining("String");
+        }
+    }
+
+    record Range(Money price) {
+    }
+
+    static final class Money {
+        static Money valueOf(String text) {
+            return new Money();
+        }
     }
 
     @Test

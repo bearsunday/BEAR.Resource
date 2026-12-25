@@ -80,6 +80,11 @@ public final class ResourceRegistry {
             throw new IllegalArgumentException(type + " has no @ResourceUri");
         }
 
+        if (name.value().contains("{")) {
+            throw new IllegalArgumentException(type.getName() + " is " + name.value()
+                    + ". A resource has one path, and its values are parameters: app://self/article?id=1 is app://self/article with onGet(int id)");
+        }
+
         var handlers = new EnumMap<Method, java.lang.reflect.Method>(Method.class);
         for (var method : Method.values()) {
             for (var candidate : type.getDeclaredMethods()) {
@@ -107,10 +112,37 @@ public final class ResourceRegistry {
             }
         }
 
+        requireOwn(type, handlers);
+
         var uri = AppUri.parse(name.value()).base();
         if (entries.putIfAbsent(uri, new Entry(uri, instance, handlers)) != null) {
             throw new IllegalArgumentException("Two classes are the resource " + uri);
         }
+    }
+
+    /** What it inherits would be a 405, and a class without a method a 500 at its first request. */
+    private static void requireOwn(Class<?> type, Map<Method, java.lang.reflect.Method> handlers) {
+        for (var method : Method.values()) {
+            if (!handlers.containsKey(method) && inherits(type, method)) {
+                throw new IllegalArgumentException(type.getName() + " inherits " + method.handlerName()
+                        + "(), which is not read: a class shows all that its URI answers. Write it here, and call the other from it");
+            }
+        }
+
+        if (handlers.isEmpty()) {
+            throw new IllegalArgumentException(type.getName() + " has none of "
+                    + Arrays.stream(Method.values()).map(Method::handlerName).toList() + ", only "
+                    + Arrays.stream(type.getDeclaredMethods()).filter(method -> !method.isSynthetic()).map(java.lang.reflect.Method::getName).sorted().toList());
+        }
+    }
+
+    private static boolean inherits(Class<?> type, Method method) {
+        var inherited = new ArrayList<>(Arrays.asList(type.getMethods()));
+        for (var parent = type.getSuperclass(); parent != null; parent = parent.getSuperclass()) {
+            inherited.addAll(Arrays.asList(parent.getDeclaredMethods()));
+        }
+
+        return inherited.stream().anyMatch(candidate -> candidate.getName().equals(method.handlerName()) && candidate.getReturnType() == Resource.class);
     }
 
     /** Without the names a request could fill no parameter. Spring Boot sets the option; another build has to. */

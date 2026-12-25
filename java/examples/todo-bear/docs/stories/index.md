@@ -22,6 +22,7 @@ generator: bear-story-docs
 **Transitions** (12)
 
 - [**Not followed**](#unfollowed): 0
+- [**Not as the design says**](#differences): 1
 
 | Story | Flow |
 | --- | --- |
@@ -55,3 +56,10 @@ generator: bear-story-docs
 <a id="unfollowed"></a>
 
 ## Unfollowed Transitions (0)
+
+
+<a id="differences"></a>
+
+## Not as the Design Says (1)
+
+- goTodoList takes done, and the @Link of app://self/todo does not say it<br>Meant: Back to the whole list, whether this one is done or not

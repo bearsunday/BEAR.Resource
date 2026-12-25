@@ -38,6 +38,20 @@
 | `5XX` | サーバーの誤り |
 | `default` | リソースが断った。404 か 409 かは書けない。本文はオブジェクトとだけ言う |
 
+### ストーリーが見たコードを入れる
+
+ストーリーを HTTP でたどると、返ったコードの記録が `target/story` に残る（[`story`](../story)）。その場所を渡すと、範囲の代わりに、見た番号を書く。
+
+```bash
+mvn test
+java -jar target/app.jar --bear.resource.openapi.stories=target/story   # /openapi.json を受け取って配る
+```
+
+- 成功を 1 度でも見たメソッドは、`2XX` と `3XX` が `200`、`201`、`303` などになる。どのストーリーも見ていない成功のコードは、書かれない。
+- 断りの `404` や `409` は、`default` の横に加わる。どのストーリーで起きたかも `description` に入る。
+- 一度も通っていないメソッドは、上の表のまま。5xx は数えない。
+- 読むのは起動時の 1 度だけ。記録が無ければ、何も変わらない。
+
 `@JsonSchema` の無い本文は、項目を書かない。`Resource<Todo>` という型は分かるが、JSON の項目は約束されていないためである。
 
 書かないもの: `summary`、`tags`、`securitySchemes`、Spring Security が返す 401 と 403、`page` のリソース、アプリが自分で足した `@RestController`。`/openapi.json` も、アプリのほかのパスと同じように Spring Security に守られる。

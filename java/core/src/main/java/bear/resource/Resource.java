@@ -68,9 +68,36 @@ public final class Resource<T> implements Serializable {
         return new Resource<>(201, Map.of(LOCATION, location), body, null, Set.of());
     }
 
+    /**
+     * As {@link #created(String, Object)}, with the values as {@link #seeOther(String, Map)} takes them.
+     *
+     * @param path on the same host
+     */
+    public static <T> Resource<T> created(String path, Map<String, ? extends @Nullable Object> query, T body) {
+        return created(location(path, query), body);
+    }
+
     /** The answer is another resource: a path on the same host, such as {@code /todo?todoId=1}. */
     public static <T> Resource<T> seeOther(String location) {
         return new Resource<>(303, Map.of(LOCATION, location), null, null, Set.of());
+    }
+
+    /**
+     * As {@link #seeOther(String)}, with the values as {@link ResourceClient#request(Method, String, Map)} takes them:
+     * {@code seeOther("/author", Map.of("id", id))}. Whatever the text of a user has in it stays one value.
+     *
+     * @param path on the same host
+     */
+    public static <T> Resource<T> seeOther(String path, Map<String, ? extends @Nullable Object> query) {
+        return seeOther(location(path, query));
+    }
+
+    private static String location(String path, Map<String, ? extends @Nullable Object> query) {
+        if (!path.startsWith("/") || path.startsWith("//")) {
+            throw new IllegalArgumentException(path + " is no path, which has the values of this application");
+        }
+
+        return AppUri.parse("app://self" + path).withQuery(query).pathAndQuery();
     }
 
     public static <T> Resource<T> notFound(Object problem) {

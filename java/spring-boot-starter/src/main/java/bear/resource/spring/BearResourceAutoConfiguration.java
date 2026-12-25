@@ -2,7 +2,6 @@ package bear.resource.spring;
 
 import bear.resource.BodyTree;
 import bear.resource.DataLoader;
-import bear.resource.JsonSchema;
 import bear.resource.LinkException;
 import bear.resource.ParameterConverter;
 import bear.resource.ResourceClient;
@@ -10,12 +9,11 @@ import bear.resource.ResourceObserver;
 import bear.resource.ResourceRegistry;
 import bear.resource.ResourceUri;
 import jakarta.servlet.DispatcherType;
+import jakarta.validation.Validator;
 import java.util.List;
 import java.util.Map;
 import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.aop.Advisor;
-import org.springframework.aop.support.DefaultPointcutAdvisor;
-import org.springframework.aop.support.annotation.AnnotationMatchingPointcut;
 import org.springframework.beans.factory.ListableBeanFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
@@ -26,7 +24,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.convert.ApplicationConversionService;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfiguration;
 import org.springframework.boot.webmvc.error.ErrorAttributes;
@@ -37,8 +34,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Role;
 import org.springframework.core.Ordered;
-import org.springframework.core.ResolvableType;
-import org.springframework.core.convert.TypeDescriptor;
+import org.springframework.transaction.interceptor.TransactionAttributeSource;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.springframework.util.ClassUtils;
 import org.springframework.web.servlet.ViewResolver;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -54,7 +51,7 @@ public class BearResourceAutoConfiguration {
     }
 
     @Bean
-    ResourceRegistry resourceRegistry(ListableBeanFactory beans) {
+    ResourceRegistry resourceRegistry(ListableBeanFactory beans, ParameterConverter converter) {
         var registry = new ResourceRegistry();
         for (var name : beans.getBeanNamesForAnnotation(ResourceUri.class)) {
             var type = beans.getType(name, false);
@@ -69,6 +66,8 @@ public class BearResourceAutoConfiguration {
         }
 
         registry.verifyLinks();
+        BodyTypes.verify(registry);
+        InputTypes.verify(registry, converter);
 
         return registry;
     }
@@ -90,17 +89,7 @@ public class BearResourceAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     ParameterConverter parameterConverter() {
-        // Takes the name of an enum in any case, so that it is the same text in a URI and in JSON
-        var conversion = new ApplicationConversionService();
-
-        return (value, type, parameter) -> {
-            var converted = conversion.convert(value, new TypeDescriptor(ResolvableType.forClass(type), type, parameter.getAnnotations()));
-            if (converted == null) {
-                throw new IllegalArgumentException("'" + value + "' is empty");
-            }
-
-            return converted;
-        };
+        return new TextConverter();
     }
 
     /** What the JSON of the body has, before it is text. */
@@ -143,10 +132,12 @@ public class BearResourceAutoConfiguration {
 
     @Bean
     @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
-    static Advisor jsonSchemaAdvisor(BearResourceProperties properties, ObjectProvider<JsonMapper> json, ObjectProvider<BodyTree> trees) {
-        return new DefaultPointcutAdvisor(
-                AnnotationMatchingPointcut.forMethodAnnotation(JsonSchema.class),
-                new JsonSchemaInterceptor(properties.jsonSchemaDir(), properties.jsonValidateDir(), json, trees));
+    static Advisor jsonSchemaAdvisor(ObjectProvider<BearResourceProperties> settings, ObjectProvider<JsonMapper> json) {
+        return new JsonSchemaAdvisor(() -> {
+            var properties = settings.getObject();
+
+            return new JsonSchemaInterceptor(properties.jsonSchemaDir(), properties.jsonValidateDir(), json);
+        });
     }
 
     @Bean
@@ -159,6 +150,32 @@ public class BearResourceAutoConfiguration {
     @ConditionalOnMissingBean(ErrorAttributes.class)
     InputErrorAttributes errorAttributes(InputMessages messages) {
         return new InputErrorAttributes(messages);
+    }
+
+    /** An application without spring-tx has no transaction to roll back. */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(TransactionInterceptor.class)
+    static class Transactions {
+        @Bean
+        static RollbackOnRefusal rollbackOnRefusal(ObjectProvider<TransactionAttributeSource> transactions) {
+            return new RollbackOnRefusal(transactions);
+        }
+    }
+
+    /** What a resource declares with Bean Validation, on an input or a parameter, is checked before the method is called. */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnClass(Validator.class)
+    static class Validation {
+        @Bean
+        @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+        static Advisor validInputAdvisor(ObjectProvider<Validator> validator) {
+            return ValidInput.advisor(validator);
+        }
+
+        @Bean
+        SmartInitializingSingleton validatorOfResources(ResourceRegistry registry, ObjectProvider<Validator> validator) {
+            return () -> ValidInput.requireValidator(registry, validator);
+        }
     }
 
     /** Only Tomcat says why it did not read a form; with another server the form fails as it does without this starter. */

@@ -1,9 +1,10 @@
 # ストーリーと Story Docs
 
-このモジュールは 2 つのことをします。
+このモジュールは 3 つのことをします。
 
 1. ストーリー（使う人がたどるリンクと、終わりの状態）を、リソース、HAL、HTML のどれかでたどり、期待と比べる。
-2. テストが残したものから **Story Docs** を作る。決まりごとに、それを確かめるストーリー、画面、たどった道を並べた、人が読む文書です。
+2. 設計（ALPS）と、リソースを照らし合わせる。
+3. テストが残したものから **Story Docs** を作る。決まりごとに、それを確かめるストーリー、画面、たどった道を並べた、人が読む文書です。
 
 Story Docs は自分では何も実行しません。書いてあるのは、テストが実際に見たことだけです。
 
@@ -28,9 +29,54 @@ new HttpStoryRunner(URI.create("http://localhost:" + port), Map.of("Accept", "te
 |---|---|
 | `results/` | 通ったか。失敗なら、その文 |
 | `html/`、`http/` | やり取りの記録。[BEAR.DevTools](https://github.com/bearsunday/BEAR.DevTools) の `HttpResource` と同じ形で、`story-docs` と `story-screens` も読める |
+| `contract.json` | 設計との違いと、わざとならその理由 |
 | `received/` | golden と違った、または golden がまだ無い木 |
 
 **毎回同じ結果になるように、時刻と ID をテストで固定してください。** 固定しないと、Story Docs の差分に毎回それが出ます。ポート、日付、Cookie、CSRF のトークンは、記録するときに落とします。`Map.of` は起動のたびに並びが変わるので、断りの本文は項目の名前の順に並べ直して記録します。成功の本文には record を使ってください。
+
+## 設計と照らし合わせる
+
+```java
+@Autowired
+private ResourceRegistry registry;
+
+@Test
+void theApplicationIsWhatTheDesignSays() {
+    new AlpsContract(registry).verify();
+}
+```
+
+`alps.json` と、`app://` のリソースの名前を比べます。
+
+| 設計 | コード |
+|---|---|
+| 状態と、そこから出る遷移 | リソースの `onGet` と、その `@Link` の rel |
+| `safe`、`unsafe`、`idempotent` | GET、POST、PUT か DELETE |
+| 遷移の下の項目 | 行き先のメソッドの引数（record は開く）と、`@Link` の href |
+| 状態の下の項目 | `@JsonSchema` のスキーマ。無ければ本文の型 |
+
+どのリソースがどの状態かは、書かなくて構いません。`goTodo` の行き先が ALPS では `#Todo` なので、rel が `goTodo` の `@Link` の先がその状態です。どのリンクも行かない状態だけ、`.state("NoticeFeed", "app://self/notice-feed")` と教えます。
+
+違いは、設計の行と、コードの場所で出ます。
+
+```
+doBook takes doctorId, and POST app://self/bookings does not
+    design: alps.json:80
+    code:   clinic.resource.app.BookingsResource.onPost
+```
+
+わざと違うものは、その 1 行を理由と一緒に書きます。まとめて外す書き方はありません。違いが無くなると、消すまで落ちます。
+
+```java
+new AlpsContract(registry)
+        .except("NoticeList has empty, and noticeList.json does not", "A sentence of the screen; the API answers an empty list")
+        .verify();
+```
+
+- `?token={applicationToken}` のように名前を変えて渡すと、`token` は設計の `applicationToken` と見なします。
+- 設計が `#lines` とだけ書いた一覧の中身は、比べません。
+- href は、本文にある値を渡しているかと、GET が必須とする引数を書いているかを見ます。PUT の項目と、`@Default` のある引数は見ません。
+- **見るのは名前だけです。** 受け取った `doctorId` を SQL が使っているか、値が正しいか、だれが見られるかは、ストーリーで確かめます。同じ名前が本文と一覧の行の両方にあると、片方が消えても分かりません。
 
 ## 決まりとつなぐ
 
@@ -76,9 +122,29 @@ open examples/todo-bear/docs/stories/index.html
 | `*.md` | **Git に入れ、差分で読む** | 決まり、たどった道、確かめた値、画面の言葉。画面の無いストーリーは API のやり取り |
 | `*.html` と `screens/` | ブラウザーで読む。Git には入れない | 上のものに、画面の画像、HTTP の記録、通った道の木を足したもの |
 
-ブラウザーでは `index.html` → 決まりの一覧 → ストーリー、の順に読みます。index の最後の Unfollowed Transitions（たどられていない遷移）は、ALPS にあるのに、どのストーリーもたどっていない遷移です。400 以上で終わったストーリーと失敗したストーリーは、たどったことに数えません。
+ブラウザーでは `index.html` → 決まりの一覧 → ストーリー、の順に読みます。index の最後の Unfollowed Transitions（たどられていない遷移）は、ALPS にあるのに、どのストーリーもたどっていない遷移です。400 以上で終わったストーリーと失敗したストーリーは、たどったことに数えません。その隣の Not as the Design Says（設計と違う所）は、`AlpsContract` が見つけた違いです。`.except` に書いた理由も出ます。照らし合わせるテストが無ければ、この節も出ません。
 
 Node.js か Playwright が無ければ、画像の代わりに画面の言葉が出ます。`.md` は、画像を撮っても撮らなくても同じです。
+
+### 載せない値
+
+`docs/stories` は Git に入るので、個人の情報に当たる値は、テストのときに名前で伏せます。
+
+```java
+new StoryRunner(client, Set.of("birthDate", "phone"))                          // 木（received/ も）
+new HttpStoryRunner(base, headers, "/kata", Set.of("birthDate", "phone"))      // HTTP の記録
+```
+
+- 名前の一部が合えば伏せます。大文字と小文字、`_`、`-` は区別しません。
+- 木では `[FILTERED]` になり、その要求は `replayable: false` になります。HTTP の記録では、送った値、URL、JSON、画面の入力欄が `***` になります。
+- **画面に文として出た値、画像、`stories.json` に書いた値は、伏せません。** 見本データに、本物の値を使わないでください。
+
+### 横にある情報を見るストーリー
+
+`#link=new:goAuthor` は、リンクの先を見て、元の所に戻ります。HAL では、見た状態が rel の名前で終わりの body に足されるので、`"goAuthor.name": "Ann"` と確かめられます。画面は変わりません。次のリンクは、元の画面からたどります。
+`new:doLogin` のように書き込みを断られても、利用者は元の所にいるので、ストーリーは続きます。断りの本文が rel の名前で足されます。書き込みの 404、405、500 番台と、読むだけのリンクが断られたとき（403 など）は、そこで終わりです。
+
+### 場所を変える
 
 パスを変えるときは、`bear.resource.story.StoryDocs` に渡します（括弧は既定）。
 

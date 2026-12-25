@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
@@ -83,12 +84,17 @@ final class Arguments {
 
     /** What no request could fill, or nothing. */
     static String reasonBroken(Executable handler) {
+        return reasonBroken(handler, new HashSet<>());
+    }
+
+    /** @param rows the rows that have been looked at: a row may have a list of its own kind */
+    private static String reasonBroken(Executable handler, Set<Class<?>> rows) {
         for (var parameter : handler.getParameters()) {
             var type = parameter.getType();
             var name = parameter.getName();
             var defaultValue = parameter.getAnnotation(Default.class);
             if (type.isRecord() && type != UploadedFile.class) {
-                var reason = reasonBroken(constructor(type));
+                var reason = reasonBroken(constructor(type), rows);
                 if (!reason.isEmpty()) {
                     return reason;
                 }
@@ -97,14 +103,34 @@ final class Arguments {
                 if (element == null || element == UploadedFile.class) {
                     return "the list " + name + " needs a class of values, such as List<String>";
                 }
+
+                if (element.isRecord() && rows.add(element)) {
+                    var reason = reasonRowBroken(name, element, rows);
+                    if (!reason.isEmpty()) {
+                        return reason;
+                    }
+                }
             } else if (type.isArray() || Collection.class.isAssignableFrom(type)) {
                 return name + " is a " + type.getSimpleName() + "; several values are a List";
+            } else if (type.isPrimitive() && defaultValue == null && parameter.getAnnotatedType().isAnnotationPresent(Nullable.class)) {
+                return "@Nullable %s %s cannot be null; take a class such as Integer, or give it a @Default".formatted(type.getSimpleName(), name);
             } else if (defaultValue != null && defaultValue.value().length != 1) {
                 return name + " takes one value, and its @Default has " + defaultValue.value().length;
             }
         }
 
         return "";
+    }
+
+    /** The columns of a row have a name each, with nothing between it and the row. */
+    private static String reasonRowBroken(String list, Class<?> row, Set<Class<?>> rows) {
+        for (var column : constructor(row).getParameters()) {
+            if (column.getType().isRecord()) {
+                return "a row of %s has the %s %s; a row takes texts and lists".formatted(list, column.getType().getSimpleName(), column.getName());
+            }
+        }
+
+        return reasonBroken(constructor(row), rows);
     }
 
     /** What the request gives the parameters, by name: nothing else that it sent. */
@@ -124,15 +150,15 @@ final class Arguments {
         return given;
     }
 
-    /** A text or a list of them. A form sends a field its user left empty too, which is nothing unless a text is asked for. */
+    /** A text or a list. A form sends a field its user left empty too, which is nothing unless a text is asked for. */
     private static @Nullable Object given(Parameter parameter, Map<String, Object> query) {
         var value = query.get(parameter.getName());
         var type = parameter.getType() == List.class ? elementTypeOrNull(parameter) : parameter.getType();
-        if (value == null || type == String.class || !AppUri.list(value).contains("")) {
+        if (value == null || type == String.class || !Fields.list(value).contains("")) {
             return value;
         }
 
-        var texts = AppUri.list(value).stream().filter(text -> !text.isEmpty()).toList();
+        var texts = Fields.list(value).stream().filter(text -> !text.equals("")).toList();
 
         return texts.isEmpty() ? null : texts;
     }
@@ -175,12 +201,29 @@ final class Arguments {
         private final List<InputError> errors = new ArrayList<>();
         private @Nullable Throwable cause;
 
+        /** The row the parameters are of, as {@code guests.0}, or nothing. */
+        private String row = "";
+
         /** Null, to go on with the next parameter. */
         private @Nullable Object add(String field, String type, String message, @Nullable Throwable cause) {
-            errors.add(new InputError(field, type, message));
+            errors.add(new InputError(place(field), type, message));
             this.cause = this.cause == null ? cause : this.cause;
 
             return null;
+        }
+
+        private String place(String field) {
+            return row.isEmpty() || field.isEmpty() ? row + field : row + '.' + field;
+        }
+
+        private @Nullable Object in(String item, Supplier<@Nullable Object> read) {
+            var outer = row;
+            row = place(item);
+            try {
+                return read.get();
+            } finally {
+                row = outer;
+            }
         }
 
         private void raise(Class<?> resource) {
@@ -268,7 +311,7 @@ final class Arguments {
                     return null;
                 }
 
-                return refused.add(name, "required", "The parameter " + name + " is required", null);
+                return refused.add(name, "required", "The parameter " + refused.place(name) + " is required", null);
             }
 
             value = value(parameter, defaultValue);
@@ -276,10 +319,10 @@ final class Arguments {
 
         if (parameter.getType() == List.class) {
             var type = elementType(parameter);
-            var texts = AppUri.list(value);
+            var items = Fields.list(value);
             var elements = new ArrayList<@Nullable Object>();
-            for (var i = 0; i < texts.size(); i++) {
-                elements.add(convert(name + '.' + i, texts.get(i), type, parameter, converter, refused));
+            for (var i = 0; i < items.size(); i++) {
+                elements.add(element(name + '.' + i, items.get(i), type, parameter, converter, refused));
             }
 
             return Collections.unmodifiableList(elements);
@@ -287,7 +330,19 @@ final class Arguments {
 
         return value instanceof String text
                 ? convert(name, text, parameter.getType(), parameter, converter, refused)
-                : refused.add(name, "type", "The parameter " + name + " takes one value, not a list", null);
+                : refused.add(name, "type", "The parameter " + refused.place(name) + " takes one value, not a list", null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static @Nullable Object element(
+            String place, Object item, Class<?> type, Parameter parameter, ParameterConverter converter, Refused refused) {
+        if (item instanceof String text) {
+            return convert(place, text, type, parameter, converter, refused);
+        }
+
+        return type.isRecord()
+                ? refused.in(place, () -> input(type, (Map<String, Object>) item, Map.of(), converter, refused))
+                : refused.add(place, "type", "The parameter " + refused.place(place) + " is not a " + type.getSimpleName(), null);
     }
 
     private static @Nullable Object convert(
@@ -295,7 +350,7 @@ final class Arguments {
         try {
             return converter.convert(value, type, parameter);
         } catch (RuntimeException e) {
-            return refused.add(field, "type", "The parameter " + field + " is not a " + type.getSimpleName(), e);
+            return refused.add(field, "type", "The parameter " + refused.place(field) + " is not a " + type.getSimpleName(), e);
         }
     }
 

@@ -1,0 +1,13 @@
+{
+  "$defs": {
+    "guest": {
+      "type": "object",
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "age": {"type": ["integer", "null"], "minimum": 0, "maximum": 150, "errorMessage": {"minimum": "An age is not below 0", "maximum": "An age is up to 150"}},
+        "allergies": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "name": {"type": "string", "maxLength": 5, "errorMessage": "Write a short name"}
+  }
+}

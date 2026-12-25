@@ -94,8 +94,11 @@ record StoryReport(
         var links = AppUri.parse(story.uri()).links();
         var pages = answers(htmlLog);
         var steps = new ArrayList<Step>();
+        var from = 0;
         for (int i = 0; i < links.size(); i++) {
-            steps.add(step(links.get(i), i < pages.size() && pages.get(i).isHtml() ? pages.get(i).body() : ""));
+            steps.add(step(links.get(i), from < pages.size() && pages.get(from).isHtml() ? pages.get(from).body() : ""));
+            // The user looks at what a new link leads to, and goes on from where the link is
+            from = links.get(i).type() == LinkStep.Type.NEW ? from : i + 1;
         }
 
         var screens = new ArrayList<Screen>();

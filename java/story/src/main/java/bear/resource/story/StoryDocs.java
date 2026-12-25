@@ -79,13 +79,14 @@ public final class StoryDocs {
             reports.add(StoryReport.of(story, rules.of(story), failures(story), isCompared(story), tree, log("http", story), log("html", story), states));
         }
 
+        var differences = AlpsContract.Told.read(read(StoryOutput.DIR.resolve(StoryOutput.CONTRACT)));
         var out = path("out");
         clear(out);
-        var pages = new StoryPages(rules, reports, alps, false);
+        var pages = new StoryPages(rules, reports, alps, differences, false);
         pages.render().forEach((name, page) -> StoryOutput.write(out.resolve(name + ".md"), page.markdown()));
         takePictures(reports, out);
         var css = resource("story-docs.css");
-        new StoryPages(rules, reports, alps, true).render().forEach((name, page) -> StoryOutput.write(
+        new StoryPages(rules, reports, alps, differences, true).render().forEach((name, page) -> StoryOutput.write(
                 out.resolve(name + ".html"), Html.page(page.title(), rules.japanese() ? "ja" : "en", css, page.markdown())));
         System.out.println(pages.summary());
         System.out.println(out.resolve("index.html").toAbsolutePath());

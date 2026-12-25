@@ -3,6 +3,9 @@ package bear.resource.story;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import bear.resource.Resource;
+import bear.resource.ResourceRegistry;
+import bear.resource.ResourceUri;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -45,6 +48,7 @@ class StoryDocsTest {
     @BeforeEach
     void write() throws IOException {
         StoryOutput.STARTED.clear();
+        Files.deleteIfExists(StoryOutput.DIR.resolve(StoryOutput.CONTRACT));
         Files.writeString(dir.resolve("stories.json"), ROWS);
         Files.writeString(dir.resolve("stories.md"), RULES);
         Files.writeString(dir.resolve("alps.json"), ALPS);
@@ -60,6 +64,29 @@ class StoryDocsTest {
                 .contains("**Stories under no rule** (2)")
                 .contains("- Test: `bear.resource.story.StoryDocsTest#everyRuleLeadsToWhatChecksIt`");
         assertThat(doc("index")).contains("- Not run: 1\n    - [Docs: nobody ran this]").contains("- `doDelete`").doesNotContain("- `doWrite`");
+    }
+
+    /** Beside the transitions no story follows, with the reason or without one. */
+    @Test
+    void whatIsNotAsTheDesignSaysIsBesideWhatIsNotFollowed() throws IOException {
+        docs();
+        assertThat(doc("index")).doesNotContain("Design");
+
+        var registry = new ResourceRegistry();
+        registry.register(Memos.class, Memos::new);
+        var contract = new AlpsContract(registry, "contract/alps.json", "contract/json_schema/").except("app://self/memos answers GET, and is no state", "An example");
+        assertThatThrownBy(contract::verify).isInstanceOf(AssertionError.class);
+        docs();
+        assertThat(doc("index")).contains("- [**Not as the design says**](#differences): 4\n").contains("## Not as the Design Says (4)\n")
+                .contains("- app://self/memos answers GET, and is no state<br>Meant: An example\n")
+                .contains("- Booking is a state, and no @Link leads to its resource<br>**not settled**\n");
+    }
+
+    @ResourceUri("app://self/memos")
+    static class Memos {
+        Resource<Void> onGet() {
+            return Resource.empty();
+        }
     }
 
     @Test

@@ -47,9 +47,9 @@ class ListTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
             "{\"text\": \"a\"}                              | tagIds   | required",
-            "{\"tagIds\": [], \"text\": \"a\"}              | tag_ids  | minItems",
+            "{\"tagIds\": [], \"text\": \"a\"}              | tagIds   | minItems",
             "{\"tagIds\": [1, \"x\"], \"text\": \"a\"}      | tagIds.1 | type",
-            "{\"tagIds\": [1, 0], \"text\": \"a\"}          | tag_ids.1 | minimum",
+            "{\"tagIds\": [1, 0], \"text\": \"a\"}          | tagIds.1 | minimum",
             "{\"tagIds\": [1], \"text\": [\"a\", \"b\"]}    | text     | type",
     })
     void whatDoesNotFitIsNamed(String json, String field, String type) {

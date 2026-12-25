@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * A resource and the parameters it takes: {@code app://self/todos{?listId,page}} or {@code app://self/posts?authorId={id}}.
  * A parameter that is a list has a star, {@code {?tags*}}, and expands to {@code tags=a&tags=b}, as in RFC 6570.
+ * One of records has a number for each row, {@code guests[0][name]=Ann}, which RFC 6570 does not know.
  *
  * @param variables the parameters filled from a value, each with the name of the value
  * @param constants the parameters that are the same for every request

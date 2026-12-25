@@ -13,6 +13,7 @@ import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.RecordComponent;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
@@ -20,6 +21,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -32,6 +34,7 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.support.NoOpCache;
 import org.springframework.core.Ordered;
+import org.springframework.core.ResolvableType;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -103,10 +106,31 @@ public final class ResourceCache {
     }
 
     private void addTarget(ResourceRegistry.Entry entry, boolean kept) {
+        requireValues(entry.uri(), parameters(entry.handler(Method.GET)).values(), new HashSet<>());
         var target = new Target(kept, parameters(entry.handler(Method.GET)), new HashSet<>());
         target.purgedBy.add(Set.of());
         target.purgedBy.add(new TreeSet<>(target.parameters.keySet()));
         targets.put(entry.uri(), target);
+    }
+
+    /**
+     * The state is kept by the texts of its parameters. That of a class of its own may be the same for two values.
+     *
+     * @param rows the rows that have been looked at: a row may have a list of its own kind
+     */
+    private static void requireValues(String uri, Collection<Parameter> parameters, Set<Class<?>> rows) {
+        for (var parameter : parameters) {
+            var type = ResolvableType.forType(parameter.getParameterizedType());
+            var value = type.toClass() == List.class ? type.getGeneric().toClass() : type.toClass();
+            if (value.isRecord() && type.toClass() == List.class) {
+                if (rows.add(value)) {
+                    requireValues(uri, parameters(constructor(value)).values(), rows);
+                }
+            } else if (!BeanUtils.isSimpleValueType(value)) {
+                throw new LinkException("%s is kept by its parameters, and the text of its %s, a %s, may not tell two values apart. Take a String, and make the %s of it in onGet"
+                        .formatted(uri, parameter.getName(), value.getSimpleName(), value.getSimpleName()));
+            }
+        }
     }
 
     /** What is not kept, and is depended on. Every write there is to it has to say that it purges it: nothing else does. */
@@ -299,14 +323,12 @@ public final class ResourceCache {
         // An empty list has no text in a URI, and is not the same as a parameter that was not sent
         var empty = new TreeSet<String>();
         arguments.forEach((name, value) -> {
-            if (!BeanUtils.isSimpleValueType(value.getClass()) && !(value instanceof Collection<?>)) {
-                throw new IllegalStateException("%s is @CacheableResource, but its parameter %s is a %s, which is not a value of a URI"
-                        .formatted(base, name, value.getClass().getName()));
-            }
-
             query.put(name, value instanceof Collection<?> ? value : value.toString());
             if (value instanceof Collection<?> list && list.isEmpty()) {
                 empty.add(name);
+            } else if (value instanceof Collection<?> list && list.iterator().next() instanceof Record) {
+                // The same goes for a list in a row, and for a row without any value
+                empty.addAll(emptyPlaces(name, list));
             }
         });
         var tags = new TreeSet<String>();
@@ -315,6 +337,26 @@ public final class ResourceCache {
         }
 
         return new Key("state:" + new AppUri(base, query, List.of()) + (empty.isEmpty() ? "" : "#empty=" + empty), tags);
+    }
+
+    private static List<String> emptyPlaces(String name, Collection<?> rows) {
+        var empty = new ArrayList<String>();
+        var number = 0;
+        for (var row : rows) {
+            var place = name + '.' + number++;
+            var columns = BodyValues.of(row);
+            if (columns.values().stream().allMatch(Objects::isNull)) {
+                empty.add(place);
+            }
+
+            columns.forEach((column, value) -> {
+                if (value instanceof Collection<?> list) {
+                    empty.addAll(list.isEmpty() ? List.of(place + '.' + column) : emptyPlaces(place + '.' + column, list));
+                }
+            });
+        }
+
+        return empty;
     }
 
     @Nullable Entry find(Key key) {

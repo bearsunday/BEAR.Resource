@@ -22,6 +22,7 @@ generator: bear-story-docs
 **遷移** (16)
 
 - [**たどられていない**](#unfollowed): 0
+- [**設計と違う**](#differences): 8
 
 | ストーリー | 通った道 |
 | --- | --- |
@@ -102,3 +103,17 @@ generator: bear-story-docs
 <a id="unfollowed"></a>
 
 ## たどられていない遷移 (0)
+
+
+<a id="differences"></a>
+
+## 設計と違う所 (8)
+
+- MyRequestList has empty, and requestList.json does not<br>わざと: A sentence of the screen; the API answers an empty list
+- Request has attachment, and request.json does not<br>わざと: The design has one attachment and the application has a list of them
+- request.json has fileName, and Request does not<br>わざと: The design forgot it
+- request.json has mediaType, and Request does not<br>わざと: The design forgot it
+- ApprovalInbox has empty, and approvalInbox.json does not<br>わざと: A sentence of the screen; the API answers an empty list
+- Review has attachment, and review.json does not<br>わざと: The design has one attachment and the application has a list of them
+- review.json has fileName, and Review does not<br>わざと: The design forgot it
+- review.json has mediaType, and Review does not<br>わざと: The design forgot it

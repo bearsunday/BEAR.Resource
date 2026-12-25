@@ -1,0 +1,28 @@
+{"alps": {"descriptor": [
+  {"id": "doctorId"}, {"id": "date"}, {"id": "time"}, {"id": "symptoms"}, {"id": "bookingId"}, {"id": "applicationToken"},
+  {"id": "SlotList", "descriptor": [
+    {"href": "#doctorId"},
+    {"href": "#date"},
+    {"href": "#slots"},
+    {"href": "#goSlotList"},
+    {"href": "#doBook"}
+  ]},
+  {"id": "slots", "descriptor": [{"href": "#time"}]},
+  {"id": "Booking", "descriptor": [
+    {"href": "#bookingId"},
+    {"href": "#symptoms"},
+    {"href": "#doCancel"}
+  ]},
+  {"id": "goSlotList", "type": "safe", "rt": "#SlotList", "descriptor": [
+    {"href": "#doctorId"},
+    {"href": "#date"}
+  ]},
+  {"id": "goBooking", "type": "safe", "rt": "#Booking", "descriptor": [{"href": "#applicationToken"}]},
+  {"id": "doBook", "type": "unsafe", "rt": "#Booking", "descriptor": [
+    {"href": "#doctorId"},
+    {"href": "#date"},
+    {"href": "#time"},
+    {"href": "#symptoms"}
+  ]},
+  {"id": "doCancel", "type": "idempotent", "rt": "#Booking", "descriptor": [{"href": "#bookingId"}]}
+]}}
