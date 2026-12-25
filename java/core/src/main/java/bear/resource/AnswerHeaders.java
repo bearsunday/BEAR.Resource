@@ -22,23 +22,21 @@ final class AnswerHeaders {
      * The headers of the resource, and those of its {@link Embed#SELF} it does not have.
      *
      * <p>What the self says about being kept is not taken over: a page adds what is only for its reader, such as the
-     * token of a form. That it is not for everyone is, as {@code no-store}, whatever the resource says itself.
+     * token of a form. That it is not for everyone is, as {@code no-store}. The resource can say itself that it is
+     * {@code private}, but no more than that, and nothing in place of a {@code no-store}.
      */
     static Map<String, String> of(Resource<?> own, @Nullable Resource<?> self, Collection<Response> embedded) {
         var headers = new TreeMap<String, String>(String.CASE_INSENSITIVE_ORDER);
-        var forOneReader = false;
         if (self != null) {
-            for (var header : self.headers().entrySet()) {
-                if (!OF_ONE_ANSWER.contains(header.getKey().toLowerCase(Locale.ROOT))) {
-                    headers.put(header.getKey(), header.getValue());
-                } else if (header.getKey().equalsIgnoreCase(CACHE_CONTROL)) {
-                    forOneReader = header.getValue().toLowerCase(Locale.ROOT).matches(".*(private|no-store).*");
+            self.headers().forEach((name, value) -> {
+                if (!OF_ONE_ANSWER.contains(name.toLowerCase(Locale.ROOT))) {
+                    headers.put(name, value);
                 }
-            }
+            });
         }
 
         headers.putAll(own.headers());
-        if (forOneReader) {
+        if (self != null && (says(self, "no-store") || says(self, "private") && !says(own, "private"))) {
             headers.put(CACHE_CONTROL, "no-store");
         }
 
@@ -49,6 +47,10 @@ final class AnswerHeaders {
         }
 
         return headers;
+    }
+
+    private static boolean says(Resource<?> resource, String directive) {
+        return resource.headers().getOrDefault(CACHE_CONTROL, "").toLowerCase(Locale.ROOT).contains(directive);
     }
 
     private static boolean isRefusedAPart(Response response) {

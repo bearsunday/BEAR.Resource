@@ -55,7 +55,7 @@ Spring の `@Cacheable` をリソースに付けると、起動時に断りま�
 
 ## 画面
 
-画面には、CSRF トークンやログイン中の名前のように、本文に無い個人の値が入ります。そのため、`Embed.SELF` で見せた状態の `ETag`、`Last-Modified`、`Cache-Control` は、画面の応答に写しません（相手が `private` か `no-store` なら、画面は `no-store`）。app の状態は保存され、画面は毎回描きます。Spring Security の `no-store` もそのまま残ります。
+画面には、CSRF トークンやログイン中の名前のように、本文に無い個人の値が入ります。そのため、`Embed.SELF` で見せた状態の `ETag`、`Last-Modified`、`Cache-Control` は、画面の応答に写しません（相手が `no-store` なら、画面も `no-store`。相手が `private` で、ページが自分では `private` と言わないときも同じ）。app の状態は保存され、画面は毎回描きます。Spring Security の `no-store` もそのまま残ります。
 
 画面そのものが、だれにでも同じなら、ページに `@CacheableResource` を付けます。ETag と 304 が付きます（例: [`NoticeFeedPage`](../examples/street-notices/src/main/java/street/resource/page/NoticeFeedPage.java)）。フォームのあるページには付けません。304 で、前のセッションのトークンを持つ画面が出ます。
 

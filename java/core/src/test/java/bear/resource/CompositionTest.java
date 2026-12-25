@@ -365,6 +365,10 @@ class CompositionTest {
         assertThat(client.get("page://self/secret?control=public&own=no-cache").resource().headers()).containsEntry("Cache-Control", "no-cache");
         assertThat(client.get("page://self/secret?own=no-cache").resource().headers())
                 .as("nobody takes back a no-store").containsEntry("Cache-Control", "no-store");
+        assertThat(client.get("page://self/secret?control=private&own=public").resource().headers())
+                .as("nor makes public what is private").containsEntry("Cache-Control", "no-store");
+        assertThat(client.get("page://self/secret?control=private&own=private,no-cache").resource().headers())
+                .as("a page that is private itself may be kept by its reader").containsEntry("Cache-Control", "private,no-cache");
     }
 
     @ResourceUri("page://self/twice")

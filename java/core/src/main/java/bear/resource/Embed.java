@@ -21,8 +21,8 @@ public @interface Embed {
      * links included. The method returns {@code Resource<Void>}: a body of its own would be lost.
      *
      * <p>A header this resource sets itself stays. {@code ETag}, {@code Cache-Control} and the like are of the embedded
-     * resource alone and are not taken over, except that one for a single reader makes this answer {@code no-store},
-     * whatever this resource says.
+     * resource alone and are not taken over, except that a {@code no-store} there, or a {@code private} that this
+     * resource does not repeat, makes this answer {@code no-store}.
      */
     String SELF = "_self";
 
