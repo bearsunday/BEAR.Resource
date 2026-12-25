@@ -8,6 +8,7 @@ import bear.resource.ResourceClient;
 import bear.resource.ResourceRegistry;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.stream.Collectors;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Follows a story as its user does and compares the end and the way there. */
@@ -38,8 +39,14 @@ public final class StoryRunner {
             BodyAssert.assertBody(body, story.body());
         }
 
-        assertThat(Stree.render(log.flush())).as("golden").isEqualTo(new String(Fixtures.read(goldenDir + '/' + story.slug() + ".stree.txt"), StandardCharsets.UTF_8).stripTrailing());
+        var golden = new String(Fixtures.read(goldenDir + '/' + story.slug() + ".stree.txt"), StandardCharsets.UTF_8).stripTrailing();
+        assertThat(unindented(Stree.render(log.flush()))).as("golden").isEqualTo(unindented(golden));
 
         return body;
+    }
+
+    /** Some versions of stree draw the branches before the second line of a value too, and some do not. */
+    private static String unindented(String tree) {
+        return tree.lines().map(line -> line.contains("── ") ? line : line.replaceFirst("^[│ ]+", "")).collect(Collectors.joining("\n"));
     }
 }

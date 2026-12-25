@@ -90,20 +90,14 @@ public final class ResourceClient {
         return request(method, uri, Map.of());
     }
 
-    /** @param query added to the parameters of the URI; a null value is not sent */
+    /** @param query added to the parameters of the URI; a collection is a list, and a null value is not sent */
     public Response request(Method method, String uri, Map<String, ? extends @Nullable Object> query) {
         return request(method, uri, query, Map.of());
     }
 
     /** @param files sent with the first request that writes: the request itself, or the first such link */
     public Response request(Method method, String uri, Map<String, ? extends @Nullable Object> query, Map<String, UploadedFile> files) {
-        var added = new LinkedHashMap<String, String>();
-        query.forEach((name, value) -> {
-            if (value != null) {
-                added.put(name, value.toString());
-            }
-        });
-        var request = AppUri.parse(uri).withQuery(added);
+        var request = AppUri.parse(uri).withQuery(query);
         var upload = new Upload(files);
         if (request.links().isEmpty()) {
             return invoke(method, request, upload.takeFor(method));
@@ -160,18 +154,21 @@ public final class ResourceClient {
     }
 
     private Response crawl(String name, Response current) {
-        var tree = new Crawler(name, registry, options.trees, options.converter, uri -> invoke(Method.GET, uri)).tree(current);
-
-        return tree == null ? current : current.withBody(tree);
+        return new Crawler(name, registry, options.trees, options.converter, uri -> invoke(Method.GET, uri)).tree(current);
     }
 
+    /** As in a tree: what is not there is null or an empty list, and any other refusal is the answer. */
     private Response add(String rel, Response current, Response linked) {
+        if (linked.resource().isError() && !linked.isAbsent()) {
+            return linked;
+        }
+
         if (!(options.trees.of(current.content()) instanceof Map<?, ?> map)) {
             throw new LinkException(current.uri() + " has no names and values to add rel:" + rel + " to");
         }
 
         var body = new LinkedHashMap<Object, @Nullable Object>(map);
-        body.put(rel, options.trees.of(linked.content()));
+        body.put(rel, linked.isAbsent() ? registry.get(linked.uri().base()).none() : options.trees.of(linked.content()));
 
         return current.withBody(body);
     }
@@ -187,7 +184,7 @@ public final class ResourceClient {
                 throw new LinkException("rel:%s is a %s link; this client follows only GET links".formatted(link.rel(), link.method()));
             }
 
-            var uri = LinkTemplate.parse(link.href()).expand(BodyValues.of(current.content())).withQuery(step.query());
+            var uri = LinkTemplate.parse(link.href()).expand(BodyValues.of(current.origin())).withQuery(step.query());
 
             return invoke(link.method(), uri, upload.takeFor(link.method()));
         }
@@ -283,7 +280,7 @@ public final class ResourceClient {
         }
     }
 
-    private Resource<?> call(ResourceRegistry.Entry entry, java.lang.reflect.Method handler, Map<String, String> query, Map<String, UploadedFile> files) {
+    private Resource<?> call(ResourceRegistry.Entry entry, java.lang.reflect.Method handler, Map<String, Object> query, Map<String, UploadedFile> files) {
         try {
             return (Resource<?>) handler.invoke(entry.instance().get(), Arguments.of(handler, query, files, options.converter));
         } catch (InvocationTargetException e) {

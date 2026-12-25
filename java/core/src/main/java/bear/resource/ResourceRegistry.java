@@ -3,6 +3,7 @@ package bear.resource;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -42,6 +43,11 @@ public final class ResourceRegistry {
             return Set.copyOf(Arguments.names(handler(method)));
         }
 
+        /** The body of a GET that has nothing: an empty list when it is a List. */
+        @Nullable Object none() {
+            return handler(Method.GET).getGenericReturnType() instanceof ParameterizedType type ? Loader.none(type.getActualTypeArguments()[0]) : null;
+        }
+
         public List<Link> links(Method method) {
             return List.of(handler(method).getAnnotationsByType(Link.class));
         }
@@ -74,6 +80,11 @@ public final class ResourceRegistry {
                 }
 
                 requireNames(candidate);
+                var reason = Arguments.reasonBroken(candidate);
+                if (!reason.isEmpty()) {
+                    throw new IllegalArgumentException(type.getName() + "." + candidate.getName() + "(): " + reason);
+                }
+
                 candidate.setAccessible(true);
                 handlers.put(method, candidate);
             }
@@ -154,6 +165,10 @@ public final class ResourceRegistry {
                     }
 
                     var reason = reasonBroken(link.method(), link.href());
+                    if (reason.isEmpty()) {
+                        reason = reasonListBroken(LinkTemplate.parse(link.href()), bodyLists(entry.handler(method)));
+                    }
+
                     if (!link.crawl().isEmpty() && link.method() != Method.GET) {
                         reason = "a crawl follows only GET links";
                     }
@@ -201,6 +216,14 @@ public final class ResourceRegistry {
             return "it needs the parameter " + left;
         }
 
+        var lists = bodyLists(entry.handler(method));
+        lists.removeAll(entry.parameters(method));
+        lists.addAll(Arguments.lists(entry.handler(method)));
+        reason = reasonListBroken(template, lists);
+        if (!reason.isEmpty()) {
+            return reason;
+        }
+
         var body = body(entry.handler(method));
         if (body == null) {
             return "";
@@ -217,6 +240,27 @@ public final class ResourceRegistry {
     private static @Nullable Class<?> body(java.lang.reflect.Method handler) {
         return handler.getGenericReturnType() instanceof ParameterizedType type
                 && type.getActualTypeArguments()[0] instanceof Class<?> body && body.isRecord() ? body : null;
+    }
+
+    /** The names of the lists in a body, or in the rows of one, as far as its type says. */
+    private static Set<String> bodyLists(java.lang.reflect.Method handler) {
+        var type = handler.getGenericReturnType() instanceof ParameterizedType resource ? resource.getActualTypeArguments()[0] : null;
+        if (type instanceof ParameterizedType rows && rows.getRawType() == List.class) {
+            type = rows.getActualTypeArguments()[0];
+        }
+
+        return type instanceof Class<?> body && body.isRecord()
+                ? Arrays.stream(body.getRecordComponents()).filter(component -> Collection.class.isAssignableFrom(component.getType()))
+                        .map(RecordComponent::getName).collect(Collectors.toCollection(HashSet::new))
+                : new HashSet<>();
+    }
+
+    private static String reasonListBroken(LinkTemplate template, Set<String> lists) {
+        var unmarked = template.variables().entrySet().stream()
+                .filter(variable -> lists.contains(variable.getValue()) && !template.lists().contains(variable.getKey()))
+                .map(Map.Entry::getValue).toList();
+
+        return unmarked.isEmpty() ? "" : "%s is a list, which only {?%s*} takes".formatted(unmarked, unmarked.getFirst());
     }
 
     private boolean embedsItself(String uri, String current, Set<String> seen) {
@@ -254,6 +298,22 @@ public final class ResourceRegistry {
         var parameters = Arguments.names(handler);
         var unknown = template.names().stream().filter(name -> !parameters.contains(name)).toList();
 
-        return unknown.isEmpty() ? "" : "it has no parameter " + unknown;
+        if (!unknown.isEmpty()) {
+            return "it has no parameter " + unknown;
+        }
+
+        var lists = Arguments.lists(handler);
+        for (var name : template.variables().keySet()) {
+            if (template.lists().contains(name) && !lists.contains(name)) {
+                return "its parameter " + name + " takes one value, not {?" + name + "*}";
+            }
+
+            // One value for a list is ?tags={tag}
+            if (lists.contains(name) && !template.lists().contains(name) && template.variables().get(name).equals(name)) {
+                return "its parameter " + name + " is a list: {?" + name + "*}";
+            }
+        }
+
+        return "";
     }
 }

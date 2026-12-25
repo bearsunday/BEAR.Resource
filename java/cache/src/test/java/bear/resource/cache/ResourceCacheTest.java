@@ -146,7 +146,7 @@ class ResourceCacheTest {
     void aListPurgesOneUriForEachValue() {
         get(ALICE);
         get("app://self/author?id=2");
-        client.request(Method.DELETE, "app://self/me?ids=1,3");
+        client.request(Method.DELETE, "app://self/me?ids=1&ids=3");
         store.reads.clear();
 
         assertThat(get(ALICE).code()).isEqualTo(404);
@@ -294,7 +294,7 @@ class ResourceCacheTest {
         }
         var registry = new ResourceRegistry();
         registry.register(Broken.class, () -> null);
-        assertThatThrownBy(() -> new ResourceCache(registry, (value, parameter) -> value, new ConcurrentMapCache("c")))
+        assertThatThrownBy(() -> new ResourceCache(registry, (value, type, parameter) -> value, new ConcurrentMapCache("c")))
                 .isInstanceOf(LinkException.class).hasMessageContaining("no such @Cacheable resource");
     }
 }

@@ -84,6 +84,7 @@ Author[id=7, name=夏目漱石]
 
 - **組み立て**: `ResourceClient.of(...)` に、`@ResourceUri` のオブジェクトと、リンクが名指しする `DataLoader` を渡す。行き先の無いリンクや、名前の合わない引数があれば、ここで `LinkException` になる。
 - **引数**: URI の文字を、引数の型に変える。数、`true` と `false`、enum（大文字と小文字は問わない）、`java.time` の日付と時刻、`UUID`、`BigDecimal` など（[`JdkConverter`](src/main/java/bear/resource/JdkConverter.java)）。省ける引数には、`org.jspecify.annotations.Nullable` か `@Default("1")` を付ける。ほかの `@Nullable` は見ない。
+- **複数の値**: 引数を `List<Integer> ids` と書くと、`?ids=1&ids=2`、`Map.of("ids", List.of(1, 2))` を受ける。リンクは `{?ids*}`。送らないことがあるなら、空のリストにする `@Default({})` か、null にする `@Nullable` を付ける。1 つの値の引数に複数届けば 400。
 - **書き込み**: `client.request(Method.POST, "app://self/books", Map.of("title", "三四郎"))`。
 - **リンク**: `#link=self:author` はリンク先に進み、`new:author` は本文に足し、`crawl:名前` は一覧の各行に足す。`new` と `crawl` の本文は、record ではなく `Map` になる。たどるのは GET のリンクだけ。
 - **断り**: リソースが断れば、`Response` の `code()` と `content()` に出る。リソースに届かなかったとき（引数が合わない 400、URI が無い 404、メソッドが無い 405）は `ResourceException` で、400 なら `errors()` に項目ごとの理由がある。
@@ -96,14 +97,14 @@ Author[id=7, name=夏目漱石]
 var registry = new ResourceRegistry();
 var jdk = new JdkConverter();
 var client = new ResourceClient(registry, ResourceClient.Options.of(
-        (value, parameter) -> parameter.getType() == Isbn.class ? Isbn.parse(value) : jdk.convert(value, parameter)));
+        (value, type, parameter) -> type == Isbn.class ? Isbn.parse(value) : jdk.convert(value, type, parameter)));
 
 var shelf = new ShelfPage(client);
 registry.register(ShelfPage.class, () -> shelf);
 registry.verifyLinks();
 ```
 
-record は 1 つの値ではなく入力のまとまりとして扱い、部品ごとに埋める。`Isbn` のような 1 つの値の型は、class にする。
+`List<Isbn>` のときも、変換は値 1 つごとに呼ばれる。record は 1 つの値ではなく入力のまとまりとして扱い、部品ごとに埋める。`Isbn` のような 1 つの値の型は、class にする。
 
 ## core に無いもの
 

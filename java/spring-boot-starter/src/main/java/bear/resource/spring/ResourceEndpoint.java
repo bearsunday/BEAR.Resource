@@ -13,7 +13,9 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ContentDisposition;
@@ -86,7 +88,7 @@ final class ResourceEndpoint {
     }
 
     private Response request(Method method, AppUri uri, HttpServletRequest request) {
-        return client.request(method, uri.withQuery(query(request)).toString(), Map.of(), files(request));
+        return client.request(method, uri.toString(), query(uri, request), files(request));
     }
 
     private ResponseEntity<Object> app(Method method, AppUri uri, HttpServletRequest request) {
@@ -184,10 +186,16 @@ final class ResourceEndpoint {
         }
     }
 
+    private static @Nullable String text(JsonNode value) {
+        return value.isNull() ? null : value.isValueNode() ? value.asString() : value.toString();
+    }
+
     /** The query, the fields of a form and the fields of a JSON object. A null in the JSON is a field that was not sent. */
-    private Map<String, String> query(HttpServletRequest request) {
-        var query = new LinkedHashMap<String, String>();
-        request.getParameterMap().forEach((name, values) -> query.put(name, values[0]));
+    private Map<String, @Nullable Object> query(AppUri uri, HttpServletRequest request) {
+        var parameters = new LinkedHashMap<String, Object>();
+        request.getParameterMap().forEach((name, values) -> parameters.put(name, values.length == 1 ? values[0] : List.of(values)));
+        // By the names a list has, so that one in the JSON takes the place of the one in the query
+        var query = new LinkedHashMap<String, @Nullable Object>(uri.withQuery(parameters).query());
         if (!isJson(request)) {
             return query;
         }
@@ -205,7 +213,8 @@ final class ResourceEndpoint {
 
             for (Map.Entry<String, JsonNode> field : body.properties()) {
                 if (!field.getValue().isNull()) {
-                    query.put(field.getKey(), field.getValue().isValueNode() ? field.getValue().asString() : field.getValue().toString());
+                    query.put(field.getKey(), field.getValue().isArray()
+                            ? field.getValue().valueStream().map(ResourceEndpoint::text).toList() : text(field.getValue()));
                 }
             }
         } catch (JacksonException e) {

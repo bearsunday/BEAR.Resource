@@ -188,16 +188,16 @@ public final class ResourceCache {
             throw new LinkException("No @Cacheable resource " + base);
         }
 
-        var query = new TreeMap<String, String>();
+        var query = new TreeMap<String, Object>();
         for (var value : values.entrySet()) {
             var parameter = target.parameters.get(value.getKey());
-            if (parameter == null || value.getValue() instanceof Collection<?>) {
+            if (parameter == null || parameter.getType() == List.class || value.getValue() instanceof Collection<?>) {
                 continue;
             }
 
             try {
                 // As onGet gets it: 01 is 1
-                query.put(value.getKey(), String.valueOf(converter.convert(value.getValue().toString(), parameter)));
+                query.put(value.getKey(), String.valueOf(converter.convert(value.getValue().toString(), parameter.getType(), parameter)));
             } catch (RuntimeException e) {
                 return tag(base, Set.of(), Map.of());
             }
@@ -206,7 +206,7 @@ public final class ResourceCache {
         return target.purgedBy.contains(query.keySet()) ? tag(base, query.keySet(), query) : tag(base, Set.of(), Map.of());
     }
 
-    private static String tag(String base, Set<String> names, Map<String, String> query) {
+    private static String tag(String base, Set<String> names, Map<String, Object> query) {
         var values = new TreeMap<>(query);
         values.keySet().retainAll(names);
 
@@ -222,21 +222,26 @@ public final class ResourceCache {
     }
 
     Key key(String base, Map<String, Object> arguments) {
-        var query = new TreeMap<String, String>();
+        var query = new TreeMap<String, Object>();
+        // An empty list has no text in a URI, and is not the same as a parameter that was not sent
+        var empty = new TreeSet<String>();
         arguments.forEach((name, value) -> {
             if (!BeanUtils.isSimpleValueType(value.getClass()) && !(value instanceof Collection<?>)) {
                 throw new IllegalStateException("%s is @Cacheable, but its parameter %s is a %s, which is not a value of a URI"
                         .formatted(base, name, value.getClass().getName()));
             }
 
-            query.put(name, value.toString());
+            query.put(name, value instanceof Collection<?> ? value : value.toString());
+            if (value instanceof Collection<?> list && list.isEmpty()) {
+                empty.add(name);
+            }
         });
         var tags = new TreeSet<String>();
         for (var names : targets.get(base).purgedBy) {
             tags.add(tag(base, names, query));
         }
 
-        return new Key("state:" + new AppUri(base, query, List.of()), tags);
+        return new Key("state:" + new AppUri(base, query, List.of()) + (empty.isEmpty() ? "" : "#empty=" + empty), tags);
     }
 
     @Nullable Entry find(Key key) {

@@ -8,19 +8,19 @@ import bear.resource.UploadedFile;
 import java.io.IOException;
 import java.net.CookieManager;
 import java.net.URI;
-import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;
@@ -65,7 +65,7 @@ public final class HttpStoryRunner {
     }
 
     /** What a rel of a page leads to, with the fields a browser sends with it. */
-    private record Affordance(String method, String href, Map<String, String> fields) {
+    private record Affordance(String method, String href, Map<String, Object> fields) {
     }
 
     /** Checks the code and the path of the end, and the body where it is JSON. */
@@ -108,14 +108,32 @@ public final class HttpStoryRunner {
         return current;
     }
 
-    /** Sends one request, as to sign in before a story. */
-    public Page send(String method, String path, Map<String, String> query) {
+    /**
+     * Sends one request, as to sign in before a story.
+     *
+     * @param query a collection is sent as its name again for each value
+     */
+    public Page send(String method, String path, Map<String, ?> query) {
         return send(method, path, query, Map.of());
     }
 
-    private Page send(String method, String path, Map<String, String> query, Map<String, UploadedFile> files) {
-        var encoded = query.entrySet().stream()
-                .map(field -> encode(field.getKey()) + '=' + encode(field.getValue())).collect(Collectors.joining("&"));
+    private record Field(String name, String value) {
+    }
+
+    private static List<Field> fields(Map<String, ?> query) {
+        return query.entrySet().stream()
+                .flatMap(field -> (field.getValue() instanceof Collection<?> list ? list.stream() : Stream.of(field.getValue()))
+                        .map(value -> new Field(field.getKey(), value.toString())))
+                .toList();
+    }
+
+    private static String encoded(List<Field> fields) {
+        return String.join("&", fields.stream().map(field -> encode(field.name()) + '=' + encode(field.value())).toList());
+    }
+
+    private Page send(String method, String path, Map<String, ?> query, Map<String, UploadedFile> files) {
+        var fields = fields(query);
+        var encoded = encoded(fields);
         var hasBody = !method.equals("GET") && !method.equals("DELETE");
         var request = HttpRequest.newBuilder(base.resolve(hasBody || encoded.isEmpty() ? path : path + '?' + encoded));
         headers.forEach(request::setHeader);
@@ -125,7 +143,7 @@ public final class HttpStoryRunner {
             request.method(method, HttpRequest.BodyPublishers.ofString(encoded)).setHeader("Content-Type", "application/x-www-form-urlencoded");
         } else {
             var boundary = "story-" + UUID.randomUUID();
-            request.method(method, HttpRequest.BodyPublishers.ofByteArrays(multipart(boundary, query, files)))
+            request.method(method, HttpRequest.BodyPublishers.ofByteArrays(multipart(boundary, fields, files)))
                     .setHeader("Content-Type", "multipart/form-data; boundary=" + boundary);
         }
 
@@ -161,10 +179,10 @@ public final class HttpStoryRunner {
         return new Affordance(link.method(), href.path(), query);
     }
 
-    private static List<byte[]> multipart(String boundary, Map<String, String> query, Map<String, UploadedFile> files) {
+    private static List<byte[]> multipart(String boundary, List<Field> fields, Map<String, UploadedFile> files) {
         var parts = new ArrayList<byte[]>();
-        query.forEach((name, value) -> parts.add(utf8("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n"
-                .formatted(boundary, quoted(name), value))));
+        fields.forEach(field -> parts.add(utf8("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n"
+                .formatted(boundary, quoted(field.name()), field.value()))));
         files.forEach((name, file) -> {
             parts.add(utf8("--%s\r\nContent-Disposition: form-data; name=\"%s\"; filename=\"%s\"\r\nContent-Type: %s\r\n\r\n"
                     .formatted(boundary, quoted(name), quoted(file.fileName()), file.mediaType())));
@@ -240,8 +258,8 @@ public final class HttpStoryRunner {
     }
 
     /** What a browser sends on Enter: the hidden inputs and the first submit button. */
-    private static Map<String, String> fields(Element form) {
-        var fields = new LinkedHashMap<String, String>();
+    private static Map<String, Object> fields(Element form) {
+        var fields = new ArrayList<Field>();
         var submitted = false;
         for (var control : form.select("input, button")) {
             var type = control.attr("type").toLowerCase(Locale.ROOT);
@@ -252,36 +270,28 @@ public final class HttpStoryRunner {
 
             submitted |= submits;
             if (!type.equals("image") && !control.attr("name").isEmpty() && !control.hasAttr("disabled")) {
-                fields.put(control.attr("name"), control.attr("value"));
+                fields.add(new Field(control.attr("name"), control.attr("value")));
             }
         }
 
-        return fields;
+        return query(encoded(fields));
+    }
+
+    /** By the rules of a resource URI: a name that is there twice is a list. */
+    private static Map<String, Object> query(String query) {
+        return AppUri.parse("app://self/?" + query).query();
     }
 
     /** A path and its query, without the fragment, which names a part of the page. */
-    private record Href(String path, Map<String, String> query) {
+    private record Href(String path, Map<String, Object> query) {
         static Href parse(String href) {
             var parts = href.split("#", 2)[0].split("\\?", 2);
-            var query = new LinkedHashMap<String, String>();
-            if (parts.length == 2) {
-                for (var pair : parts[1].split("&")) {
-                    if (!pair.isEmpty()) {
-                        var field = pair.split("=", 2);
-                        query.put(decode(field[0]), field.length == 2 ? decode(field[1]) : "");
-                    }
-                }
-            }
 
-            return new Href(parts[0], query);
+            return new Href(parts[0], parts.length == 2 ? HttpStoryRunner.query(parts[1]) : Map.of());
         }
     }
 
     private static String encode(String text) {
         return URLEncoder.encode(text, StandardCharsets.UTF_8);
-    }
-
-    private static String decode(String text) {
-        return URLDecoder.decode(text, StandardCharsets.UTF_8);
     }
 }

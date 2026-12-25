@@ -21,8 +21,15 @@ record Loader(Class<?> type, Supplier<? extends DataLoader<?, ?>> instance) {
         var parameters = new TreeSet<>(template.names());
         var components = new TreeSet<>(Arguments.names(Arguments.constructor(key)));
 
-        return parameters.equals(components) ? ""
-                : "the key of %s has %s, and the link has %s".formatted(type.getSimpleName(), components, parameters);
+        if (!parameters.equals(components)) {
+            return "the key of %s has %s, and the link has %s".formatted(type.getSimpleName(), components, parameters);
+        }
+
+        var lists = Arguments.lists(Arguments.constructor(key));
+        var reason = Arguments.reasonBroken(Arguments.constructor(key));
+
+        return reason.isEmpty() && !lists.containsAll(template.lists())
+                ? "the key of %s takes one value for a list of %s".formatted(type.getSimpleName(), template.lists()) : reason;
     }
 
     /** The body for each URI. */
@@ -42,7 +49,7 @@ record Loader(Class<?> type, Supplier<? extends DataLoader<?, ?>> instance) {
             }
         }
 
-        var none = isList(argument(type, 1)) ? List.of() : null;
+        var none = none(argument(type, 1));
         var bodies = new LinkedHashMap<AppUri, @Nullable Object>();
         keys.forEach((uri, key) -> {
             var body = loaded.get(key);
@@ -52,8 +59,9 @@ record Loader(Class<?> type, Supplier<? extends DataLoader<?, ?>> instance) {
         return bodies;
     }
 
-    private static boolean isList(@Nullable Type body) {
-        return (body instanceof ParameterizedType generic ? generic.getRawType() : body) == List.class;
+    /** What stands for a body of the type that is not there. */
+    static @Nullable Object none(@Nullable Type body) {
+        return (body instanceof ParameterizedType generic ? generic.getRawType() : body) == List.class ? List.of() : null;
     }
 
     /** What the class, or one it extends, writes between the brackets of {@code DataLoader<K, V>}. */

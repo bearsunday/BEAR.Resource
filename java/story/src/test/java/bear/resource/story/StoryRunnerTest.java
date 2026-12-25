@@ -47,7 +47,7 @@ class StoryRunnerTest {
         var registry = new ResourceRegistry();
         registry.register(Start.class, Start::new);
         registry.register(File.class, File::new);
-        var runner = new StoryRunner(registry, ResourceClient.Options.of((value, parameter) -> value));
+        var runner = new StoryRunner(registry, ResourceClient.Options.of((value, type, parameter) -> value));
         var story = new Story("No golden", "app://self/start#link=self:doAttach", 200, "/file", Map.of(), Map.of("attachment", "tests/fixtures/note.txt"), null, null, null, null, false);
 
         assertThatThrownBy(() -> runner.run(story, "/kata/golden")).isInstanceOf(AssertionError.class).hasMessageContaining("No /kata/golden/no-golden");

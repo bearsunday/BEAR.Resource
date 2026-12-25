@@ -15,7 +15,8 @@ import org.springframework.web.servlet.ModelAndView;
  *
  * <p>A request that is refused, on any page, is {@code templates/problem.html}, with the names of the problem.
  *
- * <p>The template sees the names of the body as the API gives them, and an embedded resource under its rel.
+ * <p>The template sees the names of the body as the API gives them, and an embedded resource under its rel. One that was
+ * refused is not there, so that {@code th:if="${author}"} tells it from an author.
  */
 final class PageRenderer {
     private final BodyTree trees;
@@ -45,7 +46,11 @@ final class PageRenderer {
             body.forEach((name, value) -> model.put(String.valueOf(name), value));
         }
 
-        response.embedded().forEach((rel, resource) -> model.put(rel, model(resource)));
+        response.embedded().forEach((rel, resource) -> {
+            if (!resource.resource().isError()) {
+                model.put(rel, model(resource));
+            }
+        });
 
         return model;
     }

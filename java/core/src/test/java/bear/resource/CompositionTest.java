@@ -108,7 +108,7 @@ class CompositionTest {
     }
 
     private static final ParameterConverter CONVERTER =
-            (value, parameter) -> parameter.getType() == int.class ? (Object) Integer.valueOf(value) : value;
+            (value, type, parameter) -> type == int.class || type == Integer.class ? (Object) Integer.valueOf(value) : value;
 
     private ResourceRegistry registry() {
         var registry = new ResourceRegistry();

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 /** Blogs have posts, posts have comments and an author, and comments have likes. The tree is the same with loaders and without. */
 class DataLoaderTest {
     private static final ParameterConverter CONVERTER =
-            (value, parameter) -> parameter.getType() == int.class ? (Object) Integer.valueOf(value) : value;
+            (value, type, parameter) -> type == int.class || type == Integer.class ? (Object) Integer.valueOf(value) : value;
 
     /** What was asked, in order: of a resource, or of a loader. */
     private final List<String> requests = new ArrayList<>();

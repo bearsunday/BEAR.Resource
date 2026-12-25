@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
-/** A response as HAL: its body, the resources embedded in it and the links that can follow it. */
+/** A response as HAL: its body, the resources embedded in it and the links that can follow it. An embed that was refused is left out. */
 public final class HalRenderer {
     private final ResourceRegistry registry;
     private final BodyTree trees;
@@ -35,16 +35,20 @@ public final class HalRenderer {
             return hal;
         }
 
-        if (!response.embedded().isEmpty()) {
-            var embedded = new LinkedHashMap<String, Object>();
-            response.embedded().forEach((rel, resource) -> embedded.put(rel, render(resource)));
+        var embedded = new LinkedHashMap<String, Object>();
+        response.embedded().forEach((rel, resource) -> {
+            if (!resource.resource().isError()) {
+                embedded.put(rel, render(resource));
+            }
+        });
+        if (!embedded.isEmpty()) {
             hal.put("_embedded", embedded);
         }
 
         var links = new LinkedHashMap<String, Object>();
         links.put("self", Map.of("href", self(response)));
         for (var link : registry.get(response.uri().base()).links(response.method())) {
-            links.put(link.rel(), link(link, BodyValues.of(response.content())));
+            links.put(link.rel(), link(link, BodyValues.of(response.origin())));
         }
 
         hal.put("_links", links);
@@ -67,7 +71,7 @@ public final class HalRenderer {
 
     private static Map<String, Object> link(Link link, Map<String, Object> values) {
         var template = LinkTemplate.parse(link.href());
-        var missing = template.missing(values);
+        var missing = template.missing(values).stream().map(name -> template.lists().contains(name) ? name + "*" : name).toList();
         var href = template.expand(values).pathAndQuery();
         var attributes = new LinkedHashMap<String, Object>();
         if (missing.isEmpty()) {

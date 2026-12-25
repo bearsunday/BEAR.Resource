@@ -32,8 +32,8 @@ import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Role;
-import org.springframework.core.MethodParameter;
 import org.springframework.core.Ordered;
+import org.springframework.core.ResolvableType;
 import org.springframework.core.convert.TypeDescriptor;
 import org.springframework.util.ClassUtils;
 import org.springframework.web.servlet.ViewResolver;
@@ -89,8 +89,8 @@ public class BearResourceAutoConfiguration {
         // Takes the name of an enum in any case, so that it is the same text in a URI and in JSON
         var conversion = new ApplicationConversionService();
 
-        return (value, parameter) -> {
-            var converted = conversion.convert(value, new TypeDescriptor(MethodParameter.forParameter(parameter)));
+        return (value, type, parameter) -> {
+            var converted = conversion.convert(value, new TypeDescriptor(ResolvableType.forClass(type), type, parameter.getAnnotations()));
             if (converted == null) {
                 throw new IllegalArgumentException("'" + value + "' is empty");
             }

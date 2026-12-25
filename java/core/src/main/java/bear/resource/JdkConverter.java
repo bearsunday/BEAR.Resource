@@ -1,6 +1,6 @@
 package bear.resource;
 
-import java.lang.reflect.Parameter;
+import java.lang.reflect.AnnotatedElement;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.Duration;
@@ -58,8 +58,7 @@ public final class JdkConverter implements ParameterConverter {
             Map.entry(ZoneId.class, ZoneId::of));
 
     @Override
-    public Object convert(String value, Parameter parameter) {
-        var type = parameter.getType();
+    public Object convert(String value, Class<?> type, AnnotatedElement parameter) {
         if (type.isEnum()) {
             return constant(value, type);
         }

@@ -182,7 +182,7 @@ final class CacheInterceptor implements MethodInterceptor {
         for (var embed : embeds) {
             var template = LinkTemplate.parse(embed.src());
             if (cache.keeps(template.base())) {
-                clients.getObject().get(template.expand(values).toString());
+                clients.getObject().request(Method.GET, template.base(), template.expand(values).query());
             } else {
                 reading.complete = false;
             }
