@@ -23,7 +23,7 @@
   <ul>
     <li th:each="item : ${equipments}">
       <a th:with="link=${@hrefs.to('/equipment', {equipmentId: item.equipmentId, startOn: startOn, endOn: endOn})}" th:href="${link}" class="goEquipment" th:text="${item.name}">プロジェクター 1 号機</a>
-      <span class="category" th:text="${@labels.categories[item.category]}">映像・音響</span>
+      <span class="category" th:text="${@labels.category(item.category)}">映像・音響</span>
       <span class="availability" th:data-state="${item.availability}" th:text="${@labels.availability(item.availability)}">空いています</span>
     </li>
   </ul>

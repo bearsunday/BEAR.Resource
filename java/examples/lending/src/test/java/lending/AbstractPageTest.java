@@ -79,6 +79,7 @@ abstract class AbstractPageTest {
         assertThat(page.select(".count").text()).isEqualTo("9");
         assertThat(page.select("a.goEquipment").first().attr("href")).endsWith("&startOn=2026-01-26&endOn=2026-01-27");
         var equipment = html(browser.send("GET", "/equipment", Map.of("equipmentId", "table-1", "startOn", "2026-01-26", "endOn", "2026-01-27")));
+        assertThat(equipment.select("dd").first().text()).isEqualTo("行事");
         assertThat(equipment.select(".doReserve [name=endOn]").attr("value")).isEqualTo("2026-01-27");
     }
 

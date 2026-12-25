@@ -8,7 +8,7 @@
   <p class="note" th:text="${note}">HDMI でつなぎます。</p>
   <p th:if="${trouble}" class="notice">使えません: <span class="trouble" th:text="${trouble}">ランプがつきません</span></p>
   <dl>
-    <div><dt>種類</dt><dd th:text="${@labels.categories[category]}">映像・音響</dd></div>
+    <div><dt>種類</dt><dd th:text="${@labels.category(category)}">映像・音響</dd></div>
     <div><dt>借りられる長さ</dt><dd><span class="maxDays" th:text="${maxDays}">7</span> 日まで</dd></div>
     <div><dt><th:block th:if="${startOn}"><span th:replace="~{parts :: period(${startOn}, ${endOn})}">期間</span></th:block><th:block th:unless="${startOn}">今日</th:block></dt>
       <dd class="availability" th:data-state="${availability}" th:text="${@labels.availability(availability)}">空いています</dd></div>

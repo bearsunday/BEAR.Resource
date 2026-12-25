@@ -240,11 +240,15 @@ abstract class AbstractStoryTest {
 
     @Test
     void whoIsLateWithOneThingExtendsNoOther() {
-        put(STAFF, "/loan-hand-over", Map.of("loanId", "sato-tent"));
-        clock.at(Instant.parse("2026-01-17T03:00:00Z"));
-        var refused = put(SATO, "/loan-extend", Map.of("loanId", "sato-tent", "endOn", "2026-01-18"));
+        var net = value(reserve(SATO, "net-1", "2026-01-15", "2026-01-17"), "loanId");
+        put(STAFF, "/loan-hand-over", Map.of("loanId", net));
+        later(2);
+        var refused = put(SATO, "/loan-extend", Map.of("loanId", net, "endOn", "2026-01-18"));
+        assertThat(refused.code()).isEqualTo(409);
+        is(refused, "message", "返していない備品があるため、延ばせません。先に返してください");
+        put(STAFF, "/loan-return", Map.of("loanId", "sato-projector"));
 
-        assertThat(refused.code()).isIn(400, 409);
+        assertThat(put(SATO, "/loan-extend", Map.of("loanId", net, "endOn", "2026-01-18")).code()).isEqualTo(303);
     }
 
     @ParameterizedTest

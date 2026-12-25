@@ -2,6 +2,7 @@ package lending.view;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -19,6 +20,10 @@ public class Labels {
         return CATEGORIES;
     }
 
+    public @Nullable String category(String category) {
+        return CATEGORIES.get(category);
+    }
+
     public String availability(String availability) {
         return switch (availability) {
             case "free" -> "空いています";
@@ -31,7 +36,7 @@ public class Labels {
     public String state(String state) {
         return switch (state) {
             case "reserved" -> "予約";
-            case "ready" -> "受け取れる";
+            case "ready" -> "受け取り待ち";
             case "lapsed" -> "流れた";
             case "lent" -> "貸出中";
             case "overdue" -> "延滞";
