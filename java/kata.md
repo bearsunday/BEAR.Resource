@@ -51,7 +51,7 @@ class TodoResource {
 }
 ```
 
-- クラスは package-private。`@ResourceUri` があれば Bean になる（`@Component` は要らない）。依存はコンストラクタで受ける。
+- クラスは package-private。`@ResourceUri` があれば Bean になる（`@Component` は要らない）。依存はコンストラクタで受ける。`onGet` などを `private` や `final` にすると、`@Transactional` や `@PreAuthorize` が効かないので、起動時に断られる。
 - 本文は record。画面と API に出す項目だけを持つ。一覧の行のように項目が違えば、リソースの中に別の record を置く。
 - **行ける遷移は、`@Link` ですべて宣言する。** 今の状態で押せるかどうかは、画面が出し分ける。`{?listId}` は本文の値で埋まり、本文に無い名前は、たどる側が渡す。名前が違うときは `?authorId={id}` と書く。
 - 引数: 必須はそのまま、省略できるものは `@Nullable`（jspecify）、既定値は `@Default("1")`。型に合わない値と、必須の欠けは 400 になる。
@@ -170,6 +170,10 @@ Resource<Article> onGet(int id)
 - `src` は引数で埋まり、無ければ本文の値で埋まる。本文の型には混ざらず、HAL では `_embedded`、画面では `${author.name}` になる。
 - `rel = Embed.SELF` は、相手の状態とコードを、そのまま自分のものにする。ページが使う。
 - 一覧の行ごとに関連を読むときは、`@Link(…, crawl = "tree")` を宣言し、`#link=crawl:tree` で取る。
+- 行の数だけ SQL が出るときは、そのリンクに `loader = CommentLoader.class` を付ける。`DataLoader<Key, List<Comment>>` を実装した `@Component` で、`Key` はリンクの引数と同じ名前の record。同じ階層の行の分が 1 度に渡るので、`IN (:postIds)` で読み、`groupingBy(c -> new Key(c.postId()))` で返す。
+- 関連の無い行は返さなくてよい。`List` なら空のリスト、それ以外は null になる。
+
+**しない:** 権限を確かめるリソースへのリンクに loader を付ける。loader は相手のメソッドを呼ばないので、`@ApproverOnly` も `@JsonSchema` も効かない。
 
 ## 7. 画面（Page）
 

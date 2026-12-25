@@ -1,7 +1,9 @@
 package bear.resource.spring;
 
 import bear.resource.BodyTree;
+import bear.resource.DataLoader;
 import bear.resource.JsonSchema;
+import bear.resource.LinkException;
 import bear.resource.ParameterConverter;
 import bear.resource.ResourceClient;
 import bear.resource.ResourceObserver;
@@ -49,9 +51,27 @@ public class BearResourceAutoConfiguration {
             }
         }
 
+        for (var loader : registry.loadersOfLinks()) {
+            registerLoader(registry, loader, beans);
+        }
+
         registry.verifyLinks();
 
         return registry;
+    }
+
+    /** A loader without a bean is left to {@code verifyLinks()}, which names the link. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void registerLoader(ResourceRegistry registry, Class<? extends DataLoader> type, ListableBeanFactory beans) {
+        // Asks for names only: a loader is not created yet, as a resource is not
+        var names = beans.getBeanNamesForType(type, true, false);
+        if (names.length > 1) {
+            throw new LinkException(type.getName() + " is the type of more than one bean: " + String.join(", ", names));
+        }
+
+        if (names.length == 1) {
+            registry.registerLoader((Class) type, () -> beans.getBean(names[0], type));
+        }
     }
 
     @Bean

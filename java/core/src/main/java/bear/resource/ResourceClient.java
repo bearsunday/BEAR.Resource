@@ -124,7 +124,7 @@ public final class ResourceClient {
     }
 
     private Response crawl(String name, Response current) {
-        var tree = new Crawler(name, registry, options.trees, uri -> invoke(Method.GET, uri)).tree(current);
+        var tree = new Crawler(name, registry, options.trees, options.converter, uri -> invoke(Method.GET, uri)).tree(current);
 
         return tree == null ? current : current.withBody(tree);
     }

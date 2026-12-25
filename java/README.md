@@ -22,7 +22,7 @@ class TodoResource {
 }
 ```
 
-書き方は [`kata.md`](kata.md) にあります。
+はじめての人は [`tutorial.md`](tutorial.md) から。書き方は [`kata.md`](kata.md) にあります。
 
 ## 動かす
 
@@ -46,6 +46,7 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 | `spring-boot-starter` | `@ResourceUri` のクラスを Bean にし、起動時にリンクを検査する。HAL、Thymeleaf の画面、JSON Schema、ファイルの受け渡し |
 | `media-query` | インターフェイスと SQL ファイルを結ぶ（[Ray.MediaQuery](https://github.com/ray-di/Ray.MediaQuery) の考え方） |
 | `story` | ストーリーを、リソース、HAL、HTML のどれかでたどり、終わりの状態を確かめる。リソースでは、通った道も golden と比べる |
+| `cache` | `@Cacheable`、`@Purge`、`@Embed` の依存、ETag と 304（[`cache/README.md`](cache/README.md)） |
 | `examples/todo-domain` | エンティティ、Query と Command、SQL、Fake |
 | `examples/todo-bear` | 全ストーリーを、app と page のリソースで書いたもの |
 | `examples/approval` | 社内の稟議。ログイン、承認者だけの操作、資料の添付 |
@@ -66,7 +67,20 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 - 409 の本文に、今の状態が無かった（2 件）。`kata.md` の書き漏らしで、書き足した。
 - 承認者は、判断待ちの稟議を申請者と同じ画面でも開ける（1 件）。
 
-書いている間に迷ったことも聞き取り、`kata.md` に足した。足したあとの版では、まだ試していない。
+書いている間に迷ったことも聞き取り、`kata.md` に足した。足したあとの版を別のエージェントに渡し、稟議をもう一度書かせた。リソースは 60 件中 48 件、画面は 33 件中 33 件が一致した。外れた 12 件のうち 11 件は断りの文の句読点で、残る 1 件は前と同じ「承認者は…開ける」である。どちらも、資料に決まりが無い。**文の一字一句まで合わせたいなら、ストーリーに文をそのまま書く必要がある。**
+
+## ふつうの Spring で書いたものとの比較
+
+同じ資料から、`java/` を見ていないエージェントが、Controller と Service で売上の取り込みを書いた。
+
+| | ふつうの Spring | `examples/sales-import` |
+|---|---|---|
+| 画面でたどるストーリー | 17 件中 17 件 | 17 件中 17 件 |
+| Java の行数（空行、コメント、import、Fake を除く） | 890 | 888 |
+| SQL を使わない Fake | 無い | ある |
+| リンクと実装のずれ | API は、ALPS から作る仕組みを自作して起動時に検査。画面はテスト | 枠組みが起動時に検査 |
+
+正しさと行数では差が付かなかった。どちらにもストーリーと ALPS を渡したので、効いたのは枠組みより資料のほうである。違いは、つながりの検査や Fake を、アプリごとに考えて作るか、はじめから決まっているかにある。1 本ずつの比較なので、一般化はできない。
 
 ## 決めたこと
 
@@ -80,7 +94,7 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 
 ## PHP 版との違い
 
-- `crawl` の DataLoader は無い。同じ URI を 1 回にまとめるだけである。
+- `crawl` の `DataLoader` は、引数の record をキーにした `Map` を返す。PHP は行を返し、列の名前で分ける。木の同じ深さは、親のリソースが分かれていても 1 回で読み、読んだ行の先のリンクもたどる。
 - SQL ファイルに文が複数あっても、トランザクションにはならない。要るときは `@Transactional` を付ける。
 - 引数の整数は Spring の変換に従うので、`0x10` は 16、全角の `１２` は 12 になる。
 - JSON Schema の `\S` は、全角の空白を文字とみなす。

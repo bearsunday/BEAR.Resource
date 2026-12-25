@@ -1,0 +1,300 @@
+package bear.resource.cache;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import bear.resource.LinkException;
+import bear.resource.Method;
+import bear.resource.Resource;
+import bear.resource.ResourceClient;
+import bear.resource.ResourceRegistry;
+import bear.resource.ResourceUri;
+import bear.resource.cache.CacheApplication.Author;
+import bear.resource.cache.CacheApplication.Store;
+import bear.resource.cache.CacheApplication.Title;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.concurrent.ConcurrentMapCache;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@SpringBootTest(properties = "bear.resource.http=app")
+@AutoConfigureMockMvc
+class ResourceCacheTest {
+    private static final String ALICE = "app://self/author?id=1";
+
+    @Autowired
+    private MockMvcTester http;
+    @Autowired
+    private ResourceClient client;
+    @Autowired
+    private ResourceCache cache;
+    @Autowired
+    private CacheManager caches;
+    @Autowired
+    private Store store;
+    @Autowired
+    private PlatformTransactionManager transactions;
+
+    @BeforeEach
+    void start() {
+        caches.getCache(ResourceCache.CACHE).clear();
+        store.reads.clear();
+        store.names.clear();
+        store.names.putAll(Map.of("1", "Alice", "2", "Bob", "me", "Carol"));
+        store.afterRead = () -> { };
+    }
+
+    private Resource<?> get(String uri) {
+        return client.get(uri).resource();
+    }
+
+    private void rename(String id, String name) {
+        client.request(Method.PUT, "app://self/author", Map.of("id", id, "name", name));
+    }
+
+    private String etag(String uri) {
+        return get(uri).headers().get("ETag");
+    }
+
+    @Test
+    void aStateIsKeptByItsUri() {
+        var first = get(ALICE);
+
+        assertThat(get(ALICE)).isEqualTo(first);
+        assertThat(get("app://self/author?id=2").body()).isEqualTo(new Author("2", "Bob"));
+        assertThat(store.reads("author")).isEqualTo(2);
+        assertThat(first.headers()).containsKeys("ETag", "Last-Modified").containsEntry("Cache-Control", "private, no-cache");
+    }
+
+    @Test
+    void theDefaultAndTheSameValueWrittenOtherwiseAreOneState() {
+        get("app://self/authors");
+        get("app://self/authors?page=1");
+        get("app://self/authors?page=01&unknown=x");
+        assertThat(store.reads("authors")).isEqualTo(1);
+
+        get("app://self/authors?word=");
+        assertThat(store.reads("authors")).isEqualTo(2);
+    }
+
+    @Test
+    void aRefusedRequestIsNotKept() {
+        assertThat(get("app://self/author?id=9").code()).isEqualTo(404);
+        store.names.put("9", "New");
+        assertThat(get("app://self/author?id=9").code()).isEqualTo(200);
+    }
+
+    @Test
+    void aResourceThatDoesNotDeclareItIsNotKept() {
+        get("app://self/me");
+        assertThat(get("app://self/me").headers()).isEmpty();
+        assertThat(store.reads("me")).isEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"Set-Cookie,a=b,2", "Vary,Cookie,2", "Cache-Control,private,2", "cache-control,no-store,2", "Cache-Control,'public, max-age=60',1"})
+    void anAnswerForOneUserIsNotKept(String header, String value, int reads) {
+        for (var i = 0; i < 2; i++) {
+            var headers = client.request(Method.GET, "app://self/greeting", Map.of("header", header, "value", value)).resource().headers();
+            assertThat(headers).containsEntry(header, value);
+        }
+
+        assertThat(store.reads("greeting")).isEqualTo(reads);
+    }
+
+    @Test
+    void aWritePurgesItsOwnStateAndTheDeclaredOnes() {
+        var etag = etag(ALICE);
+        get("app://self/author?id=2");
+        get("app://self/authors");
+        get("app://self/authors?page=2");
+        store.reads.clear();
+
+        rename("1", "Alicia");
+
+        assertThat(get(ALICE).body()).isEqualTo(new Author("1", "Alicia"));
+        assertThat(etag(ALICE)).isNotEqualTo(etag);
+        get("app://self/author?id=2");
+        get("app://self/authors");
+        get("app://self/authors?page=2");
+        assertThat(store.reads("author")).as("only the one that was written").isEqualTo(1);
+        assertThat(store.reads("authors")).as("every page").isEqualTo(2);
+    }
+
+    @Test
+    void aRefusedWritePurgesNothing() {
+        get(ALICE);
+        rename("1", "taken");
+        get(ALICE);
+        assertThat(store.reads("author")).isEqualTo(1);
+    }
+
+    @Test
+    void aListPurgesOneUriForEachValue() {
+        get(ALICE);
+        get("app://self/author?id=2");
+        client.request(Method.DELETE, "app://self/me?ids=1,3");
+        store.reads.clear();
+
+        assertThat(get(ALICE).code()).isEqualTo(404);
+        get("app://self/author?id=2");
+        assertThat(store.reads("author")).isEqualTo(1);
+    }
+
+    @Test
+    void aParentIsOutOfDateWhenWhatItEmbedsIs() {
+        var post = etag("app://self/post?authorId=1");
+        var blog = etag("app://self/blog?authorId=1");
+        var other = etag("app://self/post?authorId=2");
+        assertThat(etag("app://self/blog?authorId=1")).isEqualTo(blog);
+        assertThat(store.reads("author")).as("not read again to be embedded").isEqualTo(2);
+
+        rename("1", "Alicia");
+
+        assertThat(etag("app://self/post?authorId=1")).isNotEqualTo(post);
+        assertThat(etag("app://self/blog?authorId=1")).isNotEqualTo(blog);
+        assertThat(etag("app://self/post?authorId=2")).isEqualTo(other);
+        assertThat(client.get("app://self/post?authorId=1").embedded().get("author").content()).isEqualTo(new Author("1", "Alicia"));
+    }
+
+    @Test
+    void aStateIsOutOfDateWhenWhatItReadThroughTheClientIs() {
+        assertThat(get("app://self/byline?id=1").body()).isEqualTo(new Title("By Alice"));
+        assertThat(get("app://self/byline?id=9").body()).isEqualTo(new Title("By nobody"));
+        rename("1", "Alicia");
+        rename("9", "Ivan");
+        assertThat(get("app://self/byline?id=1").body()).isEqualTo(new Title("By Alicia"));
+        assertThat(get("app://self/byline?id=9").body()).as("a 404 that became a 200").isEqualTo(new Title("By Ivan"));
+    }
+
+    @Test
+    void anAnswerWithAnEmbedThatIsNotKeptHasNoValidators() {
+        get("app://self/home");
+        assertThat(get("app://self/home").headers()).containsOnlyKeys("Cache-Control");
+        assertThat(store.reads("home")).isEqualTo(1);
+        assertThat(store.reads("me")).isEqualTo(2);
+        assertThat(get("app://self/front").headers()).as("the ETag of the self is not that of the whole").doesNotContainKey("ETag");
+    }
+
+    @Test
+    void aPurgeWaitsForTheCommit() {
+        get(ALICE);
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            rename("1", "Alicia");
+            assertThat(get(ALICE).body()).as("the transaction sees its own write").isEqualTo(new Author("1", "Alicia"));
+            assertThat(CompletableFuture.supplyAsync(() -> get(ALICE).body()).join()).isEqualTo(new Author("1", "Alice"));
+        });
+        assertThat(get(ALICE).body()).isEqualTo(new Author("1", "Alicia"));
+    }
+
+    @Test
+    void aRollbackPurgesNothing() {
+        var etag = etag(ALICE);
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            rename("1", "Alicia");
+            cache.purge(ALICE);
+            get(ALICE);
+            status.setRollbackOnly();
+        });
+        assertThat(etag(ALICE)).isEqualTo(etag);
+
+        assertThatThrownBy(() -> rename("1", "fail")).isInstanceOf(IllegalStateException.class);
+        assertThat(etag(ALICE)).isEqualTo(etag);
+    }
+
+    /** The state is read, then written and purged, then kept. */
+    @ParameterizedTest
+    @CsvSource({"app://self/author?id=1", "app://self/post?authorId=1", "app://self/byline?id=1"})
+    void aStateThatWasReadBeforeAWriteIsNotUsedAfterIt(String uri) throws Exception {
+        var read = new CountDownLatch(1);
+        var written = new CountDownLatch(1);
+        store.afterRead = () -> {
+            store.afterRead = () -> { };
+            read.countDown();
+            try {
+                written.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        };
+        var slow = CompletableFuture.supplyAsync(() -> get(uri));
+        assertThat(read.await(10, TimeUnit.SECONDS)).isTrue();
+        rename("1", "Alicia");
+        written.countDown();
+        var old = slow.join();
+
+        assertThat(get(uri).headers().get("ETag")).isNotEqualTo(old.headers().get("ETag"));
+        assertThat(get(ALICE).body()).isEqualTo(new Author("1", "Alicia"));
+        assertThat(client.get("app://self/byline?id=1").content()).isEqualTo(new Title("By Alicia"));
+    }
+
+    @Test
+    void readersNeverSeeAnOldStateAfterAWriteHasReturned() {
+        try (var threads = java.util.concurrent.Executors.newFixedThreadPool(4)) {
+            var stop = new java.util.concurrent.atomic.AtomicBoolean();
+            var readers = java.util.stream.IntStream.range(0, 4).mapToObj(i -> CompletableFuture.runAsync(() -> {
+                while (!stop.get()) {
+                    get("app://self/byline?id=1");
+                }
+            }, threads)).toList();
+            try {
+                for (var i = 0; i < 2000; i++) {
+                    rename("1", "n" + i);
+                    assertThat(get("app://self/byline?id=1").body()).isEqualTo(new Title("By n" + i));
+                }
+            } finally {
+                stop.set(true);
+            }
+
+            readers.forEach(CompletableFuture::join);
+        }
+    }
+
+    @Test
+    void httpAnswers304UntilAWrite() {
+        var etag = http.get().uri("/post?authorId=1").exchange().getResponse().getHeader("ETag");
+        assertThat(etag).isNotNull();
+        assertThat(http.get().uri("/post?authorId=1").header("If-None-Match", etag)).hasStatus(304).body().isEmpty();
+
+        assertThat(http.put().uri("/author").param("id", "1").param("name", "Alicia")).hasStatusOk();
+
+        assertThat(http.get().uri("/post?authorId=1").header("If-None-Match", etag))
+                .hasStatusOk().bodyJson().extractingPath("$._embedded.author.name").isEqualTo("Alicia");
+    }
+
+    @Test
+    void aStateThatComesBackDoesNotMakeAnOldEtagValid() {
+        var etag = etag(ALICE);
+        rename("1", "Alicia");
+        rename("1", "Alice");
+        assertThat(http.get().uri("/author?id=1").header("If-None-Match", etag)).hasStatusOk();
+    }
+
+    @Test
+    void aPurgeOfNothingIsFoundAtTheStart() {
+        @ResourceUri("app://self/broken")
+        class Broken {
+            @Purge(uri = "app://self/none")
+            Resource<Void> onPost() {
+                return Resource.empty();
+            }
+        }
+        var registry = new ResourceRegistry();
+        registry.register(Broken.class, () -> null);
+        assertThatThrownBy(() -> new ResourceCache(registry, (value, parameter) -> value, new ConcurrentMapCache("c")))
+                .isInstanceOf(LinkException.class).hasMessageContaining("no such @Cacheable resource");
+    }
+}

@@ -6,17 +6,20 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /** The resources of an application, by URI. */
 public final class ResourceRegistry {
     private final Map<String, Entry> entries = new TreeMap<>();
+    private final Map<Class<?>, Loader> loaders = new HashMap<>();
 
     /**
      * A resource and the Java methods that answer it.
@@ -80,6 +83,32 @@ public final class ResourceRegistry {
         }
     }
 
+    /** @param type the class or the interface the links name */
+    public <L extends DataLoader<?, ?>> void registerLoader(Class<L> type, Supplier<? extends L> instance) {
+        if (loaders.putIfAbsent(type, new Loader(type, instance)) != null) {
+            throw new IllegalArgumentException(type.getName() + " is registered twice");
+        }
+    }
+
+    /** The loaders the links name, which have to be registered. */
+    @SuppressWarnings("rawtypes")
+    public Set<Class<? extends DataLoader>> loadersOfLinks() {
+        return entries.values().stream()
+                .flatMap(entry -> entry.handlers().keySet().stream().flatMap(method -> entry.links(method).stream()))
+                .map(Link::loader)
+                .filter(loader -> loader != DataLoader.class)
+                .collect(Collectors.toUnmodifiableSet());
+    }
+
+    Loader loader(Class<?> type) {
+        var loader = loaders.get(type);
+        if (loader == null) {
+            throw new LinkException("No loader " + type.getName());
+        }
+
+        return loader;
+    }
+
     public Entry get(String base) {
         var entry = entries.get(base);
         if (entry == null) {
@@ -94,7 +123,8 @@ public final class ResourceRegistry {
     }
 
     /**
-     * Checks that every link and embed names a resource, a method it takes and parameters that method has.
+     * Checks that every link and embed names a resource, a method it takes and parameters that method has, and that
+     * the loader of a link takes the same parameters.
      *
      * <p>A URI is text to the compiler; this finds the broken ones before the first request.
      */
@@ -111,6 +141,10 @@ public final class ResourceRegistry {
                     var reason = reasonBroken(link.method(), link.href());
                     if (!link.crawl().isEmpty() && link.method() != Method.GET) {
                         reason = "a crawl follows only GET links";
+                    }
+
+                    if (reason.isEmpty() && link.loader() != DataLoader.class) {
+                        reason = reasonLoaderBroken(link);
                     }
 
                     if (!reason.isEmpty()) {
@@ -178,6 +212,16 @@ public final class ResourceRegistry {
 
         return entry.embeds(Method.GET).stream().map(embed -> LinkTemplate.parse(embed.src()).base())
                 .anyMatch(base -> base.equals(uri) || embedsItself(uri, base, seen));
+    }
+
+    private String reasonLoaderBroken(Link link) {
+        if (link.crawl().isEmpty()) {
+            return "a loader works only in a crawl";
+        }
+
+        return loaders.containsKey(link.loader())
+                ? Loader.reasonBroken(link.loader(), LinkTemplate.parse(link.href()))
+                : "no loader " + link.loader().getName() + " is registered";
     }
 
     private String reasonBroken(Method method, String href) {

@@ -258,6 +258,122 @@
         }
     },
     {
+        "uri": "app://self/batch/article?id=1#link=crawl:comment-tree",
+        "code": 200,
+        "hal": {
+            "id": 1,
+            "title": "Article 1",
+            "comment": [
+                {
+                    "id": 10,
+                    "article_id": 1,
+                    "body": "Comment 10",
+                    "like": [
+                        {
+                            "id": 100,
+                            "comment_id": 10,
+                            "user_id": "user1"
+                        },
+                        {
+                            "id": 101,
+                            "comment_id": 10,
+                            "user_id": "user2"
+                        }
+                    ]
+                },
+                {
+                    "id": 11,
+                    "article_id": 1,
+                    "body": "Comment 11",
+                    "like": [
+                        {
+                            "id": 110,
+                            "comment_id": 11,
+                            "user_id": "user3"
+                        }
+                    ]
+                },
+                {
+                    "id": 12,
+                    "article_id": 1,
+                    "body": "Comment 12",
+                    "like": [
+                        {
+                            "id": 120,
+                            "comment_id": 12,
+                            "user_id": "user4"
+                        },
+                        {
+                            "id": 121,
+                            "comment_id": 12,
+                            "user_id": "user5"
+                        },
+                        {
+                            "id": 122,
+                            "comment_id": 12,
+                            "user_id": "user6"
+                        }
+                    ]
+                }
+            ],
+            "_links": {
+                "self": {
+                    "href": "/batch/article?id=1"
+                },
+                "comment": {
+                    "href": "app://self/batch/comment?article_id=1"
+                }
+            }
+        }
+    },
+    {
+        "uri": "app://self/batch/article?id=2#link=crawl:comment-tree",
+        "code": 200,
+        "hal": {
+            "id": 2,
+            "title": "Article 2",
+            "comment": [
+                {
+                    "id": 20,
+                    "article_id": 2,
+                    "body": "Comment 20",
+                    "like": [
+                        {
+                            "id": 200,
+                            "comment_id": 20,
+                            "user_id": "user7"
+                        }
+                    ]
+                }
+            ],
+            "_links": {
+                "self": {
+                    "href": "/batch/article?id=2"
+                },
+                "comment": {
+                    "href": "app://self/batch/comment?article_id=2"
+                }
+            }
+        }
+    },
+    {
+        "uri": "app://self/batch/article?id=99#link=crawl:comment-tree",
+        "code": 200,
+        "hal": {
+            "id": 99,
+            "title": "Article 99",
+            "comment": [],
+            "_links": {
+                "self": {
+                    "href": "/batch/article?id=99"
+                },
+                "comment": {
+                    "href": "app://self/batch/comment?article_id=99"
+                }
+            }
+        }
+    },
+    {
         "uri": "app://self/bird/canary",
         "code": 200,
         "hal": {

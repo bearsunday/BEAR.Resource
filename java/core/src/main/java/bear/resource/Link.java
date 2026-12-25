@@ -20,4 +20,12 @@ public @interface Link {
 
     /** The name of the tree this link is part of, which {@code #link=crawl:name} puts together. */
     String crawl() default "";
+
+    /**
+     * Reads what this link leads to from all the rows of a {@link #crawl()} at once. Without it, each row requests the resource.
+     *
+     * <p>In Spring, it is the type of one bean.
+     */
+    @SuppressWarnings("rawtypes")
+    Class<? extends DataLoader> loader() default DataLoader.class;
 }

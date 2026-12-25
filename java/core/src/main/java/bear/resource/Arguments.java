@@ -77,7 +77,7 @@ final class Arguments {
         return arguments;
     }
 
-    private static Object input(Class<?> type, Map<String, String> query, Map<String, UploadedFile> files, ParameterConverter converter) {
+    static Object input(Class<?> type, Map<String, String> query, Map<String, UploadedFile> files, ParameterConverter converter) {
         var constructor = constructor(type);
         try {
             return constructor.newInstance(of(constructor, query, files, converter));
@@ -104,7 +104,7 @@ final class Arguments {
         return file;
     }
 
-    private static Constructor<?> constructor(Class<?> type) {
+    static Constructor<?> constructor(Class<?> type) {
         try {
             var constructor = type.getDeclaredConstructor(
                     Arrays.stream(type.getRecordComponents()).map(RecordComponent::getType).toArray(Class<?>[]::new));

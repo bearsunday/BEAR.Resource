@@ -19,6 +19,7 @@
     <module>spring-boot-starter</module>
     <module>media-query</module>
     <module>story</module>
+    <module>cache</module>
     <module>examples/todo-domain</module>
     <module>examples/todo-bear</module>
     <module>examples/todo-spring</module>

@@ -1,13 +1,17 @@
 package bear.resource.spring.sandbox;
 
+import bear.resource.DataLoader;
 import bear.resource.Embed;
 import bear.resource.Link;
 import bear.resource.Resource;
 import bear.resource.ResourceUri;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.stereotype.Component;
 
 /** The resources of {@code tests/Fake/FakeVendor/Sandbox} that {@code conformance.json} has answers of. */
 @SpringBootApplication
@@ -140,6 +144,55 @@ public class Sandbox {
     static class SuzumeResource {
         Resource<Void> onGet() {
             return Resource.empty();
+        }
+    }
+
+    record Article(int id, String title) {
+    }
+
+    @ResourceUri("app://self/batch/article")
+    static class ArticleResource {
+        @Link(rel = "comment", href = "app://self/batch/comment?article_id={id}", crawl = "comment-tree")
+        Resource<Article> onGet(int id) {
+            return Resource.ok(new Article(id, "Article " + id));
+        }
+    }
+
+    record Comment(int id, int article_id, String body) {
+    }
+
+    @ResourceUri("app://self/batch/comment")
+    static class CommentResource {
+        @Link(rel = "like", href = "app://self/batch/like?comment_id={id}", crawl = "comment-tree", loader = LikeLoader.class)
+        Resource<List<Comment>> onGet(int article_id) {
+            return Resource.ok(Stream.of(10, 11, 12, 20).filter(id -> id / 10 == article_id)
+                    .map(id -> new Comment(id, article_id, "Comment " + id)).toList());
+        }
+    }
+
+    record Like(int id, int comment_id, String user_id) {
+    }
+
+    @ResourceUri("app://self/batch/like")
+    static class LikeResource {
+        Resource<List<Like>> onGet(int comment_id) {
+            throw new IllegalStateException("The loader reads the likes");
+        }
+    }
+
+    @Component
+    static class LikeLoader implements DataLoader<LikeLoader.Key, List<Like>> {
+        record Key(int comment_id) {
+        }
+
+        private static final List<Like> LIKES = List.of(
+                new Like(100, 10, "user1"), new Like(101, 10, "user2"), new Like(110, 11, "user3"),
+                new Like(120, 12, "user4"), new Like(121, 12, "user5"), new Like(122, 12, "user6"), new Like(200, 20, "user7"));
+
+        @Override
+        public Map<Key, List<Like>> load(Set<Key> keys) {
+            return LIKES.stream().filter(like -> keys.contains(new Key(like.comment_id())))
+                    .collect(Collectors.groupingBy(like -> new Key(like.comment_id())));
         }
     }
 }
