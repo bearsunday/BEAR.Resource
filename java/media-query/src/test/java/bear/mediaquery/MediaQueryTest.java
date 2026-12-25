@@ -8,6 +8,7 @@ import bear.mediaquery.app.Readings;
 import bear.mediaquery.app.Tasks;
 import bear.mediaquery.app.Tasks.Priority;
 import bear.mediaquery.app.Tasks.Task;
+import com.zaxxer.hikari.HikariDataSource;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -34,10 +35,26 @@ class MediaQueryTest {
     @Autowired
     private JdbcClient jdbc;
 
+    @Autowired
+    private HikariDataSource pool;
+
+    /** The types a database has a name of its own for, and how it says things. */
+    record Dialect(String flag, String no, String blob, String datetime, String moment, String epoch) {
+    }
+
+    Dialect dialect() {
+        return new Dialect("INTEGER", "0", "BLOB", "DATETIME", "DATETIME", "CAST(strftime('%s', done_at) AS INTEGER)");
+    }
+
     @BeforeEach
     void table() {
+        table(dialect().datetime());
+    }
+
+    private void table(String doneAt) {
         jdbc.sql("DROP TABLE IF EXISTS tasks").update();
-        jdbc.sql("CREATE TABLE tasks (id INTEGER, title VARCHAR(9), due_date DATE, priority VARCHAR(9), open INTEGER, done_at TIMESTAMP, file BINARY LARGE OBJECT, note TEXT)").update();
+        jdbc.sql("CREATE TABLE tasks (id INTEGER, title VARCHAR(9), due_date DATE, priority VARCHAR(9), open %s, done_at %s, file %s, note TEXT)"
+                .formatted(dialect().flag(), doneAt, dialect().blob())).update();
     }
 
     private static Task task(int id) {
@@ -48,8 +65,8 @@ class MediaQueryTest {
     void aRecordIsWrittenAndReadBack() {
         tasks.add(new Task(1, "one", LocalDate.parse("2026-01-20"), Priority.HIGH, false, NOW, new byte[] {1, 2}));
 
-        assertThat(jdbc.sql("SELECT CAST(due_date AS VARCHAR(30)) AS a, priority, CAST(open AS VARCHAR(9)) AS b, CAST(done_at AS VARCHAR(30)) AS c FROM tasks")
-                .query().listOfRows().getFirst().values()).containsExactly("2026-01-20", "high", "0", "2026-01-15 09:00:00");
+        assertThat(jdbc.sql("SELECT CONCAT('', due_date) AS a, priority, CONCAT('', open) AS b, CONCAT('', done_at) AS c FROM tasks")
+                .query().listOfRows().getFirst().values()).containsExactly("2026-01-20", "high", dialect().no(), "2026-01-15 09:00:00");
         assertThat(tasks.item(1)).get().usingRecursiveComparison()
                 .isEqualTo(new Task(1, "one", LocalDate.parse("2026-01-20"), Priority.HIGH, false, NOW, new byte[] {1, 2}));
     }
@@ -67,8 +84,7 @@ class MediaQueryTest {
 
     @Test
     void aTimeInTextIsReadInBothForms() {
-        jdbc.sql("DROP TABLE tasks").update();
-        jdbc.sql("CREATE TABLE tasks (id INTEGER, title VARCHAR(9), due_date DATE, priority VARCHAR(9), open INTEGER, done_at VARCHAR(40), file BINARY LARGE OBJECT)").update();
+        table("VARCHAR(40)");
         tasks.add(task(1));
         for (var text : List.of("2026-01-15T09:00:00Z", "2026-01-15 09:00:00", "2026-01-15T18:00:00+09:00")) {
             jdbc.sql("UPDATE tasks SET done_at = ?").param(text).update();
@@ -119,7 +135,7 @@ class MediaQueryTest {
 
     @Test
     void aNullThatDoesNotFitIsNamed() {
-        jdbc.sql("INSERT INTO tasks (title, priority, open) VALUES ('x', 'low', 1)").update();
+        jdbc.sql("INSERT INTO tasks (title, priority, open) VALUES ('x', 'low', TRUE)").update();
 
         assertThatThrownBy(() -> tasks.list(null)).hasMessageContaining("Task.id is NULL");
     }
@@ -150,6 +166,39 @@ class MediaQueryTest {
         } finally {
             TimeZone.setDefault(zone);
         }
+    }
+
+    @Test
+    void anInstantIsTheSameMomentWhateverTheZoneOfTheSessionIs() {
+        var zone = TimeZone.getDefault();
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"));
+            // A session takes the zone when it is opened
+            pool.getHikariPoolMXBean().softEvictConnections();
+            for (var type : List.of(dialect().datetime(), dialect().moment())) {
+                table(type);
+                tasks.add(task(1));
+
+                assertThat(tasks.complete(1, NOW)).isEqualTo(1);
+                assertThat(tasks.doneAt(1)).contains(NOW);
+                assertThat(readings.completedBy(NOW)).isEqualTo(1);
+                assertThat(readings.completedBy(NOW.minusSeconds(1))).isZero();
+                assertThat(jdbc.sql("SELECT " + dialect().epoch() + " FROM tasks").query(Long.class).single()).isEqualTo(NOW.getEpochSecond());
+            }
+        } finally {
+            TimeZone.setDefault(zone);
+            pool.getHikariPoolMXBean().softEvictConnections();
+        }
+    }
+
+    @Test
+    void aConditionIsLeftOutWithANullOfAnyType() {
+        tasks.add(new Task(1, "one", LocalDate.parse("2026-01-20"), Priority.HIGH, false, NOW, null));
+
+        assertThat(readings.search(null, null, null, null)).containsExactly(1);
+        assertThat(readings.search(1, "one", Priority.HIGH, LocalDate.parse("2026-01-20"))).containsExactly(1);
+        assertThat(readings.search(null, null, Priority.LOW, null)).isEmpty();
+        assertThat(readings.search(null, null, null, LocalDate.parse("2026-01-21"))).isEmpty();
     }
 
     @Test

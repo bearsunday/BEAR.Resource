@@ -3,7 +3,10 @@ package bear.mediaquery.app;
 import bear.mediaquery.DbQuery;
 import bear.mediaquery.Pager;
 import bear.mediaquery.Pages;
+import bear.mediaquery.app.Tasks.Priority;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -33,6 +36,20 @@ public interface Readings {
     @DbQuery("task_count_done_at")
     int countDoneAt(LocalDateTime doneAt);
 
+    @DbQuery("task_completed_by")
+    int completedBy(Instant now);
+
+    @DbQuery("task_search")
+    List<Integer> search(
+            @Nullable Integer id,
+            @Nullable String title,
+            @Nullable Priority priority,
+            @Nullable LocalDate dueDate);
+
+    /** With the CAST that PostgreSQL needs. */
+    @DbQuery("task_search_by_time")
+    List<Integer> searchByTime(@Nullable Instant from, @Nullable LocalDateTime until);
+
     @DbQuery("task_average_id")
     int averageId();
 
@@ -56,4 +73,8 @@ public interface Readings {
 
     @DbQuery("task_rename_last")
     int renameLast(int id);
+
+    /** Where there is a RETURNING. */
+    @DbQuery("task_add_returning")
+    int addReturning(String title);
 }

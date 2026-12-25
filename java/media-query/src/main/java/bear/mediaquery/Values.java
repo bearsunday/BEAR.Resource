@@ -2,25 +2,32 @@ package bear.mediaquery;
 
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.DateTimeException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeFormatterBuilder;
+import java.time.temporal.ChronoUnit;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.SqlParameterValue;
+import org.springframework.jdbc.core.SqlTypeValue;
+import org.springframework.jdbc.core.StatementCreatorUtils;
 import org.springframework.jdbc.support.JdbcUtils;
 import org.springframework.util.ClassUtils;
 import org.springframework.util.NumberUtils;
 
-/** Java values as the database keeps them: an {@link Instant} in UTC, a {@link LocalDateTime} as it is, an enum as its name in lower case, a boolean as 1 or 0. */
+/** Java values as the database keeps them: an {@link Instant} in UTC, a {@link LocalDateTime} as it is, and an enum as its name in lower case. */
 final class Values {
     private static final DateTimeFormatter DATETIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static final DateTimeFormatter DATETIME_WITH_FRACTION = new DateTimeFormatterBuilder()
@@ -31,16 +38,60 @@ final class Values {
     private Values() {
     }
 
-    static @Nullable Object toDb(@Nullable Object value) {
+    /** @param type what the parameter is declared as, which a NULL needs, because PostgreSQL asks what it is a NULL of */
+    static @Nullable Object toDb(@Nullable Object value, Class<?> type) {
         return switch (value) {
-            case Instant time -> DATETIME.format(time.atOffset(ZoneOffset.UTC));
-            case LocalDateTime time -> DATETIME.format(time);
-            case LocalDate date -> date.toString();
+            case null -> new SqlParameterValue(nullType(type), null);
+            case Instant time -> new Moment(time);
+            case LocalDateTime time -> new TextOf(DATETIME.format(time), time.truncatedTo(ChronoUnit.SECONDS));
+            case LocalDate date -> new TextOf(date.toString(), date);
             case Enum<?> constant -> constant.name().toLowerCase(Locale.ROOT);
-            case Boolean flag -> flag ? 1 : 0;
-            case Collection<?> list -> list.stream().map(Values::toDb).toList();
-            case null, default -> value;
+            case Collection<?> list -> list.stream().map(item -> toDb(item, Object.class)).toList();
+            default -> value;
         };
+    }
+
+    private static int nullType(Class<?> type) {
+        // Its driver gives a time that is there no type, so a NULL has none either: a query works with both or with neither
+        return type == Instant.class || type == LocalDateTime.class ? Types.NULL
+                : type.isEnum() ? Types.VARCHAR
+                : StatementCreatorUtils.javaTypeToSqlParameterType(type);
+    }
+
+    /** A date or a time as text, except for PostgreSQL, which does not take text for one. */
+    private record TextOf(String text, Object value) implements SqlTypeValue {
+        @Override
+        public void setTypeValue(PreparedStatement statement, int index, int sqlType, @Nullable String typeName) throws SQLException {
+            if (product(statement).equals("PostgreSQL")) {
+                statement.setObject(index, value);
+            } else {
+                statement.setString(index, text);
+            }
+        }
+    }
+
+    /**
+     * An instant for a column that has a zone or has none and is in UTC, whatever the zone of the session is.
+     *
+     * <p>PostgreSQL reads text without a type as what the column is, and then ignores the offset if the column has no zone.
+     */
+    private record Moment(Instant time) implements SqlTypeValue {
+        @Override
+        public void setTypeValue(PreparedStatement statement, int index, int sqlType, @Nullable String typeName) throws SQLException {
+            var utc = time.atOffset(ZoneOffset.UTC).truncatedTo(ChronoUnit.SECONDS);
+            var product = product(statement);
+            if (product.equals("PostgreSQL")) {
+                statement.setObject(index, DATETIME.format(utc) + "+00:00", Types.OTHER);
+            } else if (product.equals("H2") && statement.getParameterMetaData().getParameterType(index) == Types.TIMESTAMP_WITH_TIMEZONE) {
+                statement.setObject(index, utc);
+            } else {
+                statement.setString(index, DATETIME.format(utc));
+            }
+        }
+    }
+
+    private static String product(PreparedStatement statement) throws SQLException {
+        return statement.getConnection().getMetaData().getDatabaseProductName();
     }
 
     /** @param where names the value in the message of a value that does not fit */
@@ -48,7 +99,8 @@ final class Values {
         var value = JdbcUtils.getResultSetValue(row, column);
         if (value instanceof Timestamp) {
             // A Timestamp is in the zone of the JVM, where the time of the column may not exist
-            value = row.getObject(column, LocalDateTime.class);
+            var hasZone = row.getMetaData().getColumnTypeName(column).equalsIgnoreCase("timestamptz");
+            value = hasZone ? row.getObject(column, OffsetDateTime.class) : row.getObject(column, LocalDateTime.class);
         }
 
         if (value == null) {
