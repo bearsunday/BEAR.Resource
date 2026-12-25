@@ -156,7 +156,7 @@ class ArticleResource {
 | 一覧に著者名を付ける | **11**（JOIN） | 26（リンクをたどって読む） |
 | 次に行ける所を返す | 33（Spring HATEOAS） | **4** |
 
-**全部を足したあとの行数は、166 と 167 で同じでした。** 違ったのは次の所です。
+表は、足した行だけを数えています。**全部を足したあとの Java は、Spring が 181 行、BEAR.Resource が 167 行でした。** Spring からリンクを除くと 166 行です。行数のほかに違ったのは、次の所です。
 
 - **部品は、はじめから単独でも使える。** 著者もコメントも、それぞれの URI を持つリソースだからです。
 - **キャッシュを消す宣言が要らない。** 著者名を変えると、著者を含む記事の応答も新しくなります。Spring でも `@CacheEvict` を 2 つ書けば、同じ結果になりました。
@@ -210,4 +210,4 @@ class ArticleResource {
 
 ## 背景
 
-BEAR.Resource は、PHP の枠組み [BEAR.Sunday](https://bearsunday.github.io/) の中心にあるライブラリです。REST の制約をアプリの内側にも当てはめる、という考え方を Java と Spring に持ってきました。測定に使ったアプリとテストは、この[リポジトリ](README.md)にあります。
+BEAR.Resource は、PHP の枠組み [BEAR.Sunday](https://bearsunday.github.io/) の中心にあるライブラリです。REST の制約をアプリの内側にも当てはめる、という考え方を Java と Spring に持ってきました。アプリとテストは、この[リポジトリ](README.md)にあります。比べるために書いた、ふつうの Spring 版の売上の取り込みと記事の API は、まだ入れていません。
