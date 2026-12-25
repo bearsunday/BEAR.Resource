@@ -90,12 +90,21 @@ class RowsTest {
         answer.extractingPath("$.errors[0]").isEqualTo(Map.of("field", field, "type", type, "message", message));
     }
 
-    /** A translation, or another word for one resource; so what the application says of every field is said of this one too. */
+    /** A translation, or another word for one resource. What is said of any field is for one that has no sentence of its own. */
     @Test
-    void theMessagesOfTheApplicationComeFirst() {
+    void onlyAMessageThatNamesTheFieldComesBeforeTheSentenceOfTheSchema() {
         assertThat(post("{\"place\": \"a place that is much too long\", \"guests\": [{\"name\": \"Ann\"}]}")).hasStatus(400).bodyJson()
                 .extractingPath("$.errors[0].message").isEqualTo("The name of the place is too long");
-        assertThat(post("{\"guests\": [{\"name\": \"Ann\"}]}")).hasStatus(400).bodyJson()
+        assertThat(post("{\"place\": \"hall\", \"guests\": [{\"name\": \"Ann\", \"age\": \"x\"}]}")).hasStatus(400).bodyJson()
                 .extractingPath("$.errors[0].message").isEqualTo("Not the right kind of value");
+    }
+
+    /** A null is written into the JSON a schema sees, so it breaks the type; what may not be null does not get there. */
+    @Test
+    void aMissingFieldThatMayBeNullHasTheSentenceForItsType() {
+        assertThat(post("{\"guests\": [{\"name\": \"Ann\"}]}")).hasStatus(400).bodyJson()
+                .extractingPath("$.errors[0]").isEqualTo(Map.of("field", "place", "type", "type", "message", "Choose a place"));
+        assertThat(post("{\"place\": \"hall\", \"guests\": [{\"age\": 7}]}")).hasStatus(400).bodyJson()
+                .extractingPath("$.errors[0]").isEqualTo(Map.of("field", "guests.0.name", "type", "required", "message", "The parameter guests.0.name is required"));
     }
 }
