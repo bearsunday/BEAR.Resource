@@ -259,13 +259,14 @@ public final class ResourceClient {
         }
 
         var self = embedded.remove(Embed.SELF);
-        if (self == null) {
-            return new Response(response.method(), response.uri(), response.resource(), embedded);
+        if (self != null) {
+            self.embedded().forEach(embedded::putIfAbsent);
         }
 
-        self.embedded().forEach(embedded::putIfAbsent);
+        var state = self == null ? response.resource() : self.resource();
+        var headers = AnswerHeaders.of(response.resource(), self == null ? null : self.resource(), embedded.values());
 
-        return new Response(response.method(), response.uri(), self.resource(), embedded);
+        return new Response(response.method(), response.uri(), new Resource<>(state.code(), headers, state.body(), state.problem()), embedded);
     }
 
     private List<Response> request(List<Embed> embeds, Map<String, Object> values) {

@@ -7,6 +7,7 @@ import bear.resource.JsonSchema;
 import bear.resource.Link;
 import bear.resource.Resource;
 import bear.resource.ResourceUri;
+import bear.resource.cache.Purge;
 import java.time.Clock;
 import java.util.List;
 import street.domain.IdGenerator;
@@ -52,6 +53,9 @@ class OfficeNoticeListResource {
                 found.number(), found.last(), rows.of(found.items()), ShopRef.ofShops(shops.list())));
     }
 
+    @Purge(uri = "app://self/notices")
+    @Purge(uri = "app://self/notice-feed")
+    @Purge(uri = "app://self/shop-notice-ids?shopId={shopIds}")
     @JsonSchema(value = "noticeRef.json", params = "notice_create.json")
     Resource<NoticeRef> onPost(NoticeInput input) {
         if (!shops.list().stream().map(Shop::shopId).toList().containsAll(input.shopIds())) {

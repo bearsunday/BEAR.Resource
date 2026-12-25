@@ -20,6 +20,21 @@ class PageEndpointTest {
         assertThat(http.get().uri("/event?title=a")).hasStatusOk().bodyText().contains("<h1>a</h1>");
     }
 
+    /** The view may have the CSRF token of a form in it. */
+    @Test
+    void aPageIsNotKeptAsTheStateItShows() {
+        assertThat(http.get().uri("/event?title=a").header("If-None-Match", "\"state\""))
+                .hasStatusOk().hasHeader("X-Of", "app").doesNotContainHeader("ETag").doesNotContainHeader("Cache-Control");
+        assertThat(http.get().uri("/event?title=p")).hasStatusOk().hasHeader("Cache-Control", "no-store");
+    }
+
+    @Test
+    void aPageWithItsOwnEtagAnswers304() {
+        assertThat(http.get().uri("/event?title=own")).hasStatusOk().hasHeader("ETag", "\"page\"").hasHeader("X-Of", "page");
+        assertThat(http.get().uri("/event?title=own").header("If-None-Match", "\"page\""))
+                .hasStatus(304).hasHeader("ETag", "\"page\"").body().isEmpty();
+    }
+
     @Test
     void aRefusalOnAnyPageIsTheProblemViewWithItsCode() {
         assertThat(http.get().uri("/event?title=missing")).hasStatus(404).bodyText().contains("<p>none</p>");

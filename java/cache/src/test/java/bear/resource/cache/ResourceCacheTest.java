@@ -10,6 +10,7 @@ import bear.resource.ResourceClient;
 import bear.resource.ResourceRegistry;
 import bear.resource.ResourceUri;
 import bear.resource.cache.CacheApplication.Author;
+import bear.resource.cache.CacheApplication.Shelf;
 import bear.resource.cache.CacheApplication.Store;
 import bear.resource.cache.CacheApplication.Title;
 import java.util.List;
@@ -25,6 +26,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.concurrent.ConcurrentMapCache;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -181,6 +183,21 @@ class ResourceCacheTest {
     }
 
     @Test
+    void aStateIsOutOfDateWhenWhatItDeclaresIs() {
+        store.names.put("3", "Carol");
+        var shelf = etag("app://self/shelf");
+        assertThat(etag("app://self/shelf")).isEqualTo(shelf);
+        cache.purge("app://self/author?id=3");
+        assertThat(etag("app://self/shelf")).as("not one of its authors").isEqualTo(shelf);
+
+        cache.purge("app://self/author?id=2");
+        var second = etag("app://self/shelf");
+        assertThat(second).isNotEqualTo(shelf);
+        cache.purge("app://self/authors");
+        assertThat(etag("app://self/shelf")).isNotEqualTo(second);
+    }
+
+    @Test
     void anAnswerWithAnEmbedThatIsNotKeptHasNoValidators() {
         get("app://self/home");
         assertThat(get("app://self/home").headers()).containsOnlyKeys("Cache-Control");
@@ -217,7 +234,7 @@ class ResourceCacheTest {
 
     /** The state is read, then written and purged, then kept. */
     @ParameterizedTest
-    @CsvSource({"app://self/author?id=1", "app://self/post?authorId=1", "app://self/byline?id=1"})
+    @CsvSource({"app://self/author?id=1", "app://self/post?authorId=1", "app://self/byline?id=1", "app://self/shelf"})
     void aStateThatWasReadBeforeAWriteIsNotUsedAfterIt(String uri) throws Exception {
         var read = new CountDownLatch(1);
         var written = new CountDownLatch(1);
@@ -239,6 +256,7 @@ class ResourceCacheTest {
         assertThat(get(uri).headers().get("ETag")).isNotEqualTo(old.headers().get("ETag"));
         assertThat(get(ALICE).body()).isEqualTo(new Author("1", "Alicia"));
         assertThat(client.get("app://self/byline?id=1").content()).isEqualTo(new Title("By Alicia"));
+        assertThat(client.get("app://self/shelf").content()).isEqualTo(new Shelf(List.of("Alicia", "Bob"), List.of("1", "2")));
     }
 
     @Test
@@ -283,6 +301,56 @@ class ResourceCacheTest {
         assertThat(http.get().uri("/author?id=1").header("If-None-Match", etag)).hasStatusOk();
     }
 
+    private static ResourceCache started(Class<?> resource) {
+        var registry = new ResourceRegistry();
+        registry.register(resource, () -> null);
+
+        return new ResourceCache(registry, (value, type, parameter) -> value, new ConcurrentMapCache("c"));
+    }
+
+    @Test
+    void theAnnotationOfSpringIsRefusedAtTheStart() {
+        @ResourceUri("app://self/broken")
+        @Cacheable("c")
+        class OnTheClass {
+            Resource<Void> onGet() {
+                return Resource.empty();
+            }
+        }
+        @ResourceUri("app://self/broken")
+        class OnTheMethod {
+            @Cacheable("c")
+            Resource<Void> onGet() {
+                return Resource.empty();
+            }
+        }
+        for (var type : List.of(OnTheClass.class, OnTheMethod.class)) {
+            assertThatThrownBy(() -> started(type)).isInstanceOf(LinkException.class).hasMessageContaining("Use @CacheableResource");
+        }
+    }
+
+    @Test
+    void aDependencyThatDoesNothingIsFoundAtTheStart() {
+        @ResourceUri("app://self/broken")
+        class NotKept {
+            @DependsOnResource(uri = "app://self/broken")
+            Resource<Void> onGet() {
+                return Resource.empty();
+            }
+        }
+        @ResourceUri("app://self/broken")
+        @CacheableResource
+        class NoSuchParameter {
+            @DependsOnResource(uri = "app://self/broken{?id}")
+            Resource<Void> onGet() {
+                return Resource.empty();
+            }
+        }
+        for (var type : List.of(NotKept.class, NoSuchParameter.class)) {
+            assertThatThrownBy(() -> started(type)).isInstanceOf(LinkException.class);
+        }
+    }
+
     @Test
     void aPurgeOfNothingIsFoundAtTheStart() {
         @ResourceUri("app://self/broken")
@@ -292,9 +360,7 @@ class ResourceCacheTest {
                 return Resource.empty();
             }
         }
-        var registry = new ResourceRegistry();
-        registry.register(Broken.class, () -> null);
-        assertThatThrownBy(() -> new ResourceCache(registry, (value, type, parameter) -> value, new ConcurrentMapCache("c")))
-                .isInstanceOf(LinkException.class).hasMessageContaining("no such @Cacheable resource");
+        assertThatThrownBy(() -> started(Broken.class))
+                .isInstanceOf(LinkException.class).hasMessageContaining("no such @CacheableResource");
     }
 }

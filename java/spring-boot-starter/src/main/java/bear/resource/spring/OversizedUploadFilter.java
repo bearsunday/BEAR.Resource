@@ -114,7 +114,7 @@ final class OversizedUploadFilter extends OncePerRequestFilter {
     }
 
     private void show(Response answer, HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        if (!(new PageRenderer(trees.getObject()).render(answer, response) instanceof ModelAndView page) || page.getViewName() == null) {
+        if (!(new PageRenderer(trees.getObject()).render(answer, request, response) instanceof ModelAndView page) || page.getViewName() == null) {
             throw new IllegalStateException("OversizedUpload redirects instead of refusing");
         }
 

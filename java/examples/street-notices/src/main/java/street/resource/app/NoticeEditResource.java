@@ -3,6 +3,7 @@ package street.resource.app;
 import bear.resource.JsonSchema;
 import bear.resource.Resource;
 import bear.resource.ResourceUri;
+import bear.resource.cache.Purge;
 import street.domain.NoticeInput;
 import street.domain.NoticeWriter;
 import street.domain.Shop;
@@ -19,6 +20,11 @@ class NoticeEditResource {
         this.writer = writer;
     }
 
+    /** The shops it leaves are out of date with the notice itself; those it joins have a notice they did not have. */
+    @Purge(uri = "app://self/notices")
+    @Purge(uri = "app://self/notice-feed")
+    @Purge(uri = "app://self/notice?noticeId={noticeId}")
+    @Purge(uri = "app://self/shop-notice-ids?shopId={shopIds}")
     @JsonSchema(params = "notice_update.json")
     Resource<Void> onPut(String noticeId, NoticeInput input) {
         // Shops are only seeded, so checking them before the transaction cannot race a write

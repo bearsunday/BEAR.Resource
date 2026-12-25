@@ -17,6 +17,7 @@ Spring Boot のアプリを、BEAR の考え方で書くときの型です。例
 | SQL ファイル | `bear-media-query`、`spring-boot-starter-jdbc` と JDBC ドライバー |
 | 画面 | `spring-boot-starter-thymeleaf` |
 | ログイン、CSRF | `spring-boot-starter-security` |
+| キャッシュ | `bear-resource-cache` |
 | ストーリーのテスト | `bear-resource-story`、`spring-boot-starter-webmvc-test`（どちらも test） |
 
 置き場所は次のとおりです。
@@ -263,6 +264,20 @@ var end = user.request(Method.GET, "app://self/todos?listId=1#link=self:goTodo?t
 **`HttpStoryRunner`** は、同じ行を HTTP でたどります。フォームから拾うのは hidden の項目だけなので、利用者が書く値は行に書きます。ログインは、たどる前に `send("POST", "/login", …)` で済ませます。画面に出た値は見ないので、題名や入力欄の中身は別に確かめます。
 
 例: [`AbstractStoryTest`](examples/todo-bear/src/test/java/todo/AbstractStoryTest.java)（Fake と SQL の両方）、[`ApiStoryTest`](examples/todo-bear/src/test/java/todo/ApiStoryTest.java)、[`PageStoryTest`](examples/todo-bear/src/test/java/todo/PageStoryTest.java)。
+
+## 12. キャッシュ
+
+```java
+@ResourceUri("app://self/notice")
+@CacheableResource
+class NoticeResource { … }
+```
+
+- `@CacheableResource` は、だれにでも同じ状態の GET にだけ付ける。ログイン中の人や Cookie を読むもの、フォームのあるページには付けない。フォームには、その人だけの CSRF トークンが入る。
+- 書き込みは、変わったものを `@Purge` で宣言する。自分の URI と、`@Embed` した親は、宣言しなくても古くなる。
+- 自分の SQL で、ほかのリソースの状態でもある行を読んだら、`@DependsOnResource` で宣言する。
+- 消えるのは `@Transactional` のコミットのあと。
+- golden はキャッシュなし（`NoOpCacheManager`）で比べる。
 
 ## 確かめること
 

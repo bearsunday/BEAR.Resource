@@ -7,7 +7,7 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * Another {@link Cacheable} resource that is out of date after this method succeeds.
+ * Another {@link CacheableResource} resource that is out of date after this method succeeds.
  *
  * <p>The resource itself needs no declaration, nor do the resources that depend on the one named here.
  */

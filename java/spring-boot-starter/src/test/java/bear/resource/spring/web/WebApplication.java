@@ -56,7 +56,9 @@ public class WebApplication {
     static class EventResource {
         @JsonSchema("event.json")
         Resource<Map<String, Object>> onGet(String title) {
-            return title.equals("missing") ? Resource.notFound(Map.of("message", "none")) : Resource.ok(Map.of("title", title));
+            return title.equals("missing") ? Resource.notFound(Map.of("message", "none"))
+                    : new Resource<>(200, Map.of("ETag", "\"state\"", "Cache-Control", title.equals("p") ? "private" : "public, max-age=60", "X-Of", "app"),
+                            Map.of("title", title), null);
         }
 
         @JsonSchema(value = "event.json", params = "event_create.json")
@@ -116,7 +118,7 @@ public class WebApplication {
     static class EventPage {
         @Embed(rel = Embed.SELF, src = "app://self/event{?title}")
         Resource<Void> onGet(String title) {
-            return Resource.empty();
+            return title.equals("own") ? new Resource<>(200, Map.of("ETag", "\"page\"", "x-of", "page"), null, null) : Resource.empty();
         }
 
         Resource<Void> onPost(String title) {
