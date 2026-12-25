@@ -1,6 +1,6 @@
 # BEAR.Resource-Java
 
-Spring Boot の上で、BEAR の考え方でアプリを作るライブラリです。情報に URI の名前を付け、つながりを宣言します。人が合意したストーリーが、そのままテストになり、テストが見たことが、人の読む文書（Story Docs）になります。公開前の版です。
+Spring Boot の上で動くライブラリです。情報に URI の名前を付け、次に行ける所をリンクで宣言します。テストはそのリンクをたどり、見たことを、人が読む文書（Story Docs）にします。公開前の版です。
 
 - **できあがる物を見る:** [社内の稟議の Story Docs](examples/approval/docs/stories/index.md)
 - **なぜ作ったか、測った結果:** [`whitepaper.md`](whitepaper.md)
@@ -25,8 +25,6 @@ class TodoResource {
 }
 ```
 
-題材は [BEAR.Kata](https://github.com/bearsunday/BEAR.Kata/tree/1.x/examples/apps) の 4 つのアプリと、[MyVendor.StreetNotices](https://github.com/bearsunday/MyVendor.StreetNotices)（`106ca99`）です。PHP 版のあるものは、そのストーリーの行（ToDo 17 件、稟議 60 件、売上の取り込み 20 件、商店街のお知らせ 31 件）を、PHP 版の golden と JSON Schema で判定します。
-
 ## `@RestController` と何が違うか
 
 `@RestController` は、HTTP の要求とメソッドを結びます。BEAR.Resource は、アプリの情報に URI を付け、そのつながりを宣言します。HTTP に出すのは、その使い道の 1 つです。
@@ -34,7 +32,7 @@ class TodoResource {
 | | `@RestController` | BEAR.Resource |
 |---|---|---|
 | 呼べるところ | HTTP | HTTP、画面、ほかのリソース、テスト。どこからも同じ URI |
-| 次に何ができるか | 呼ぶ側が URL を組み立てる | `@Link` に書く。行き先と引数の名前を起動時に検査し、応答にも出す |
+| 次に何ができるか | 呼ぶ側が URL を組み立てる（Spring HATEOAS を足せば返せる） | `@Link` に書く。行き先と引数の名前を起動時に検査し、応答にも出す |
 | 何からできているか | メソッドの中で集める | `@Embed` に書く。部品が変われば、合わせた応答のキャッシュも古くなる |
 | 受け取る値と返す形 | 引数の型と Bean Validation。返す形は型から文書にする | 引数の型と JSON Schema。返す形も実行時に検査する |
 | テスト | URL を呼び、結果を比べる | リンクの名前をたどる。同じ 1 本を API でも画面でも使う |
@@ -49,7 +47,7 @@ class TodoResource {
 
 ## 人が読む文書にする
 
-`mvn -Pstory-docs -pl examples/approval -am test` で、決まりごとにストーリーと画面を並べた文書（Story Docs）が `examples/approval/docs/stories` にできます。書いてあるのは、テストが実際に見たことだけです。Markdown は Git に入れ、差分で読みます。詳しくは [story/README.md](story/README.md)。
+`mvn -Pstory-docs -pl examples/approval -am test` で、決まりごとにストーリーと画面を並べた文書（Story Docs）が `examples/approval/docs/stories` にできます。決まりの文は人が書いたもの、道と値と画面はテストが実際に見たものです。Markdown は Git に入れ、差分で読みます。詳しくは [story/README.md](story/README.md)。
 
 ## 約束する型
 
@@ -93,6 +91,10 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 | `examples/orders-client` | その API の入り口の URL だけを知っている、別のプログラム。BEAR.Resource を使わない |
 | `examples/street-notices` | 商店街のお知らせ。PHP 版のソースを見て移植したもの |
 | `examples/todo-spring` | ストーリー 1 本を Controller と Service で書いたもの（比較用） |
+
+## 例のアプリの正解
+
+題材は [BEAR.Kata](https://github.com/bearsunday/BEAR.Kata/tree/1.x/examples/apps) の 4 つのアプリと、[MyVendor.StreetNotices](https://github.com/bearsunday/MyVendor.StreetNotices)（`106ca99`）です。PHP 版のあるものは、そのストーリーの行（ToDo 17 件、稟議 60 件、売上の取り込み 20 件、商店街のお知らせ 31 件）を、PHP 版で採った結果（golden）と JSON Schema で判定します。
 
 ## 型だけで伝わるか
 
