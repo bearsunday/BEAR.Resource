@@ -81,8 +81,4 @@ class FakeData {
     private <T> List<T> load(String path, Class<T> type) {
         return read(path).lines().map(line -> json.readValue(line, type)).toList();
     }
-
-    static String schema() {
-        return read("schema.sql");
-    }
 }

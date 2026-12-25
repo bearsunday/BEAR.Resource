@@ -3,14 +3,16 @@ package event.domain;
 import java.time.Clock;
 import java.util.List;
 import java.util.Locale;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Makes the tables and fills an empty database. */
+/** Fills an empty database, only when event.sample-data is true. */
 @Component
 @Profile("!fake")
+@ConditionalOnBooleanProperty("event.sample-data")
 class SqlSampleData implements SampleData {
     private final JdbcClient jdbc;
     private final FakeData data;
@@ -27,12 +29,6 @@ class SqlSampleData implements SampleData {
         this.applications = applications;
         this.transaction = transaction;
         this.clock = clock;
-        for (var statement : FakeData.schema().split(";")) {
-            if (!statement.isBlank()) {
-                jdbc.sql(statement).update();
-            }
-        }
-
         if (jdbc.sql("SELECT COUNT(*) FROM organizers").query(Integer.class).single() == 0) {
             reset();
         }

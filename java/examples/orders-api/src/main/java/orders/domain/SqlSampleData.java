@@ -6,14 +6,16 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Makes the tables and fills an empty database. */
+/** Fills an empty database, only when orders.sample-data is true. */
 @Component
 @Profile("!fake")
+@ConditionalOnBooleanProperty("orders.sample-data")
 class SqlSampleData implements SampleData {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneOffset.UTC);
     private final JdbcClient jdbc;
@@ -28,12 +30,6 @@ class SqlSampleData implements SampleData {
         this.orders = orders;
         this.payments = payments;
         this.transaction = transaction;
-        for (var statement : FakeData.read("schema.sql").replaceAll("--.*", "").split(";")) {
-            if (!statement.isBlank()) {
-                jdbc.sql(statement).update();
-            }
-        }
-
         if (jdbc.sql("SELECT COUNT(*) FROM products").query(Integer.class).single() == 0) {
             reset();
         }
