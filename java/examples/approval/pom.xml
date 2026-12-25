@@ -8,6 +8,9 @@
     <relativePath>../../pom.xml</relativePath>
   </parent>
   <artifactId>approval-bear</artifactId>
+  <properties>
+    <story.docs.skip>false</story.docs.skip>
+  </properties>
   <dependencies>
     <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-spring-boot-starter</artifactId></dependency>
     <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-media-query</artifactId></dependency>

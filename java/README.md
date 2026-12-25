@@ -44,6 +44,10 @@ class TodoResource {
 - 流し続ける応答と WebFlux。
 - `/articles/1` のように、パスの途中に値を置く URL。`/article?id=1` の形になります。
 
+## 人が読む文書にする
+
+`mvn -Pstory-docs -pl examples/approval -am test` で、決まりごとにストーリーと画面を並べた文書（Story Docs）が `examples/approval/docs/stories` にできます。書いてあるのは、テストが実際に見たことだけです。Markdown は Git に入れ、差分で読みます。詳しくは [story/README.md](story/README.md)。
+
 ## 約束する型
 
 公開前の版なので、型は変わることがあります。変えないつもりのものは、名前で言うと `Resource`、`Link`、`Embed`、`Method`、`ResourceUri`、`JsonSchema`、`Default` と、パッケージ `bear.resource` です。`public` でないものは、断りなく変えます。

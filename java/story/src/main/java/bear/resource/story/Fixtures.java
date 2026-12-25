@@ -43,20 +43,26 @@ final class Fixtures {
     }
 
     static byte[] read(String resource) {
+        var content = find(resource);
+        if (content == null) {
+            throw new AssertionError("No " + resource);
+        }
+
+        return content;
+    }
+
+    static byte @Nullable [] find(String resource) {
         try (var stream = Fixtures.class.getResourceAsStream(resource)) {
             if (stream != null) {
                 return stream.readAllBytes();
             }
 
             var listed = listed(resource);
-            if (listed != null) {
-                return Files.readAllBytes(listed);
-            }
+
+            return listed == null ? null : Files.readAllBytes(listed);
         } catch (IOException | URISyntaxException e) {
             throw new IllegalStateException(e);
         }
-
-        throw new AssertionError("No " + resource);
     }
 
     /**
