@@ -17,29 +17,29 @@ The user opens the list "Work" from the list of lists. Open todos come in order 
 
 **Steps**
 
-1. Open: `/lists`
-1. **Work** `goTodoList` Open a list
+1. Open: **My Lists** `/lists`
+1. **Work** `goTodoList`
 
 **Checked at the end**: /todos `200`
 
-| Item | Value |
-| --- | --- |
-| listName | Work |
-| page | 1 |
-| lastPage | 2 |
-| todos.0.done | false |
-| todos.0.dueDate | 2026-01-05 |
-| todos.12.done | false |
-| todos.12.dueDate | 2026-02-08 |
-| todos.13.done | false |
-| todos.13.dueDate | null |
-| todos.17.done | false |
-| todos.18.done | true |
-| todos.18.dueDate | 2026-01-11 |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| listName | Work | Work |
+| page | 1 | 1 |
+| lastPage | 2 | 2 |
+| todos.0.done | false |  |
+| todos.0.dueDate | 2026-01-05 |  |
+| todos.12.done | false |  |
+| todos.12.dueDate | 2026-02-08 |  |
+| todos.13.done | false |  |
+| todos.13.dueDate | null |  |
+| todos.17.done | false |  |
+| todos.18.done | true |  |
+| todos.18.dueDate | 2026-01-11 |  |
 
 <details open><summary>Screen Log (2)</summary>
 
-<p align="center"><code>ListIndex</code>: My Lists</p>
+<p align="center"><b>My Lists</b> <code>ListIndex</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -62,7 +62,7 @@ Create a list
 
 <p align="center">↓ <b>Work</b> <code>goTodoList</code></p>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 

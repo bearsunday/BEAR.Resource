@@ -19,11 +19,12 @@ import org.junit.jupiter.api.io.TempDir;
 class StoryDocsTest {
     private static final String ROWS = """
             [{"name": "Docs: a memo is written", "uri": "app://self/memos#link=self:doWrite?text=Milk", "code": 200, "path": "/memos",
-              "body": {"memos.0.text": "Milk"}, "description": "It comes first.", "flow": ["flow-write"], "apiOnly": false},
+              "body": {"memos.0.text": "Milk"}, "description": "It comes first.", "actor": 1, "flow": ["flow-write"], "apiOnly": false},
              {"name": "Docs: an empty memo is refused", "uri": "app://self/memos#link=self:doWrite?text=", "code": 400, "path": "/memos",
               "body": {}, "flow": ["flow-write"], "apiOnly": false},
              {"name": "Docs: nobody ran this", "uri": "app://self/memos", "code": 200, "path": "/memos", "body": {}, "flow": [], "apiOnly": true}]""";
     private static final String RULES = """
+            - Actor 1: Hanako
             - As a user, I want to write a memo, so that I do not forget.
               - Flow: flow-write
               - Rule: A new memo comes first.
@@ -66,10 +67,11 @@ class StoryDocsTest {
 
         assertThat(doc("docs-a-memo-is-written"))
                 .contains("- [A new memo comes first.](rules.md#a-new-memo-comes-first)")
-                .contains("1. **Add** `doWrite` Write\n    - Text: Milk\n")
-                .contains("| memos.0.text | Milk |")
-                .contains("<code>Memos</code>: My memos")
-                .contains("```text\nMemos\nMilk\nText []\nAdd\n```");
+                .contains("1. **Add** `doWrite`\n    - Text: Milk\n")
+                .contains("| memos.0.text | Milk |  |")
+                .contains("Signed in as: Hanako")
+                .contains("<b>Memos of Hanako</b> <code>Memos</code>")
+                .contains("```text\nMemos\nMemos of Hanako\nMilk\nText []\nAdd\n```");
         assertThat(Files.readString(dir.resolve("out/docs-a-memo-is-written.html")))
                 .contains("<a href=\"rules.html#a-new-memo-comes-first\">").contains("--data-urlencode 'text=Milk'").doesNotContain("t0ken");
     }
@@ -138,7 +140,7 @@ class StoryDocsTest {
             }
 
             var page = """
-                    <a class="goMemos" href="/memos">Memos</a>%s
+                    <a class="goMemos" href="/memos">Memos</a><h1>Memos of Hanako</h1>%s
                     <form class="doWrite" method="post" action="/memos"><input type="hidden" name="_csrf" value="t0ken%d"/>
                     <label>Text <input name="text"></label><button>Add</button></form>""".formatted(posts ? "" : memos[0], System.nanoTime()).getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "text/html");

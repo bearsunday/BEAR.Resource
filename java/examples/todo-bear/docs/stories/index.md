@@ -16,6 +16,7 @@ generator: bear-story-docs
 - Passed: 17
 - Failed: 0
 - Not run: 0
+- Without a screen, checked on the API: 1
 - [**Under no rule**](rules.md#unruled): 4
 
 **Transitions** (12)

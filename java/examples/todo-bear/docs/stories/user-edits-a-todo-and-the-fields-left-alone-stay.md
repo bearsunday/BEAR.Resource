@@ -15,26 +15,26 @@ The user changes the title and the priority of a todo. The note and the due date
 
 **Steps**
 
-1. Open: `/todos`
+1. Open: **Work** `/todos`
     - listId: 1
-1. **Send the estimate** `goTodo` Open a todo
-1. **Edit the todo** `doUpdateTodo` Edit the todo
+1. **Send the estimate** `goTodo`
+1. **Edit the todo** `doUpdateTodo`
     - Todo Title: Resend the estimate
     - Priority: high
 
 **Checked at the end**: /todo `200`
 
-| Item | Value |
-| --- | --- |
-| title | Resend the estimate |
-| priority | high |
-| note | Do it in the morning |
-| dueDate | 2026-01-05 |
-| done | false |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| title | Resend the estimate | Resend the estimate |
+| priority | high | high |
+| note | Do it in the morning | Do it in the morning |
+| dueDate | 2026-01-05 | 2026-01-05 |
+| done | false | open |
 
 <details open><summary>Screen Log (3)</summary>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -99,7 +99,7 @@ Delete the list
 
 <p align="center">↓ <b>Send the estimate</b> <code>goTodo</code></p>
 
-<p align="center"><code>Todo</code>: Todo</p>
+<p align="center"><b>Send the estimate</b> <code>Todo</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -128,7 +128,7 @@ Delete the todo
 
 <p align="center">↓ <b>Edit the todo</b> <code>doUpdateTodo</code></p>
 
-<p align="center"><code>Todo</code>: Todo</p>
+<p align="center"><b>Resend the estimate</b> <code>Todo</code></p>
 
 <details open><summary>The words on the screen</summary>
 

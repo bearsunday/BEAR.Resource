@@ -15,21 +15,21 @@ The user opens a todo no longer needed, deletes it and goes back to the list. Th
 
 **Steps**
 
-1. Open: `/todos`
+1. Open: **Work** `/todos`
     - listId: 1
-1. **Send the estimate** `goTodo` Open a todo
-1. **Delete the todo** `doDeleteTodo` Delete the todo
+1. **Send the estimate** `goTodo`
+1. **Delete the todo** `doDeleteTodo`
 
 **Checked at the end**: /todos `200`
 
-| Item | Value |
-| --- | --- |
-| todos.0.todoId | d557f480-07eb-4a87-a5d7-bc3e148a55f2 |
-| todos.0.title | Prepare for the interview |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| todos.0.todoId | d557f480-07eb-4a87-a5d7-bc3e148a55f2 |  |
+| todos.0.title | Prepare for the interview |  |
 
 <details open><summary>Screen Log (3)</summary>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -94,7 +94,7 @@ Delete the list
 
 <p align="center">↓ <b>Send the estimate</b> <code>goTodo</code></p>
 
-<p align="center"><code>Todo</code>: Todo</p>
+<p align="center"><b>Send the estimate</b> <code>Todo</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -123,7 +123,7 @@ Delete the todo
 
 <p align="center">↓ <b>Delete the todo</b> <code>doDeleteTodo</code></p>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 

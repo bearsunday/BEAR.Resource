@@ -3,6 +3,7 @@ package bear.resource.story;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
@@ -18,9 +19,11 @@ import org.jspecify.annotations.Nullable;
  *     - Note: what is not checked
  * </pre>
  *
- * <p>The words may be Japanese: フロー, 決まり, ストーリー, テスト, 補足.
+ * <p>The words may be Japanese: フロー, 決まり, ストーリー, テスト, 補足. {@code - Actor 1: Hanako, an applicant} (操作する人) tells who
+ * the {@code actor} of a row is.
  */
-record Rules(boolean japanese, List<Wish> wishes) {
+record Rules(boolean japanese, List<Wish> wishes, Map<Integer, String> actors) {
+    private static final Pattern ACTOR = Pattern.compile("- (?:Actor|操作する人) *(\\d+): *(.+)");
     private static final Pattern WISH = Pattern.compile("- (As .+|.+として、.+)");
     private static final Pattern FLOW = Pattern.compile(" {2}- (?:Flow|フロー): *(\\S+)");
     private static final Pattern RULE = Pattern.compile(" {2}- (Rule|決まり): *(.+)");
@@ -50,10 +53,16 @@ record Rules(boolean japanese, List<Wish> wishes) {
 
     static Rules parse(String markdown) {
         var wishes = new ArrayList<Wish>();
+        var actors = new HashMap<Integer, String>();
         var seen = new HashMap<String, Integer>();
         var japanese = false;
         @Nullable Rule rule = null;
         for (var line : markdown.split("\\R")) {
+            var actor = ACTOR.matcher(line);
+            if (actor.matches()) {
+                actors.put(Integer.valueOf(actor.group(1)), actor.group(2).strip());
+            }
+
             var wish = WISH.matcher(line);
             if (wish.matches()) {
                 wishes.add(new Wish(wish.group(1).strip(), new ArrayList<>(), new ArrayList<>()));
@@ -82,7 +91,7 @@ record Rules(boolean japanese, List<Wish> wishes) {
             }
         }
 
-        return new Rules(japanese, wishes);
+        return new Rules(japanese, wishes, actors);
     }
 
     /** The checks that name nothing: a story that is no row, or a test that is not there. A rule they stand under would look checked. */

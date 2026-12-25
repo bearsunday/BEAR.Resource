@@ -33,6 +33,10 @@ final class AlpsProfile {
                 .filter(it -> List.of("safe", "unsafe", "idempotent").contains(it.getValue().path("type").asString(""))).map(Map.Entry::getKey).toList();
     }
 
+    boolean isSafe(String id) {
+        return "safe".equals(text(id, "type"));
+    }
+
     @Nullable String title(String id) {
         return text(id, "title");
     }

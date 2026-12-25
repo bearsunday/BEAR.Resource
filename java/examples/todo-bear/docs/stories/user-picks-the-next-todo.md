@@ -15,22 +15,22 @@ None.
 
 **Steps**
 
-1. Open: `/lists`
-1. **Work** `goTodoList` Open a list
+1. Open: **My Lists** `/lists`
+1. **Work** `goTodoList`
     - done: 0
-1. **Send the estimate** `goTodo` Open a todo
+1. **Send the estimate** `goTodo`
 
 **Checked at the end**: /todo `200`
 
-| Item | Value |
-| --- | --- |
-| title | Send the estimate |
-| dueDate | 2026-01-05 |
-| done | false |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| title | Send the estimate | Send the estimate |
+| dueDate | 2026-01-05 | 2026-01-05 |
+| done | false | open |
 
 <details open><summary>Screen Log (3)</summary>
 
-<p align="center"><code>ListIndex</code>: My Lists</p>
+<p align="center"><b>My Lists</b> <code>ListIndex</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -53,7 +53,7 @@ Create a list
 
 <p align="center">↓ <b>Work</b> <code>goTodoList</code></p>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -114,7 +114,7 @@ Delete the list
 
 <p align="center">↓ <b>Send the estimate</b> <code>goTodo</code></p>
 
-<p align="center"><code>Todo</code>: Todo</p>
+<p align="center"><b>Send the estimate</b> <code>Todo</code></p>
 
 <details open><summary>The words on the screen</summary>
 

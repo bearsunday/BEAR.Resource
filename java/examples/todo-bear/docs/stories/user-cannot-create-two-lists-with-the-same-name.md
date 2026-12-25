@@ -15,20 +15,20 @@ Creating a list with the existing name "Work" is refused with 409.
 
 **Steps**
 
-1. Open: `/lists`
-1. **Create a list** `doCreateList` Create a list
+1. Open: **My Lists** `/lists`
+1. **Create a list** `doCreateList`
     - List Name: Work
 
 **Checked at the end**: /lists `409`
 
-| Item | Value |
-| --- | --- |
-| message | List name is already used |
-| listName | Work |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| message | List name is already used |  |
+| listName | Work |  |
 
 <details open><summary>Screen Log (2)</summary>
 
-<p align="center"><code>ListIndex</code>: My Lists</p>
+<p align="center"><b>My Lists</b> <code>ListIndex</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -51,7 +51,7 @@ Create a list
 
 <p align="center">↓ <b>Create a list</b> <code>doCreateList</code></p>
 
-<p align="center"><code>ListIndex</code>: My Lists <code>409</code></p>
+<p align="center"><b>Todo</b> <code>ListIndex</code> <code>409</code></p>
 
 <details open><summary>The words on the screen</summary>
 

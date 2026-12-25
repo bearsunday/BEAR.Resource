@@ -57,6 +57,21 @@ record StoryReport(
         String words() {
             return visibleText(html);
         }
+
+        /** What the page calls itself. */
+        String heading() {
+            var page = Jsoup.parse(html);
+            var heading = page.selectFirst("h1");
+
+            return heading == null ? page.title() : heading.text();
+        }
+
+        /** How the page shows a value, or nothing: the class of an element is the name of what it holds. */
+        String shown(String name) {
+            var found = Jsoup.parse(html).select("[class~=^" + Pattern.quote(name) + "$]:not(input, select, textarea, [hidden])");
+
+            return found.size() == 1 ? found.text() : "";
+        }
     }
 
     boolean failed() {

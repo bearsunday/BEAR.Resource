@@ -15,20 +15,20 @@ None.
 
 **Steps**
 
-1. Open: `/todos`
+1. Open: **Moving** `/todos`
     - listId: 6
-1. **Delete the list** `doDeleteList` Delete the list
+1. **Delete the list** `doDeleteList`
 
 **Checked at the end**: /lists `200`
 
-| Item | Value |
-| --- | --- |
-| lists.4.listName | Trip prep |
-| lists.5.listName | Someday |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| lists.4.listName | Trip prep |  |
+| lists.5.listName | Someday |  |
 
 <details open><summary>Screen Log (2)</summary>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Moving</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -57,7 +57,7 @@ Delete the list
 
 <p align="center">↓ <b>Delete the list</b> <code>doDeleteList</code></p>
 
-<p align="center"><code>ListIndex</code>: My Lists</p>
+<p align="center"><b>My Lists</b> <code>ListIndex</code></p>
 
 <details open><summary>The words on the screen</summary>
 

@@ -15,21 +15,21 @@ None.
 
 **Steps**
 
-1. Open: `/todos`
+1. Open: **Someday** `/todos`
     - listId: 7
-1. **Rename the list** `doRenameList` Rename the list
+1. **Rename the list** `doRenameList`
     - List Name: Later
 
 **Checked at the end**: /todos `200`
 
-| Item | Value |
-| --- | --- |
-| listId | 7 |
-| listName | Later |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| listId | 7 |  |
+| listName | Later | Later |
 
 <details open><summary>Screen Log (2)</summary>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Someday</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -54,7 +54,7 @@ Delete the list
 
 <p align="center">↓ <b>Rename the list</b> <code>doRenameList</code></p>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Later</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 

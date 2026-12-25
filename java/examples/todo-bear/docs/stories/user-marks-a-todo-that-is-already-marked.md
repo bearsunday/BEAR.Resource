@@ -26,7 +26,7 @@ Marking a done todo as done again changes nothing. The completion time stays the
 | done | true |
 | completedAt | 2026-01-04T03:33:08Z |
 
-> This story is followed on the API alone, so there is no screen.
+> No screen: the row is `apiOnly`, one that follows a link the pages do not offer. It was checked on the API, whose log is below.
 
 **Story URI**
 

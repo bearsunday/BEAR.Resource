@@ -15,22 +15,22 @@ Opening a deleted todo again gives 404.
 
 **Steps**
 
-1. Open: `/todos`
+1. Open: **Work** `/todos`
     - listId: 1
-1. **Send the estimate** `goTodo` Open a todo
-1. **Delete the todo** `doDeleteTodo` Delete the todo
-1. **Prepare for the interview** `goTodo` Open a todo
+1. **Send the estimate** `goTodo`
+1. **Delete the todo** `doDeleteTodo`
+1. **Prepare for the interview** `goTodo`
     - todoId: d447aebc-2c14-4666-9879-41d2f4d6914a
 
 **Checked at the end**: /todo `404`
 
-| Item | Value |
-| --- | --- |
-| message | Todo not found |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| message | Todo not found |  |
 
 <details open><summary>Screen Log (4)</summary>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -95,7 +95,7 @@ Delete the list
 
 <p align="center">↓ <b>Send the estimate</b> <code>goTodo</code></p>
 
-<p align="center"><code>Todo</code>: Todo</p>
+<p align="center"><b>Send the estimate</b> <code>Todo</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -124,7 +124,7 @@ Delete the todo
 
 <p align="center">↓ <b>Delete the todo</b> <code>doDeleteTodo</code></p>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -189,7 +189,7 @@ Delete the list
 
 <p align="center">↓ <b>Prepare for the interview</b> <code>goTodo</code></p>
 
-<p align="center"><code>Todo</code>: Todo <code>404</code></p>
+<p align="center"><b>Todo</b> <code>Todo</code> <code>404</code></p>
 
 <details open><summary>The words on the screen</summary>
 

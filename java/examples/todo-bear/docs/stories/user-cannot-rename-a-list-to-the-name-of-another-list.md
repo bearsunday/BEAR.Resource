@@ -15,21 +15,21 @@ Renaming to the existing name "Work" is refused with 409.
 
 **Steps**
 
-1. Open: `/todos`
+1. Open: **Someday** `/todos`
     - listId: 7
-1. **Rename the list** `doRenameList` Rename the list
+1. **Rename the list** `doRenameList`
     - List Name: Work
 
 **Checked at the end**: /list-rename `409`
 
-| Item | Value |
-| --- | --- |
-| message | List name is already used |
-| listName | Work |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| message | List name is already used |  |
+| listName | Work |  |
 
 <details open><summary>Screen Log (2)</summary>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Someday</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -54,7 +54,7 @@ Delete the list
 
 <p align="center">↓ <b>Rename the list</b> <code>doRenameList</code></p>
 
-<p align="center"><code>/list-rename</code> <code>409</code></p>
+<p align="center"><b>Todo</b> <code>/list-rename</code> <code>409</code></p>
 
 <details open><summary>The words on the screen</summary>
 

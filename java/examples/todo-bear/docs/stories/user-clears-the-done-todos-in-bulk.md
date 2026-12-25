@@ -15,21 +15,21 @@ The user deletes the done todos of the list "Work" in bulk. Looking at only the 
 
 **Steps**
 
-1. Open: `/todos`
+1. Open: **Work** `/todos`
     - listId: 1
-1. **Clear completed todos** `doClearCompleted` Clear completed todos
-1. **Done** `goTodoList` Open a list
+1. **Clear completed todos** `doClearCompleted`
+1. **Done** `goTodoList`
 
 **Checked at the end**: /todos `200`
 
-| Item | Value |
-| --- | --- |
-| listName | Work |
-| todos | \[\] |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| listName | Work | Work |
+| todos | \[\] |  |
 
 <details open><summary>Screen Log (3)</summary>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -94,7 +94,7 @@ Delete the list
 
 <p align="center">↓ <b>Clear completed todos</b> <code>doClearCompleted</code></p>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -155,7 +155,7 @@ Delete the list
 
 <p align="center">↓ <b>Done</b> <code>goTodoList</code></p>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 

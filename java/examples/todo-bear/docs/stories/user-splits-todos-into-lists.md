@@ -15,21 +15,21 @@ None.
 
 **Steps**
 
-1. Open: `/lists`
-1. **Create a list** `doCreateList` Create a list
+1. Open: **My Lists** `/lists`
+1. **Create a list** `doCreateList`
     - List Name: Study
-1. **My Lists** `goListIndex` See my lists
+1. **My Lists** `goListIndex`
 
 **Checked at the end**: /lists `200`
 
-| Item | Value |
-| --- | --- |
-| lists.8.listName | Study |
-| lists.8.openCount | 0 |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| lists.8.listName | Study |  |
+| lists.8.openCount | 0 |  |
 
 <details open><summary>Screen Log (3)</summary>
 
-<p align="center"><code>ListIndex</code>: My Lists</p>
+<p align="center"><b>My Lists</b> <code>ListIndex</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -52,7 +52,7 @@ Create a list
 
 <p align="center">↓ <b>Create a list</b> <code>doCreateList</code></p>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Study</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -77,7 +77,7 @@ Delete the list
 
 <p align="center">↓ <b>My Lists</b> <code>goListIndex</code></p>
 
-<p align="center"><code>ListIndex</code>: My Lists</p>
+<p align="center"><b>My Lists</b> <code>ListIndex</code></p>
 
 <details open><summary>The words on the screen</summary>
 

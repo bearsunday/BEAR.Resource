@@ -24,6 +24,12 @@ final class StoryPages {
     private final AlpsProfile alps;
     private final boolean forBrowser;
 
+    /** The words on the button of each transition, for the stories no screen offers it to. */
+    private final Map<String, String> buttons = new LinkedHashMap<>();
+
+    /** What the page a story starts at calls itself, by its URI: a story of the API alone starts at the same data. */
+    private final Map<String, String> starts = new LinkedHashMap<>();
+
     record Page(String title, String markdown) {
     }
 
@@ -36,6 +42,17 @@ final class StoryPages {
         this.reports = reports;
         this.alps = alps;
         this.forBrowser = forBrowser;
+        for (var report : reports) {
+            report.steps().stream().filter(step -> !step.label().isEmpty() && !alps.isSafe(step.rel()))
+                    .forEach(step -> buttons.putIfAbsent(step.rel(), step.label().substring(step.label().lastIndexOf(" / ") + 1).replaceFirst("^/ ", "")));
+            if (!report.screens().isEmpty() && report.screens().getFirst().number() == 0) {
+                starts.putIfAbsent(start(report), report.screens().getFirst().heading());
+            }
+        }
+    }
+
+    private static String start(StoryReport report) {
+        return report.story().uri().replaceFirst("#.*", "");
     }
 
     Map<String, Page> render() {
@@ -116,13 +133,14 @@ final class StoryPages {
         text.append("- ").append(say("Passed", "通った")).append(": ").append(reports.size() - failed().size() - notRun().size()).append('\n');
         count(text, say("Failed", "失敗した"), failed());
         count(text, say("Not run", "実行していない"), notRun());
+        text.append("- ").append(say("Without a screen, checked on the API", "画面が無く、API で確かめた")).append(": ").append(reports.stream().filter(report -> report.story().apiOnly()).count()).append('\n');
         text.append("- [**").append(say("Under no rule", "決まりに結ばれていない")).append("**](rules.md#unruled): ").append(unruled().size()).append('\n');
         if (!alps.transitions().isEmpty()) {
             text.append("\n**").append(say("Transitions", "遷移")).append("** (").append(alps.transitions().size()).append(")\n\n- [**")
                     .append(say("Not followed", "たどられていない")).append("**](#unfollowed): ").append(unfollowed().size()).append('\n');
         }
 
-        text.append("\n| Story | Flow |\n| --- | --- |\n");
+        text.append("\n| " + say("Story | Flow", "ストーリー | 通った道") + " |\n| --- | --- |\n");
         var flows = new LinkedHashMap<String, List<StoryReport>>();
         reports.forEach(report -> report.story().flow().forEach(flow -> flows.computeIfAbsent(flow, name -> new ArrayList<>()).add(report)));
         flows.forEach((flow, stories) -> {
@@ -132,12 +150,12 @@ final class StoryPages {
         });
         var untagged = reports.stream().filter(report -> report.story().flow().isEmpty()).toList();
         if (!untagged.isEmpty()) {
-            text.append(flows.isEmpty() ? "" : "| **Untagged** | |\n");
+            text.append(flows.isEmpty() ? "" : "| **" + say("Untagged", "フローの無いもの") + "** | |\n");
             untagged.forEach(report -> text.append(indexRow(report)));
         }
 
         if (!alps.transitions().isEmpty()) {
-            text.append("\n<a id=\"unfollowed\"></a>\n\n## Unfollowed Transitions (").append(unfollowed().size()).append(")\n\n");
+            text.append("\n<a id=\"unfollowed\"></a>\n\n## ").append(say("Unfollowed Transitions", "たどられていない遷移")).append(" (").append(unfollowed().size()).append(")\n\n");
             unfollowed().forEach(id -> text.append("- `").append(id).append('`').append(titled(id)).append('\n'));
         }
 
@@ -248,19 +266,19 @@ final class StoryPages {
         }
 
         if (!story.notes().isEmpty()) {
-            text.append("\n**Notes**\n\n");
+            text.append("\n**").append(say("Notes", "補足")).append("**\n\n");
             story.notes().forEach((name, value) -> text.append("- **").append(name).append("**: ").append(value).append('\n'));
         }
 
         text.append('\n').append(steps(report)).append(checked(report)).append(screens(report));
-        text.append("**Story URI**\n\n").append(fenced(story.uri()));
+        text.append("**").append(say("Story URI", "ストーリーの URI")).append("**\n\n").append(fenced(story.uri()));
         if (forBrowser || report.screens().isEmpty()) {
-            details(text, "HTTP Log (API)", report.httpLog());
+            details(text, say("HTTP Log (API)", "HTTP のやり取り（API）"), report.httpLog());
         }
 
         if (forBrowser) {
-            details(text, "HTTP Log (HTML)", report.htmlLog());
-            details(text, "Semantic Log", report.tree());
+            details(text, say("HTTP Log (HTML)", "HTTP のやり取り（画面）"), report.htmlLog());
+            details(text, say("Semantic Log", "通った道の木"), report.tree());
         }
 
         return text.toString();
@@ -268,10 +286,18 @@ final class StoryPages {
 
     private String steps(StoryReport report) {
         var start = AppUri.parse(report.story().uri());
-        var text = new StringBuilder("**").append(say("Steps", "たどった道")).append("**\n\n1. ").append(say("Open", "開く")).append(": `").append(start.path()).append('`').append(inputs(start.query())).append('\n');
+        var name = starts.get(start(report));
+        var text = new StringBuilder("**").append(say("Steps", "たどった道")).append("**\n\n");
+        if (report.story().actor() != null) {
+            var actor = rules.actors().get(report.story().actor());
+            text.append(say("Signed in as: ", "ログインしている人: ")).append(inline(actor == null ? report.story().actor().toString() : actor)).append("\n\n");
+        }
+
+        text.append("1. ").append(say("Open", "開く")).append(": ").append(name == null ? "" : "**" + inline(name) + "** ").append('`').append(start.path()).append('`').append(inputs(start.query())).append('\n');
         for (var step : report.steps()) {
+            var button = buttons.get(step.rel());
             text.append("1. ").append(step.label().isEmpty() ? "" : "**" + inline(step.label()) + "** ").append('`').append(step.rel()).append('`')
-                    .append(titled(step.rel())).append(inputs(step.inputs())).append('\n');
+                    .append(!step.label().isEmpty() ? "" : button == null ? titled(step.rel()) : " " + inline(button)).append(inputs(step.inputs())).append('\n');
         }
 
         return text.append('\n').toString();
@@ -286,8 +312,11 @@ final class StoryPages {
     private String checked(StoryReport report) {
         var text = new StringBuilder("**").append(say("Checked at the end", "終わりに確かめたこと")).append("**: ").append(inline(report.story().path())).append(" `").append(report.story().code()).append("`\n\n");
         if (!report.checks().isEmpty()) {
-            text.append("| ").append(say("Item", "項目")).append(" | ").append(say("Value", "値")).append(" |\n| --- | --- |\n");
-            report.checks().forEach((name, value) -> text.append("| ").append(inline(name)).append(" | ").append(inline(value)).append(" |\n"));
+            var screen = report.screens().isEmpty() || report.screens().getLast().number() != report.steps().size() ? null : report.screens().getLast();
+            text.append("| ").append(say("Item | Value", "項目 | 値")).append(screen == null ? "" : say(" | On the screen", " | 画面では"))
+                    .append(screen == null ? " |\n| --- | --- |\n" : " |\n| --- | --- | --- |\n");
+            report.checks().forEach((name, value) -> text.append("| ").append(inline(name)).append(" | ").append(inline(value))
+                    .append(screen == null ? "" : " | " + inline(screen.shown(name))).append(" |\n"));
             text.append('\n');
         }
 
@@ -297,10 +326,10 @@ final class StoryPages {
     private String screens(StoryReport report) {
         if (report.screens().isEmpty()) {
             return report.story().apiOnly()
-                    ? "> " + say("This story is followed on the API alone, so there is no screen.", "API だけでたどるストーリーなので、画面は無い。") + "\n\n" : "";
+                    ? "> " + say("No screen: the row is `apiOnly`, one that follows a link the pages do not offer. It was checked on the API, whose log is below.", "画面が無い理由: 画面が出さないリンクをたどるストーリー（`stories.json` の `apiOnly`）なので、API で確かめた。やり取りは下にある。") + "\n\n" : "";
         }
 
-        var text = new StringBuilder("<details open><summary>Screen Log (").append(report.screens().size()).append(")</summary>\n\n");
+        var text = new StringBuilder("<details open><summary>").append(say("Screen Log", "画面")).append(" (").append(report.screens().size()).append(")</summary>\n\n");
         for (var screen : report.screens()) {
             if (screen.number() > 0) {
                 var step = report.steps().get(screen.number() - 1);
@@ -321,10 +350,7 @@ final class StoryPages {
 
     private String caption(StoryReport.Screen screen) {
         var state = screen.state();
-        var title = state == null ? null : alps.title(state);
-
-        return "<code>" + (state == null ? Html.escape(screen.path()) : state) + "</code>"
-                + (title == null ? "" : ": " + Html.escape(title)) + (screen.code() == 200 ? "" : " <code>" + screen.code() + "</code>");
+        return "<b>" + Html.escape(screen.heading()) + "</b> <code>" + (state == null ? Html.escape(screen.path()) : state) + "</code>" + (screen.code() == 200 ? "" : " <code>" + screen.code() + "</code>");
     }
 
     // Parts
@@ -333,8 +359,12 @@ final class StoryPages {
         return "[" + inline(report.story().name()) + "](" + report.slug() + ".md)";
     }
 
-    private static String link(Rules.Rule rule, String page) {
-        return "[" + inline(rule.text()) + "](" + page + "#" + rule.anchor() + ")";
+    private String link(Rules.Rule rule, String page) {
+        // Two wishes can have a rule of the same text, and only the wish tells which one this is
+        var same = rules.all().stream().filter(other -> other.text().equals(rule.text())).count() > 1;
+        var wish = rules.wishes().stream().filter(it -> it.rules().contains(rule)).findFirst();
+
+        return "[" + inline(rule.text()) + "](" + page + "#" + rule.anchor() + ")" + (same && wish.isPresent() ? " — " + inline(wish.get().text()) : "");
     }
 
     private String titled(String id) {

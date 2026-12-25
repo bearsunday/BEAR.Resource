@@ -16,13 +16,14 @@ generator: bear-story-docs
 - 通った: 60
 - 失敗した: 0
 - 実行していない: 0
+- 画面が無く、API で確かめた: 27
 - [**決まりに結ばれていない**](rules.md#unruled): 14
 
 **遷移** (16)
 
 - [**たどられていない**](#unfollowed): 0
 
-| Story | Flow |
+| ストーリー | 通った道 |
 | --- | --- |
 | **申請者として、稟議を下書きしたい。提出前に内容を固めるため。** | |
 | [申請者が稟議を下書きとして書き留める](申請者が稟議を下書きとして書き留める.md) | /requests<br>/request `200` |
@@ -100,4 +101,4 @@ generator: bear-story-docs
 
 <a id="unfollowed"></a>
 
-## Unfollowed Transitions (0)
+## たどられていない遷移 (0)

@@ -15,22 +15,22 @@ The user marks a todo as done from the list. It moves behind the open todos, to 
 
 **Steps**
 
-1. Open: `/todos`
+1. Open: **Work** `/todos`
     - listId: 1
-1. **Send the estimate / Complete** `doCompleteTodo` Complete
-1. **Todo List** `goTodoList` Open a list
+1. **Send the estimate / Complete** `doCompleteTodo`
+1. **Todo List** `goTodoList`
 
 **Checked at the end**: /todos `200`
 
-| Item | Value |
-| --- | --- |
-| todos.16.done | false |
-| todos.17.todoId | d447aebc-2c14-4666-9879-41d2f4d6914a |
-| todos.17.done | true |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| todos.16.done | false |  |
+| todos.17.todoId | d447aebc-2c14-4666-9879-41d2f4d6914a |  |
+| todos.17.done | true |  |
 
 <details open><summary>Screen Log (3)</summary>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -95,7 +95,7 @@ Delete the list
 
 <p align="center">↓ <b>Send the estimate / Complete</b> <code>doCompleteTodo</code></p>
 
-<p align="center"><code>Todo</code>: Todo</p>
+<p align="center"><b>Send the estimate</b> <code>Todo</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -126,7 +126,7 @@ Delete the todo
 
 <p align="center">↓ <b>Todo List</b> <code>goTodoList</code></p>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 

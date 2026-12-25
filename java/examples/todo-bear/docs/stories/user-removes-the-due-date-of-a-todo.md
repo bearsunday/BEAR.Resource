@@ -15,23 +15,23 @@ The user sends an empty due date to remove it. The title and the priority keep t
 
 **Steps**
 
-1. Open: `/todos`
+1. Open: **Work** `/todos`
     - listId: 1
-1. **Send the estimate** `goTodo` Open a todo
-1. **Edit the todo** `doUpdateTodo` Edit the todo
+1. **Send the estimate** `goTodo`
+1. **Edit the todo** `doUpdateTodo`
     - Due Date: (empty)
 
 **Checked at the end**: /todo `200`
 
-| Item | Value |
-| --- | --- |
-| title | Send the estimate |
-| dueDate | null |
-| priority | normal |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| title | Send the estimate | Send the estimate |
+| dueDate | null |  |
+| priority | normal | normal |
 
 <details open><summary>Screen Log (3)</summary>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -96,7 +96,7 @@ Delete the list
 
 <p align="center">↓ <b>Send the estimate</b> <code>goTodo</code></p>
 
-<p align="center"><code>Todo</code>: Todo</p>
+<p align="center"><b>Send the estimate</b> <code>Todo</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -125,7 +125,7 @@ Delete the todo
 
 <p align="center">↓ <b>Edit the todo</b> <code>doUpdateTodo</code></p>
 
-<p align="center"><code>Todo</code>: Todo</p>
+<p align="center"><b>Send the estimate</b> <code>Todo</code></p>
 
 <details open><summary>The words on the screen</summary>
 

@@ -15,22 +15,22 @@ The user unmarks a todo marked as done by mistake. The mark and the completion t
 
 **Steps**
 
-1. Open: `/todos`
+1. Open: **Work** `/todos`
     - listId: 1
-1. **Send the estimate** `goTodo` Open a todo
-1. **Complete** `doCompleteTodo` Complete
-1. **Reopen** `doReopenTodo` Reopen
+1. **Send the estimate** `goTodo`
+1. **Complete** `doCompleteTodo`
+1. **Reopen** `doReopenTodo`
 
 **Checked at the end**: /todo `200`
 
-| Item | Value |
-| --- | --- |
-| done | false |
-| completedAt | null |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| done | false | open |
+| completedAt | null |  |
 
 <details open><summary>Screen Log (4)</summary>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Work</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -95,7 +95,7 @@ Delete the list
 
 <p align="center">↓ <b>Send the estimate</b> <code>goTodo</code></p>
 
-<p align="center"><code>Todo</code>: Todo</p>
+<p align="center"><b>Send the estimate</b> <code>Todo</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -124,7 +124,7 @@ Delete the todo
 
 <p align="center">↓ <b>Complete</b> <code>doCompleteTodo</code></p>
 
-<p align="center"><code>Todo</code>: Todo</p>
+<p align="center"><b>Send the estimate</b> <code>Todo</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -155,7 +155,7 @@ Delete the todo
 
 <p align="center">↓ <b>Reopen</b> <code>doReopenTodo</code></p>
 
-<p align="center"><code>Todo</code>: Todo</p>
+<p align="center"><b>Send the estimate</b> <code>Todo</code></p>
 
 <details open><summary>The words on the screen</summary>
 

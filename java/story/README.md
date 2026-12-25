@@ -46,6 +46,8 @@ new HttpStoryRunner(URI.create("http://localhost:" + port), Map.of("Accept", "te
 
 - `Story` は `stories.json` の `name`、`Test` は JUnit のテスト（`todo.ApiStoryTest#aTitleThatIsTooLongIsRefused`）、`Note` は自由な文です。
 - 日本語でも書けます。`フロー`、`決まり`、`ストーリー`、`テスト`、`補足`。文書の見出しも日本語になります。
+- 決まりの文が 2 か所で同じとき、一覧では、だれの何の決まりかを横に添えます。
+- ログインするアプリケーションでは、`stories.json` の `actor` の番号がだれかを、`- Actor 1: Hanako, an applicant`（`- 操作する人 1: 山田花子（申請者）`）と書きます。
 - 決まりの一部しか確かめていないときは、`Note` にそう書きます。
 - 無いストーリーや無いテストを書くと、文書を作らずに止まります。`Test` は、あるかどうかだけを調べ、通ったかは見ません。
 
@@ -74,7 +76,7 @@ open examples/todo-bear/docs/stories/index.html
 | `*.md` | **Git に入れ、差分で読む** | 決まり、たどった道、確かめた値、画面の言葉。画面の無いストーリーは API のやり取り |
 | `*.html` と `screens/` | ブラウザーで読む。Git には入れない | 上のものに、画面の画像、HTTP の記録、通った道の木を足したもの |
 
-ブラウザーでは `index.html` → 決まりの一覧 → ストーリー、の順に読みます。index の最後の Unfollowed Transitions は、ALPS にあるのに、どのストーリーもたどっていない遷移です。400 以上で終わったストーリーと失敗したストーリーは、たどったことに数えません。
+ブラウザーでは `index.html` → 決まりの一覧 → ストーリー、の順に読みます。index の最後の Unfollowed Transitions（たどられていない遷移）は、ALPS にあるのに、どのストーリーもたどっていない遷移です。400 以上で終わったストーリーと失敗したストーリーは、たどったことに数えません。
 
 Node.js か Playwright が無ければ、画像の代わりに画面の言葉が出ます。`.md` は、画像を撮っても撮らなくても同じです。
 
@@ -105,7 +107,8 @@ cp target/story/received/<ストーリー>.stree.txt src/test/resources/kata/gol
 
 - 決まりの一覧と、決まりとストーリーのつながり、失敗と未実行の表示は、PHP 版には無い。
 - PHP 版の Markdown は記録と画像も含む。こちらの Markdown は差分で読む分だけを持ち、記録と画像は HTML に出す。
-- ストーリーのページは、画面を先、記録を後に置く。画面へ移る所には、押したボタンの文字と、入れた値を書く。
+- ストーリーのページは、画面を先、記録を後に置く。押したボタンの文字、入れた値、画面での値の見え方も書く。
 - 画像はページ全体を 2 倍の細かさで撮る（PHP 版は 1280×900）。
-- ALPS の図、`--alps-url`、`--source-url`、`story-accept` は無い。
+- 画面の値の見え方は、値の名前と同じ class の要素から取る。
+- ALPS の遷移の図（作るには Node.js の `asd` が別に要る）、`--alps-url`、`--source-url`、`story-accept` は無い。
 - 記録を PHP 版の `story-docs` に読ませると、index の道すじと、たどられていない遷移は同じになる（ToDo と稟議で確かめた）。golden の木を描く `stree` には、今も PHP が要る。文書を作るだけなら要らない。

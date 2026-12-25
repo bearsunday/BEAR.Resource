@@ -16,28 +16,28 @@ The user adds a todo with a due date and a priority to the list "Personal". The 
 
 **Steps**
 
-1. Open: `/todos`
+1. Open: **Personal** `/todos`
     - listId: 2
-1. **Add a todo** `doCreateTodo` Add a todo
+1. **Add a todo** `doCreateTodo`
     - Todo Title: Dentist appointment
     - Due Date: 2026-01-20
     - Priority: high
 
 **Checked at the end**: /todo `200`
 
-| Item | Value |
-| --- | --- |
-| listId | 2 |
-| title | Dentist appointment |
-| note | null |
-| dueDate | 2026-01-20 |
-| priority | high |
-| done | false |
-| completedAt | null |
+| Item | Value | On the screen |
+| --- | --- | --- |
+| listId | 2 |  |
+| title | Dentist appointment | Dentist appointment |
+| note | null |  |
+| dueDate | 2026-01-20 | 2026-01-20 |
+| priority | high | high |
+| done | false | open |
+| completedAt | null |  |
 
 <details open><summary>Screen Log (2)</summary>
 
-<p align="center"><code>TodoList</code>: Todo List</p>
+<p align="center"><b>Personal</b> <code>TodoList</code></p>
 
 <details open><summary>The words on the screen</summary>
 
@@ -80,7 +80,7 @@ Delete the list
 
 <p align="center">↓ <b>Add a todo</b> <code>doCreateTodo</code></p>
 
-<p align="center"><code>Todo</code>: Todo</p>
+<p align="center"><b>Dentist appointment</b> <code>Todo</code></p>
 
 <details open><summary>The words on the screen</summary>
 
