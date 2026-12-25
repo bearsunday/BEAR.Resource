@@ -3,12 +3,14 @@ package bear.resource.story;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import bear.resource.UploadedFile;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -112,6 +114,38 @@ class HttpStoryRunnerTest {
         user.run(story(Map.of("item.done", true)));
 
         assertThatThrownBy(() -> user.run(story(Map.of("item.done", false)))).isInstanceOf(AssertionError.class).hasMessageContaining("item.done");
+    }
+
+    @Test
+    void theFilesGoWithTheFirstPostOnly() {
+        var end = user.follow("app://self/page#link=self:doSave?title=a", Map.of("attachment", new UploadedFile("領収書\"1.pdf", "application/pdf", new byte[] {1, 2})));
+
+        assertThat(end.path()).isEqualTo("/item");
+        assertThat(requests).hasSize(3);
+        assertThat(requests.get(1)).startsWith("POST /save --story-")
+                .contains("name=\"_csrf\"\r\n\r\ntoken\r\n", "name=\"attachment\"; filename=\"領収書%221.pdf\"\r\nContent-Type: application/pdf\r\n\r\n\u0001\u0002\r\n--story-");
+    }
+
+    @Test
+    void theFileOfARowIsReadFromTheFixtures() {
+        user.run(new Story("s", "app://self/page#link=self:doSave", 200, "/item", Map.of(), Map.of("attachment", "tests/fixtures/note.txt"), null, null, null, null, false));
+
+        assertThat(requests.get(1)).contains("filename=\"note.txt\"\r\nContent-Type: text/plain\r\n\r\nhello");
+    }
+
+    @Test
+    void aBodyThatIsNotJsonIsNotCompared() {
+        assertThat(user.run(new Story("s", "app://self/page", 200, "/page", Map.of("x", 1), null, null, null, null, null, false)).isJson()).isFalse();
+    }
+
+    @Test
+    void aFileWithAJapaneseNameIsReadInAnyLocale() throws Exception {
+        // Made by a process, which passes the bytes of the name on
+        var target = Path.of(Fixtures.class.getResource("/kata/fixtures").toURI());
+        var script = "printf '%s' golden > \"$1/$(printf '\\346\\211\\277\\350\\252\\215').txt\"";
+        assertThat(new ProcessBuilder("sh", "-c", script, "sh", target.toString()).start().waitFor()).isZero();
+
+        assertThat(Fixtures.read("/kata/fixtures/承認.txt")).asString().isEqualTo("golden");
     }
 
     private static Story story(Map<String, Object> body) {

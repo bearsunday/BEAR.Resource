@@ -2,10 +2,12 @@ package bear.resource.story;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import bear.resource.Download;
+import bear.resource.Method;
 import bear.resource.ResourceClient;
 import bear.resource.ResourceRegistry;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Follows a story as its user does and compares the end and the way there. */
@@ -19,29 +21,22 @@ public final class StoryRunner {
     }
 
     /**
-     * @param goldenDir the classpath directory of the approved trees
+     * @param goldenDir the classpath directory of the approved trees; the files a story sends are beside it
      *
-     * @return the body the story ended in, as JSON
+     * @return the body the story ended in, as JSON, or nothing when it is a download
      */
     public String run(Story story, String goldenDir) {
-        var response = client.get(story.uri());
-        var body = JsonMapper.shared().writeValueAsString(response.content());
+        var response = client.request(Method.GET, story.uri(), Map.of(), Fixtures.files(story, goldenDir.substring(0, goldenDir.lastIndexOf('/'))));
+        var body = response.content() instanceof Download ? "" : JsonMapper.shared().writeValueAsString(response.content());
 
         assertThat(response.code()).as("code").isEqualTo(story.code());
         assertThat(response.uri().path()).as("path").isEqualTo(story.path());
-        BodyAssert.assertBody(body, story.body());
-        assertThat(Stree.render(log.flush())).as("golden").isEqualTo(golden(goldenDir + '/' + story.slug() + ".stree.txt"));
+        if (!body.isEmpty()) {
+            BodyAssert.assertBody(body, story.body());
+        }
+
+        assertThat(Stree.render(log.flush())).as("golden").isEqualTo(new String(Fixtures.read(goldenDir + '/' + story.slug() + ".stree.txt"), StandardCharsets.UTF_8).stripTrailing());
 
         return body;
-    }
-
-    private static String golden(String resource) {
-        try (var golden = StoryRunner.class.getResourceAsStream(resource)) {
-            assertThat(golden).as(resource).isNotNull();
-
-            return new String(golden.readAllBytes(), StandardCharsets.UTF_8).stripTrailing();
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
     }
 }

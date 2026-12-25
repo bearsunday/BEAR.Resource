@@ -21,7 +21,7 @@ final class Arguments {
     static List<String> names(Executable handler) {
         var names = new ArrayList<String>();
         for (var parameter : handler.getParameters()) {
-            if (parameter.getType().isRecord()) {
+            if (parameter.getType().isRecord() && parameter.getType() != UploadedFile.class) {
                 names.addAll(names(constructor(parameter.getType())));
             } else {
                 names.add(parameter.getName());
@@ -36,7 +36,7 @@ final class Arguments {
         var defaults = new HashMap<String, String>();
         for (var parameter : handler.getParameters()) {
             var value = parameter.getAnnotation(Default.class);
-            if (parameter.getType().isRecord()) {
+            if (parameter.getType().isRecord() && parameter.getType() != UploadedFile.class) {
                 defaults.putAll(defaults(constructor(parameter.getType())));
             } else if (value != null) {
                 defaults.put(parameter.getName(), value.value());
@@ -46,27 +46,41 @@ final class Arguments {
         return defaults;
     }
 
-    static @Nullable Object[] of(Executable handler, Map<String, String> query, ParameterConverter converter) {
+    static @Nullable Object[] of(Executable handler, Map<String, String> query, Map<String, UploadedFile> files, ParameterConverter converter) {
         var parameters = handler.getParameters();
         var arguments = new @Nullable Object[parameters.length];
         for (var i = 0; i < parameters.length; i++) {
-            arguments[i] = parameters[i].getType().isRecord()
-                    ? input(parameters[i].getType(), query, converter)
-                    : value(parameters[i], query, converter);
+            var type = parameters[i].getType();
+            if (type == UploadedFile.class) {
+                arguments[i] = file(parameters[i], files);
+            } else if (type.isRecord()) {
+                arguments[i] = input(type, query, files, converter);
+            } else {
+                arguments[i] = value(parameters[i], query, converter);
+            }
         }
 
         return arguments;
     }
 
-    private static Object input(Class<?> type, Map<String, String> query, ParameterConverter converter) {
+    private static Object input(Class<?> type, Map<String, String> query, Map<String, UploadedFile> files, ParameterConverter converter) {
         var constructor = constructor(type);
         try {
-            return constructor.newInstance(of(constructor, query, converter));
+            return constructor.newInstance(of(constructor, query, files, converter));
         } catch (InvocationTargetException e) {
             throw new ResourceException(400, String.valueOf(e.getCause().getMessage()), e.getCause());
         } catch (InstantiationException | IllegalAccessException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static @Nullable UploadedFile file(Parameter parameter, Map<String, UploadedFile> files) {
+        var file = files.get(parameter.getName());
+        if (file == null && !parameter.getAnnotatedType().isAnnotationPresent(Nullable.class)) {
+            throw new ResourceException(400, "The file " + parameter.getName() + " is required");
+        }
+
+        return file;
     }
 
     private static Constructor<?> constructor(Class<?> type) {

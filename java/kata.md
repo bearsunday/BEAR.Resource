@@ -1,0 +1,205 @@
+# BEAR for Spring の型（Kata）
+
+Spring Boot のアプリを、BEAR の考え方で書くときの型です。例はすべて [`examples/todo-bear`](examples/todo-bear) と [`examples/todo-domain`](examples/todo-domain) で動いていて、PHP 版と同じ golden を通ります。
+
+## 進め方
+
+1. **ストーリーと決まりを読む。** 何ができて、何が断られるか。
+2. **遷移を並べる。** ALPS の遷移の id（`goTodo`、`doCompleteTodo`）が、そのままリンクの rel になる。
+3. **型を選んで実装する。** 遷移ひとつに、リソースのメソッドひとつ。
+4. **ストーリーをたどって確かめる。** URI とリンクの列を実行し、終わりの状態と通った道を見る。
+
+置き場所は 4 つだけです。
+
+| 置き場所 | 中身 |
+|---|---|
+| `domain` | エンティティ、Query と Command のインターフェイス、行からエンティティを作る factory、Fake |
+| `resource/app` | `app://self/…`。アプリの状態と遷移。決まりはここに書く |
+| `resource/page` | `page://self/…`。app の状態を画面にし、フォームを app に渡す。決まりは書かない |
+| `resources/<sql-dir>`、`json_schema`、`json_validate`、`templates` | SQL、応答と入力のスキーマ、画面 |
+
+---
+
+## 1. 状態を返す（GET）
+
+```java
+@ResourceUri("app://self/todo")
+class TodoResource {
+    private final TodoQuery todos;
+
+    TodoResource(TodoQuery todos) {
+        this.todos = todos;
+    }
+
+    @Link(rel = "goTodoList", href = "app://self/todos{?listId}")
+    @Link(rel = "doCompleteTodo", href = "app://self/todo-complete{?todoId}", method = PUT)
+    @JsonSchema("todo.json")
+    Resource<Todo> onGet(String todoId) {
+        return todos.item(todoId).map(Resource::ok).orElseGet(() -> Problems.todoNotFound(todoId));
+    }
+}
+```
+
+- クラスは package-private。`@ResourceUri` があれば Bean になる（`@Component` は要らない）。依存はコンストラクタで受ける。
+- 本文は record。画面と API に出す項目だけを持つ。一覧の行のように項目が違えば、リソースの中に別の record を置く。
+- **行ける遷移は、`@Link` ですべて宣言する。** 今の状態で押せるかどうかは、画面が出し分ける。`{?listId}` は本文の値で埋まり、本文に無い名前は、たどる側が渡す。名前が違うときは `?authorId={id}` と書く。
+- 引数: 必須はそのまま、省略できるものは `@Nullable`（jspecify）、既定値は `@Default("1")`。型に合わない値と、必須の欠けは 400 になる。
+- enum と日付は、そのままの型で本文と引数に使う。enum は `@JsonProperty("low")` のように外の名前を付ける。URI では大小を区別しない。
+
+**しない:** エンティティが見つからないときに例外を投げる。リンクを文字列で本文に入れる。
+
+## 2. 断る
+
+断るのは例外ではなく、応答です。`Resource<T>` の `T` は成功の型のまま、理由を `problem` に入れます。
+
+```java
+Resource.notFound(Map.of("message", "Todo not found", "todoId", todoId))   // 404
+Resource.conflict(Map.of("message", "List name is already used"))           // 409
+Resource.refused(403, Map.of("message", "…"))                               // そのほか
+```
+
+同じ断り方は、[`Problems`](examples/todo-bear/src/main/java/todo/resource/app/Problems.java) のように 1 か所に集めます。例外（`ResourceException`）は、リクエストそのものが合わないとき（400、405）に、枠組みが投げます。
+
+## 3. 書き込む
+
+| すること | メソッド | 成功の応答 |
+|---|---|---|
+| 作る | `onPost` | `Resource.created("/todo?todoId=" + id, new TodoRef(…))`（201 と Location） |
+| 直す・遷移する | `onPut` | `Resource.seeOther("/todo?todoId=" + id)`（303 と Location） |
+| 消す | `onDelete` | `Resource.seeOther("/todos?listId=" + …)`（303 と Location） |
+
+- 書き込みは、行き先を `Location` で答える。たどる側は、そこを GET した状態を次の状態にする。
+- 書く前に対象を読み、無ければ 404。
+- **一覧から外れる遷移は、専用のリソースにする**（`todo-complete`、`todo-reopen`）。項目の編集と混ぜない。
+- id は `IdGenerator`、時刻は `java.time.Clock` を注入する。テストが値を固定できる。
+
+**項目が多い入力**は record で受けます。component が、それぞれ引数になります（例: [`TodoCreateInput`](examples/todo-bear/src/main/java/todo/resource/app/TodoCreateInput.java)）。
+
+**送らない・空・値の 3 通り**を分けるときは、`@Nullable String` で受けます。null は「送らなかった」で元のまま、空文字は「外す」（例: [`TodoUpdateInput`](examples/todo-bear/src/main/java/todo/resource/app/TodoUpdateInput.java)）。
+
+### 今の状態によって断る遷移
+
+SQL の `WHERE` が今の状態を確かめ、更新した行数で分かれます。先に読んで `if` で判断するだけだと、2 人が同時に押したときに両方通ります。
+
+```java
+@Transactional
+Resource<Void> onPut(String todoId) {
+    if (command.publish(todoId, clock.instant()) == 0) {
+        // 読み直して、無ければ 404、すでにその状態なら 303、ほかの状態なら 409
+    }
+    …
+}
+```
+
+書き込みが 2 つ以上あるときは `@Transactional`（Spring のもの）を付けます。リソースのメソッドに、そのまま付けられます。
+
+## 4. データベース（BDR）
+
+インターフェイスと SQL ファイルを結びます。実装クラスは書きません。
+
+```java
+public interface TodoQuery {
+    @DbQuery(value = "todo_item", factory = TodoFactory.class)
+    Optional<Todo> item(String todoId);
+
+    @DbQuery(value = "todo_list", factory = TodoFactory.class)
+    @Pager(20)
+    Pages<Todo> list(int listId, @Nullable Boolean done);
+}
+
+public interface TodoCommand {
+    /** Changes nothing when the todo is already done. */
+    @DbQuery("todo_complete")
+    int complete(String todoId, Instant completedAt);
+}
+```
+
+- `@DbQuery("todo_item")` は `todo_item.sql` を読む。SQL の `:todoId` は、引数の名前。
+- 読む側（Query）と書く側（Command）のインターフェイスを分ける。
+- 戻り値: `Optional<T>`、`List<T>`、`Pages<T>`、書き込みは `void` か `int`（変わった行数）。
+- 列 `list_id` は、record の component `listId` に入る。列とエンティティの形が違うときだけ、`RowFactory<Row, Entity>` を書く（例: [`TodoFactory`](examples/todo-domain/src/main/java/todo/domain/TodoFactory.java)）。factory は Bean を受け取れる。
+- `Pages.page(n)` は、範囲外の `n` を最初か最後のページに丸める。
+- `Instant` は `yyyy-MM-dd HH:mm:ss`（UTC）で保存する。ほかの形で保存するときは、String で受け渡し、形を決める場所を 1 つにする。
+- SQL ファイルが無い、引数の名前が合わない、などは起動時に落ちる。
+- 設定: `bear.media-query.sql-dir`（既定は `sql/`）、`bear.media-query.packages`（`@SpringBootApplication` の下にインターフェイスが無いとき）。
+
+**Fake:** 同じインターフェイスを実装した `@Component @Profile("fake")` を置くと、そちらが使われます（例: [`FakeTodos`](examples/todo-domain/src/main/java/todo/domain/FakeTodos.java)）。SQL の条件と並びも、同じ結果にします。
+
+## 5. JSON Schema
+
+```java
+@JsonSchema(value = "todoRef.json", params = "todo_create.json")
+Resource<TodoRef> onPost(TodoCreateInput input)
+```
+
+- `params`（`json_validate/`）に合わない入力は 400。文字数や範囲の決まりは、Java でなくここに書く。
+- `value`（`json_schema/`）に合わない本文は 500。断る応答は検証しない。
+
+## 6. ほかのリソースを合わせる
+
+```java
+@Embed(rel = "author", src = "app://self/author?id={authorId}")
+Resource<Article> onGet(int id)
+```
+
+- `src` は引数で埋まり、無ければ本文の値で埋まる。本文の型には混ざらず、HAL では `_embedded`、画面では `${author.name}` になる。
+- `rel = Embed.SELF` は、相手の状態とコードを、そのまま自分のものにする。ページが使う。
+- 一覧の行ごとに関連を読むときは、`@Link(…, crawl = "tree")` を宣言し、`#link=crawl:tree` で取る。
+
+## 7. 画面（Page）
+
+```java
+@ResourceUri("page://self/todos")
+class TodoListPage {
+    @Embed(rel = Embed.SELF, src = "app://self/todos{?listId,done,page}")
+    Resource<Void> onGet(int listId, @Nullable Boolean done, @Default("1") int page) {
+        return Resource.empty();
+    }
+
+    Resource<Object> onPost(int listId, String title, …) {
+        return Answer.of(client.request(Method.POST, "app://self/todos", Map.of("listId", listId, "title", title)));
+    }
+}
+```
+
+- `page://self/todos` の画面は `templates/page/todos.html`（Thymeleaf）。テンプレートは、API の本文と同じ名前で値を見る。
+- フォームは GET と POST だけ。PUT と DELETE の遷移には、POST を受けるページを作り、app に渡す。
+- リンクとフォームの `class` に rel を書く。ストーリーは、これをたどる。
+- 断られたときは、どのページでも `templates/problem.html`。リクエストが合わないときと、パスが無いときは `templates/error.html`。
+- `bear.resource.http=page` で画面、`app` で HAL の API を HTTP に出す。
+
+## 8. ログインと権限
+
+Spring Security をそのまま使います。（この節の例は、まだこのリポジトリにありません。）
+
+- 今のユーザーは、小さなインターフェイス（`CurrentUser`）で受け取る。リソースは `SecurityContextHolder` を直接見ない。ストーリーのテストは、これを差し替える。
+- 役割で決まる可否は、メソッドに宣言する。断りは応答（403）なので、例外のまま外に出さない。
+- 持ち主で決まる可否は、データを読んで決める。他人のものは、無いときと同じ 404 にする。
+
+## 9. ファイル
+
+```java
+Resource<Void> onPost(String requestId, @Nullable UploadedFile attachment)   // フォームの項目名が引数の名前
+Resource<Download> onGet(String attachmentId)                                 // 保存させる。画面には出さない
+```
+
+`UploadedFile` の `mediaType` と名前は、送った側が書いたものです。受け入れる種類と大きさは、リソースが確かめます。
+
+## 10. ストーリー
+
+```java
+new StoryRunner(registry, options).run(story, "/kata/golden");
+```
+
+`app://self/todos?listId=1#link=self:goTodo?todoId=x,self:doCompleteTodo` は、一覧から 1 件を開き、終わった印を付けます。`#link=` の中は、利用者が押す順です。`?` の後ろは、利用者が選んだ値です。リンクは宣言したメソッドで送られ、201 と 303 は `Location` をたどります。
+
+例: [`AbstractStoryTest`](examples/todo-bear/src/test/java/todo/AbstractStoryTest.java)（Fake と SQL の両方）、[`ApiStoryTest`](examples/todo-bear/src/test/java/todo/ApiStoryTest.java)、[`PageStoryTest`](examples/todo-bear/src/test/java/todo/PageStoryTest.java)。
+
+## 確かめること
+
+- [ ] ALPS の遷移が、すべてどこかの `@Link` の rel にある
+- [ ] 決まりのひとつひとつに、守るコードかスキーマか SQL がある
+- [ ] リソースに `if` で書いた状態の判断は、SQL の `WHERE` でも守られている
+- [ ] 断る応答は、すべて `message` を持つ
+- [ ] `Instant.now()` と `UUID.randomUUID()` が、リソースに無い
+- [ ] Fake と実 DB の両方で、同じストーリーが通る

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import bear.resource.AppUri;
 import bear.resource.LinkStep;
+import bear.resource.UploadedFile;
 import java.io.IOException;
 import java.net.CookieManager;
 import java.net.URI;
@@ -13,9 +14,12 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.jsoup.Jsoup;
@@ -33,10 +37,19 @@ public final class HttpStoryRunner {
             .followRedirects(HttpClient.Redirect.NEVER).cookieHandler(new CookieManager()).build();
     private final URI base;
     private final Map<String, String> headers;
+    private final String fixtureDir;
 
-    /** @param headers sent with every request */
     public HttpStoryRunner(URI base, Map<String, String> headers) {
+        this(base, headers, "/kata");
+    }
+
+    /**
+     * @param headers sent with every request
+     * @param fixtureDir the classpath directory the files of a story are read from, as {@link StoryRunner} does
+     */
+    public HttpStoryRunner(URI base, Map<String, String> headers, String fixtureDir) {
         this.base = base;
+        this.fixtureDir = fixtureDir;
         this.headers = Map.copyOf(headers);
     }
 
@@ -57,11 +70,7 @@ public final class HttpStoryRunner {
 
     /** Checks the code and the path of the end, and the body where it is JSON. */
     public Page run(Story story) {
-        if (!story.files().isEmpty()) {
-            throw new UnsupportedOperationException("Files are not sent yet: " + story);
-        }
-
-        var end = follow(story.uri());
+        var end = follow(story.uri(), Fixtures.files(story, fixtureDir));
         assertThat(end.code()).as("code of " + end.path()).isEqualTo(story.code());
         assertThat(end.path()).as("path").isEqualTo(story.path());
         if (end.isJson()) {
@@ -73,6 +82,12 @@ public final class HttpStoryRunner {
 
     /** The page the links of a URI lead to. An error ends the way. */
     public Page follow(String uri) {
+        return follow(uri, Map.of());
+    }
+
+    /** @param files sent with the first link that posts */
+    public Page follow(String uri, Map<String, UploadedFile> files) {
+        var unsent = files;
         var start = AppUri.parse(uri);
         var current = locate(send("GET", start.path(), start.query()));
         for (var step : start.links()) {
@@ -84,7 +99,10 @@ public final class HttpStoryRunner {
                 throw new UnsupportedOperationException("Only self links are followed over HTTP: " + step);
             }
 
-            current = locate(follow(step, current));
+            var request = request(step, current);
+            var posts = request.method().equals("POST");
+            current = locate(send(request.method(), request.href(), request.fields(), posts ? unsent : Map.of()));
+            unsent = posts ? Map.of() : unsent;
         }
 
         return current;
@@ -92,14 +110,23 @@ public final class HttpStoryRunner {
 
     /** Sends one request, as to sign in before a story. */
     public Page send(String method, String path, Map<String, String> query) {
+        return send(method, path, query, Map.of());
+    }
+
+    private Page send(String method, String path, Map<String, String> query, Map<String, UploadedFile> files) {
         var encoded = query.entrySet().stream()
                 .map(field -> encode(field.getKey()) + '=' + encode(field.getValue())).collect(Collectors.joining("&"));
         var hasBody = !method.equals("GET") && !method.equals("DELETE");
-        var request = HttpRequest.newBuilder(base.resolve(hasBody || encoded.isEmpty() ? path : path + '?' + encoded))
-                .method(method, hasBody ? HttpRequest.BodyPublishers.ofString(encoded) : HttpRequest.BodyPublishers.noBody());
+        var request = HttpRequest.newBuilder(base.resolve(hasBody || encoded.isEmpty() ? path : path + '?' + encoded));
         headers.forEach(request::setHeader);
-        if (hasBody) {
-            request.setHeader("Content-Type", "application/x-www-form-urlencoded");
+        if (!hasBody) {
+            request.method(method, HttpRequest.BodyPublishers.noBody());
+        } else if (files.isEmpty()) {
+            request.method(method, HttpRequest.BodyPublishers.ofString(encoded)).setHeader("Content-Type", "application/x-www-form-urlencoded");
+        } else {
+            var boundary = "story-" + UUID.randomUUID();
+            request.method(method, HttpRequest.BodyPublishers.ofByteArrays(multipart(boundary, query, files)))
+                    .setHeader("Content-Type", "multipart/form-data; boundary=" + boundary);
         }
 
         try {
@@ -119,7 +146,8 @@ public final class HttpStoryRunner {
         }
     }
 
-    private Page follow(LinkStep step, Page current) {
+    /** The request the link of a step makes, with the query of the story over the fields of the page. */
+    private static Affordance request(LinkStep step, Page current) {
         var link = current.isJson() ? hal(step.rel(), current) : html(step.rel(), current);
         if (link == null) {
             throw new AssertionError("%s offers no rel:%s:%n%s".formatted(current.path(), step.rel(), current.view()));
@@ -130,7 +158,31 @@ public final class HttpStoryRunner {
         query.putAll(href.query());
         query.putAll(step.query());
 
-        return send(link.method(), href.path(), query);
+        return new Affordance(link.method(), href.path(), query);
+    }
+
+    private static List<byte[]> multipart(String boundary, Map<String, String> query, Map<String, UploadedFile> files) {
+        var parts = new ArrayList<byte[]>();
+        query.forEach((name, value) -> parts.add(utf8("--%s\r\nContent-Disposition: form-data; name=\"%s\"\r\n\r\n%s\r\n"
+                .formatted(boundary, quoted(name), value))));
+        files.forEach((name, file) -> {
+            parts.add(utf8("--%s\r\nContent-Disposition: form-data; name=\"%s\"; filename=\"%s\"\r\nContent-Type: %s\r\n\r\n"
+                    .formatted(boundary, quoted(name), quoted(file.fileName()), file.mediaType())));
+            parts.add(file.content());
+            parts.add(utf8("\r\n"));
+        });
+        parts.add(utf8("--" + boundary + "--\r\n"));
+
+        return parts;
+    }
+
+    /** A name in a multipart header, escaped as a browser does. */
+    private static String quoted(String name) {
+        return name.replace("\"", "%22").replace("\r", "%0D").replace("\n", "%0A");
+    }
+
+    private static byte[] utf8(String text) {
+        return text.getBytes(StandardCharsets.UTF_8);
     }
 
     /** The page itself, or the one the Location of a 303 or a 201 names. */

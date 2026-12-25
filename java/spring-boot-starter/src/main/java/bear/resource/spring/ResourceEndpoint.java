@@ -1,22 +1,28 @@
 package bear.resource.spring;
 
 import bear.resource.AppUri;
+import bear.resource.Download;
 import bear.resource.Method;
 import bear.resource.ResourceClient;
 import bear.resource.ResourceException;
 import bear.resource.ResourceRegistry;
 import bear.resource.Response;
+import bear.resource.UploadedFile;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.http.server.ServletServerHttpRequest;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.multipart.MultipartRequest;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import tools.jackson.core.JacksonException;
@@ -70,12 +76,16 @@ final class ResourceEndpoint {
     }
 
     private Response request(Method method, AppUri uri, HttpServletRequest request) {
-        return client.request(method, uri.withQuery(query(request)).toString());
+        return client.request(method, uri.withQuery(query(request)).toString(), Map.of(), files(request));
     }
 
     private ResponseEntity<Object> app(Method method, AppUri uri, HttpServletRequest request) {
         try {
             var response = request(method, uri, request);
+            if (response.content() instanceof Download file) {
+                return download(response, file);
+            }
+
             var answer = ResponseEntity.status(response.code()).contentType(HAL);
             response.resource().headers().forEach(answer::header);
 
@@ -91,11 +101,44 @@ final class ResourceEndpoint {
 
     private Object page(Method method, AppUri uri, HttpServletRequest request) {
         try {
-            return pages.render(request(method, uri, request));
+            var response = request(method, uri, request);
+
+            return response.content() instanceof Download file ? download(response, file) : pages.render(response);
         } catch (ResourceException e) {
             // The error page of Spring Boot, templates/error.html, shows it
             throw e.code() >= 500 ? e : new ResponseStatusException(HttpStatusCode.valueOf(e.code()), e.getMessage(), e);
         }
+    }
+
+    private static Map<String, UploadedFile> files(HttpServletRequest request) {
+        var files = new LinkedHashMap<String, UploadedFile>();
+        if (request instanceof MultipartRequest multipart) {
+            for (var file : multipart.getFileMap().values()) {
+                // A browser sends a field no file was chosen for as an empty file without a name
+                if (file.getOriginalFilename() != null && !file.getOriginalFilename().isEmpty()) {
+                    try {
+                        files.put(file.getName(), new UploadedFile(
+                                file.getOriginalFilename(),
+                                file.getContentType() == null ? MediaType.APPLICATION_OCTET_STREAM_VALUE : file.getContentType(),
+                                file.getBytes()));
+                    } catch (IOException e) {
+                        throw new ResourceException(400, "The file " + file.getName() + " cannot be read", e);
+                    }
+                }
+            }
+        }
+
+        return files;
+    }
+
+    /** The bytes of a file, saved and never shown: a page of someone else's making must not run as one of ours. */
+    private static ResponseEntity<Object> download(Response response, Download file) {
+        return ResponseEntity.status(response.code())
+                .contentType(MediaType.parseMediaType(file.mediaType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(file.fileName(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(file.content());
     }
 
     /** The query, the fields of a form and the fields of a JSON object. A null in the JSON is a field that was not sent. */

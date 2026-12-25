@@ -55,6 +55,11 @@ public final class ResourceClient {
 
     /** @param query added to the parameters of the URI; a null value is not sent */
     public Response request(Method method, String uri, Map<String, ? extends @Nullable Object> query) {
+        return request(method, uri, query, Map.of());
+    }
+
+    /** @param files sent with the first POST: the request itself, or the first link that posts */
+    public Response request(Method method, String uri, Map<String, ? extends @Nullable Object> query, Map<String, UploadedFile> files) {
         var added = new LinkedHashMap<String, String>();
         query.forEach((name, value) -> {
             if (value != null) {
@@ -62,13 +67,14 @@ public final class ResourceClient {
             }
         });
         var request = AppUri.parse(uri).withQuery(added);
+        var upload = new Upload(files);
         if (request.links().isEmpty()) {
-            return invoke(method, request);
+            return invoke(method, request, upload.takeFor(method));
         }
 
         var scope = options.observer.linkRequest(method, request, request.links());
         try {
-            var response = follow(method, request);
+            var response = follow(method, request, upload);
             scope.close(response.code());
 
             return response;
@@ -79,16 +85,36 @@ public final class ResourceClient {
         }
     }
 
-    private Response follow(Method method, AppUri request) {
-        var current = locate(invoke(method, request));
+    /** Files a user has chosen, which go with one request. */
+    private static final class Upload {
+        private Map<String, UploadedFile> files;
+
+        Upload(Map<String, UploadedFile> files) {
+            this.files = files;
+        }
+
+        Map<String, UploadedFile> takeFor(Method method) {
+            if (method != Method.POST) {
+                return Map.of();
+            }
+
+            var taken = files;
+            files = Map.of();
+
+            return taken;
+        }
+    }
+
+    private Response follow(Method method, AppUri request, Upload upload) {
+        var current = locate(invoke(method, request, upload.takeFor(method)));
         for (var step : request.links()) {
             if (current.resource().isError()) {
                 return current;
             }
 
             current = switch (step.type()) {
-                case SELF -> locate(follow(step, current));
-                case NEW -> add(step.rel(), current, locate(follow(step, current)));
+                case SELF -> locate(follow(step, current, upload));
+                case NEW -> add(step.rel(), current, locate(follow(step, current, upload)));
                 case CRAWL -> crawl(step.rel(), current);
             };
         }
@@ -113,7 +139,7 @@ public final class ResourceClient {
         return current.withBody(body);
     }
 
-    private Response follow(LinkStep step, Response current) {
+    private Response follow(LinkStep step, Response current, Upload upload) {
         var links = registry.get(current.uri().base()).links(current.method());
         for (var link : links) {
             if (!link.rel().equals(step.rel())) {
@@ -126,7 +152,7 @@ public final class ResourceClient {
 
             var uri = LinkTemplate.parse(link.href()).expand(BodyValues.of(current.content())).withQuery(step.query());
 
-            return invoke(link.method(), uri);
+            return invoke(link.method(), uri, upload.takeFor(link.method()));
         }
 
         throw new LinkException("%s %s has no link rel:%s. It has %s".formatted(
@@ -157,10 +183,14 @@ public final class ResourceClient {
     }
 
     private Response invoke(Method method, AppUri uri) {
+        return invoke(method, uri, Map.of());
+    }
+
+    private Response invoke(Method method, AppUri uri, Map<String, UploadedFile> files) {
         var scope = options.observer.resourceRequest(method, uri);
         try {
             var entry = registry.get(uri.base());
-            var response = embed(new Response(method, uri, call(entry, entry.handler(method), uri.query()), Map.of()), entry);
+            var response = embed(new Response(method, uri, call(entry, entry.handler(method), uri.query(), files), Map.of()), entry);
             scope.close(response.code());
 
             return response;
@@ -210,9 +240,9 @@ public final class ResourceClient {
         }
     }
 
-    private Resource<?> call(ResourceRegistry.Entry entry, java.lang.reflect.Method handler, Map<String, String> query) {
+    private Resource<?> call(ResourceRegistry.Entry entry, java.lang.reflect.Method handler, Map<String, String> query, Map<String, UploadedFile> files) {
         try {
-            return (Resource<?>) handler.invoke(entry.instance().get(), Arguments.of(handler, query, options.converter));
+            return (Resource<?>) handler.invoke(entry.instance().get(), Arguments.of(handler, query, files, options.converter));
         } catch (InvocationTargetException e) {
             if (e.getCause() instanceof RuntimeException cause) {
                 throw cause;
