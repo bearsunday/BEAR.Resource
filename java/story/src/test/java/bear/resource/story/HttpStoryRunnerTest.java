@@ -72,6 +72,12 @@ class HttpStoryRunnerTest {
                         <a class="goGuest" href="/guest?id=1&amp;phone=0123&amp;tab=a">Ann</a><form class="doSave" method="post" action="/save?phone=0123">
                         <input value="0123" name="guests[0][phone]"><textarea name="phoneNote">0123</textarea>
                         <select name="phoneKind"><option selected>home</option></select><input name="city" value="Kobe"></form>""");
+                case "/tries" -> answer(exchange, 200, "text/html;charset=UTF-8", """
+                        <form class="do500" method="post" action="/fail/500"></form><form class="do404" method="post" action="/fail/404"></form>
+                        <form class="do405" method="post" action="/fail/405"></form><form class="do409" method="post" action="/fail/409"></form>
+                        <a class="goItem" href="/item">next</a>""");
+                case "/fail/500", "/fail/404", "/fail/405", "/fail/409" -> answer(
+                        exchange, Integer.parseInt(exchange.getRequestURI().getPath().substring(6)), "text/html", "No");
                 case "/refused" -> answer(exchange, 403, "application/hal+json", "{\"message\": \"No\"}");
                 case "/api/hal" -> answer(exchange, 200, "application/hal+json", "{\"_links\": {\"goItem\": {\"href\": \"/api/item\"}}}");
                 case "/api/item" -> answer(exchange, 200, "application/hal+json", "{}");
@@ -148,6 +154,19 @@ class HttpStoryRunnerTest {
         assertThat(user.follow("app://self/guest#link=new:goRefused,self:goGuest").code()).as("any other refusal is the answer").isEqualTo(403);
         BodyAssert.assertBody(user.follow("app://self/guest#link=new:doKnock,new:doKnock").view(), Map.of("name", "Ann", "doKnock.message", "No"));
         assertThat(user.follow("app://self/page#link=new:goItem,self:doSave").path()).as("a page stays as it is").isEqualTo("/item");
+    }
+
+    /** A refusal is what the user is told; that the application is broken, or has no such thing, must not pass unseen. */
+    @Test
+    void aWriteThatFailsBehindANewLinkEndsTheWay() {
+        for (var code : List.of(500, 404, 405)) {
+            var end = user.follow("app://self/tries#link=new:do" + code + ",self:goItem");
+
+            assertThat(end.code()).isEqualTo(code);
+            assertThat(end.path()).isEqualTo("/fail/" + code);
+        }
+
+        assertThat(user.follow("app://self/tries#link=new:do409,self:goItem").path()).isEqualTo("/item");
     }
 
     @Test

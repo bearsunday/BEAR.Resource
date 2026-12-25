@@ -75,10 +75,14 @@ public final class HttpStoryRunner {
             return contentType.contains("json");
         }
 
-        /** The state with what a new link leads to under its rel, as a client of the application has it. HTML stays as it is. */
+        /**
+         * The state with what a new link leads to under its rel. HTML stays as it is. An error is the answer, except
+         * where nothing is there to read, and where the user is refused what they try.
+         */
         private Page with(String rel, Page linked, boolean isRead) {
             var absent = isRead && (linked.code() == 404 || linked.code() == 410);
-            if (isRead && linked.code() >= 400 && !absent) {
+            var refused = !isRead && linked.code() < 500 && linked.code() != 404 && linked.code() != 405;
+            if (linked.code() >= 400 && !absent && !refused) {
                 return linked;
             }
 
