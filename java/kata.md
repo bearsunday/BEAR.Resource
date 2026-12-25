@@ -83,6 +83,8 @@ Resource.refused(403, Map.of("message", "…"))                               //
 
 ## 3. 書き込む
 
+メソッドは、作る・直す・消すとの対応ではなく、**もう 1 度送ってよいか**で選びます。GET は状態を変えません。PUT と DELETE は、2 度送っても 1 度と同じ結果になります。2 度送ると 2 度起きるものは POST です。
+
 | すること | メソッド | 成功の応答 |
 |---|---|---|
 | 作る | `onPost` | `Resource.created("/todo?todoId=" + id, new TodoRef(…))`（201 と Location） |
@@ -90,8 +92,10 @@ Resource.refused(403, Map.of("message", "…"))                               //
 | 消す | `onDelete` | `Resource.seeOther("/todos?listId=" + …)`（303 と Location） |
 
 - 書き込みは、行き先を `Location` で答える。たどる側は、そこを GET した状態を次の状態にする。
+- 303 は、結果を見に行かせる決まり。画面と API を同じリソースから出すときに合う。API だけで、呼ぶ側が見に行かないなら、`204` でもよい。
 - 書く前に対象を読み、無ければ 404。
-- **一覧から外れる遷移は、専用のリソースにする**（`todo-complete`、`todo-reopen`）。項目の編集と混ぜない。
+- **項目の書き換えでなく、決まりのある遷移（終わらせる、承認する、取り消す）は、専用のリソースにする**（`todo-complete`、`todo-reopen`）。だれができるか、どの状態からできるかが、項目の編集と違うため。
+- rel の名前は、遷移なら動詞（`goTodo`、`doCompleteTodo`）、`@Embed` なら名詞（`author`、`comments`）。
 - id は `IdGenerator`、時刻は `java.time.Clock` を注入する。テストが値を固定できる。
 
 **項目が多い入力**は record で受けます。component が、それぞれ引数になります（例: [`TodoCreateInput`](examples/todo-bear/src/main/java/todo/resource/app/TodoCreateInput.java)）。
@@ -166,6 +170,10 @@ public interface TodoCommand {
 - `@Transactional` を使うなら、Fake のときも `DataSource` が要る。Fake のデータは、失敗しても戻らない。
 - 見本データを入れる処理は、開発とテストだけで動かす。
 
+### 2 版目から
+
+前の版のデータベースが残っています。`schema/1.sql`、`2.sql` のように番号を付け、適用した番号を覚えます（例: [`Migrations`](examples/clinic/src/main/java/clinic/domain/Migrations.java)）。前の版のファイルを開くテストを置き、テストのデータベースは毎回作り直します。
+
 ## 5. JSON Schema
 
 ```java
@@ -226,7 +234,8 @@ Spring Security を使います。例は [`approval/security`](examples/approval
 
 - 今のユーザーは、小さなインターフェイス（[`CurrentUser`](examples/approval/src/main/java/approval/domain/CurrentUser.java)）で受け取る。ログインしていなければ、これが `ResourceException(401, …)` を投げる。リソースは `SecurityContextHolder` を直接見ない。ストーリーのテストは、これを差し替える。
 - 役割で決まる可否は、メソッドに宣言する（[`@ApproverOnly`](examples/approval/src/main/java/approval/security/ApproverOnly.java)）。中身は `@PreAuthorize` と `@HandleAuthorizationDenied` で、断りを例外でなく `Resource.refused(403, …)` の応答にする。
-- 宣言を付け忘れたリソースがあれば、起動時に落とす（[`DeclaredAccess`](examples/approval/src/main/java/approval/security/DeclaredAccess.java)）。
+- 宣言を付け忘れたリソースがあれば、起動時に落とす（[`DeclaredAccess`](examples/approval/src/main/java/approval/security/DeclaredAccess.java)）。**権限を付けるときは、これを最初に入れる。** 入れてはいけない人の話は書き忘れるので、ストーリーが全部通っても、守れているとは言えない。登録された全リソースをログインなしで呼ぶテストも 1 本置く。
+- `/favicon.ico` は、だれでも読めるようにする。ログインが要ると、ブラウザの要求が新しいセッションを始め、起動直後のログインが 403 になる。
 - 持ち主で決まる可否は、データを読んで決める。他人のものは、無いときと同じ 404 にする。
 - `@Embed` は、既定では同じスレッドで読むので、ログイン中のユーザーがそのまま見える。Executor を渡して並列にするときは、SecurityContext も渡す。
 - ログインが無いアプリでも、画面のフォームには CSRF の守りが要る（[`SecurityConfiguration`](examples/sales-import/src/main/java/sales/web/SecurityConfiguration.java)）。API をブラウザのセッションで使わせるなら、API でも外さない。
@@ -296,5 +305,7 @@ class NoticeResource { … }
 - [ ] リソースに `if` で書いた状態の判断は、SQL の `WHERE` でも守られている
 - [ ] 断る応答は、すべて `message` を持つ
 - [ ] `Instant.now()` と `UUID.randomUUID()` が、リソースに無い
+- [ ] ALPS の状態の項目が JSON Schema に、遷移の項目が行き先の引数にある
+- [ ] リンクの引数が増えたら、画面の `href` も直した。一覧の絞り込みの条件は、別の値の行を置いて、出ないことを確かめた
 - [ ] Fake と実 DB の両方で、同じストーリーが通る
 - [ ] 条件の付いた DELETE と UPDATE は、対象でない行が残ることも確かめた（ストーリーの終わりの状態には出ないことがある）
