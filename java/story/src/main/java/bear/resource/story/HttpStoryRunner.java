@@ -76,9 +76,9 @@ public final class HttpStoryRunner {
         }
 
         /** The state with what a new link leads to under its rel, as a client of the application has it. HTML stays as it is. */
-        private Page with(String rel, Page linked) {
-            var absent = linked.code() == 404 || linked.code() == 410;
-            if (linked.code() >= 400 && !absent) {
+        private Page with(String rel, Page linked, boolean isRead) {
+            var absent = isRead && (linked.code() == 404 || linked.code() == 410);
+            if (isRead && linked.code() >= 400 && !absent) {
                 return linked;
             }
 
@@ -150,7 +150,7 @@ public final class HttpStoryRunner {
             var request = request(step, current);
             var posts = request.method().equals("POST");
             var linked = locate(send(request.method(), request.href(), request.fields(), posts ? unsent : Map.of()));
-            current = step.type() == LinkStep.Type.NEW ? current.with(step.rel(), linked) : linked;
+            current = step.type() == LinkStep.Type.NEW ? current.with(step.rel(), linked, request.method().equals("GET")) : linked;
             unsent = posts ? Map.of() : unsent;
         }
 

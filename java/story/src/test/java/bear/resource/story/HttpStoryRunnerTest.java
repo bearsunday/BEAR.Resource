@@ -67,7 +67,7 @@ class HttpStoryRunnerTest {
                 case "/guest" -> answer(exchange, 200, "application/hal+json", """
                         {"name": "Ann", "home": {"phone_number": "0123"}, "_links": {
                           "doChangePhone": {"href": "/guest?id=1&phone=0123", "method": "put"}, "goGuest": {"href": "/guest?id=1"}, "goNone": {"href": "/none"},
-                          "goRefused": {"href": "/refused"}, "goItem": {"href": "/item"}}}""");
+                          "doKnock": {"href": "/refused", "method": "post"}, "goRefused": {"href": "/refused"}, "goItem": {"href": "/item"}}}""");
                 case "/guest-page" -> answer(exchange, 200, "text/html;charset=UTF-8", """
                         <a class="goGuest" href="/guest?id=1&amp;phone=0123&amp;tab=a">Ann</a><form class="doSave" method="post" action="/save?phone=0123">
                         <input value="0123" name="guests[0][phone]"><textarea name="phoneNote">0123</textarea>
@@ -146,6 +146,7 @@ class HttpStoryRunnerTest {
         assertThat(end.view()).as("what is not there").contains("\"goNone\":null");
         assertThat(user.follow("app://self/guest#link=new:goItem,self:goGuest").path()).isEqualTo("/guest");
         assertThat(user.follow("app://self/guest#link=new:goRefused,self:goGuest").code()).as("any other refusal is the answer").isEqualTo(403);
+        BodyAssert.assertBody(user.follow("app://self/guest#link=new:doKnock,new:doKnock").view(), Map.of("name", "Ann", "doKnock.message", "No"));
         assertThat(user.follow("app://self/page#link=new:goItem,self:doSave").path()).as("a page stays as it is").isEqualTo("/item");
     }
 
