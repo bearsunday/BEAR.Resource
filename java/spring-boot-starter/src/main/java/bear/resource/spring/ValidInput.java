@@ -10,6 +10,9 @@ import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Path;
 import jakarta.validation.Valid;
 import jakarta.validation.Validator;
+import java.lang.reflect.AnnotatedElement;
+import java.lang.reflect.AnnotatedParameterizedType;
+import java.lang.reflect.AnnotatedType;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.stream.Collectors;
@@ -64,8 +67,17 @@ final class ValidInput implements MethodInterceptor {
     }
 
     private static boolean isValidated(java.lang.reflect.Method handler) {
-        return Arrays.stream(handler.getParameters()).anyMatch(parameter ->
-                parameter.isAnnotationPresent(Valid.class) || AnnotatedElementUtils.hasMetaAnnotationTypes(parameter, Constraint.class));
+        return Arrays.stream(handler.getParameters()).anyMatch(parameter -> hasConstraint(parameter) || holdsValidated(parameter.getAnnotatedType()));
+    }
+
+    /** Whether what it holds has a constraint, as in {@code List<@NotBlank String>}. */
+    private static boolean holdsValidated(AnnotatedType type) {
+        return type instanceof AnnotatedParameterizedType generic
+                && Arrays.stream(generic.getAnnotatedActualTypeArguments()).anyMatch(held -> hasConstraint(held) || holdsValidated(held));
+    }
+
+    private static boolean hasConstraint(AnnotatedElement element) {
+        return element.isAnnotationPresent(Valid.class) || AnnotatedElementUtils.hasMetaAnnotationTypes(element, Constraint.class);
     }
 
     @Override

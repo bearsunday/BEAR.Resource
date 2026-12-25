@@ -8,6 +8,7 @@ import bear.resource.Method;
 import bear.resource.ResourceClient;
 import bear.resource.ResourceException;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.http.MediaType;
@@ -37,6 +38,19 @@ class ValidInputTest {
     }
 
     @Test
+    void whatIsInAListIsChecked() {
+        runner.run(context -> {
+            var client = context.getBean(ResourceClient.class);
+            var refused = catchThrowableOfType(ResourceException.class, () -> client.request(Method.PUT, "app://self/listed?tags=a&tags="));
+            assertThat(refused.errors()).containsExactly(new InputError("tags.1", "NotBlank", "must not be blank"));
+            refused = catchThrowableOfType(ResourceException.class,
+                    () -> client.request(Method.POST, "app://self/listed", Map.of("letters", List.of(Map.of("title", " ", "tags", List.of("a"))))));
+            assertThat(refused.errors()).containsExactly(new InputError("letters.0.title", "NotBlank", "must not be blank"));
+            assertThat(client.request(Method.PUT, "app://self/listed?tags=a&tags=b").code()).isEqualTo(303);
+        });
+    }
+
+    @Test
     void theAnswerIsThatOfAnInputThatBreaksItsSchema() {
         runner.withPropertyValues("bear.resource.http.app=/").run(context -> assertThat(MockMvcTester.from((WebApplicationContext) context.getSourceApplicationContext())
                 .put().uri("/letter?id=1").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\" \",\"tags\":[]}"))
@@ -49,7 +63,7 @@ class ValidInputTest {
     void withoutAValidatorTheApplicationDoesNotStart() {
         runner.withPropertyValues("spring.autoconfigure.exclude=org.springframework.boot.validation.autoconfigure.ValidationAutoConfiguration")
                 .run(context -> assertThat(context).getFailure()
-                        .hasMessageContaining("PUT app://self/letter").hasMessageContaining("spring-boot-starter-validation"));
+                        .hasMessageContaining("PUT app://self/letter").hasMessageContaining("PUT app://self/listed").hasMessageContaining("POST app://self/listed").hasMessageContaining("spring-boot-starter-validation"));
     }
 
     @Test

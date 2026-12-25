@@ -40,6 +40,18 @@ class Desk {
         }
     }
 
+    /** Only what is in the lists is constrained. */
+    @ResourceUri("app://self/listed")
+    static class Listed {
+        Resource<Void> onPut(List<@NotBlank String> tags) {
+            return Resource.seeOther("/letter");
+        }
+
+        Resource<Void> onPost(List<@Valid Letter> letters) {
+            return Resource.seeOther("/letter");
+        }
+    }
+
     @ResourceUri("app://self/both")
     static class Both {
         @JsonSchema(params = "content.json")
