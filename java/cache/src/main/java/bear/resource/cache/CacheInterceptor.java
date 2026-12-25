@@ -178,9 +178,13 @@ final class CacheInterceptor implements MethodInterceptor {
         var values = new HashMap<>(BodyValues.of(resource.content()));
         values.putAll(arguments);
         for (var embed : embeds) {
-            var template = LinkTemplate.parse(embed.src());
-            if (cache.keeps(template.base())) {
-                clients.getObject().request(Method.GET, template.base(), template.expand(values).query());
+            var uri = LinkTemplate.parse(embed.src()).expand(values);
+            if (!cache.isFilled(uri)) {
+                continue;
+            }
+
+            if (cache.keeps(uri.base())) {
+                clients.getObject().request(Method.GET, uri.base(), uri.query());
             } else {
                 reading.complete = false;
             }

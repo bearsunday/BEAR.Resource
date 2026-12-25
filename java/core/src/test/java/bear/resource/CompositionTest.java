@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CyclicBarrier;
@@ -301,5 +302,40 @@ class CompositionTest {
         registry.register(RingResource.class, RingResource::new);
 
         assertThatThrownBy(registry::verifyLinks).hasMessageContaining("app://self/ring embeds itself");
+    }
+
+    @ResourceUri("app://self/memo")
+    static class MemoResource {
+        @Embed(rel = "author", src = "app://self/author{?authorId}")
+        @Embed(rel = "leaf", src = "app://self/leaf?kind=memo")
+        Resource<Map<String, Object>> onGet(int id) {
+            var memo = new HashMap<String, Object>(Map.of("id", id));
+            memo.put("authorId", id == 1 ? null : id);
+
+            return Resource.ok(memo);
+        }
+    }
+
+    @ResourceUri("page://self/memo")
+    static class MemoPage {
+        @Embed(rel = Embed.SELF, src = "app://self/filter{?id}")
+        Resource<Void> onGet(@Nullable Integer id) {
+            return Resource.empty();
+        }
+    }
+
+    @Test
+    void anEmbedThatHasNothingToNameItIsNotRequested() {
+        var registry = registry();
+        registry.register(MemoResource.class, MemoResource::new);
+        registry.register(MemoPage.class, MemoPage::new);
+        registry.verifyLinks();
+        var client = new ResourceClient(registry, ResourceClient.Options.of(CONVERTER));
+
+        assertThat(client.get("app://self/memo?id=1").embedded()).containsOnlyKeys("leaf");
+        assertThat(requests).containsExactly("leaf memo");
+        assertThat(client.get("app://self/memo?id=2").embedded()).containsOnlyKeys("author", "leaf");
+        // Without its self a page is nothing, and it is the request that did not say which
+        assertThatThrownBy(() -> client.get("page://self/memo")).isInstanceOfSatisfying(ResourceException.class, e -> assertThat(e.code()).isEqualTo(400));
     }
 }

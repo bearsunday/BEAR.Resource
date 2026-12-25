@@ -43,6 +43,11 @@ public final class ResourceRegistry {
             return Set.copyOf(Arguments.names(handler(method)));
         }
 
+        /** Whether the request gives every parameter the method requires. An embed that does not is not requested. */
+        public boolean isFilled(Method method, AppUri uri) {
+            return uri.query().keySet().containsAll(Arguments.required(handler(method)));
+        }
+
         /** The body of a GET that has nothing: an empty list when it is a List. */
         @Nullable Object none() {
             return handler(Method.GET).getGenericReturnType() instanceof ParameterizedType type ? Loader.none(type.getActualTypeArguments()[0]) : null;

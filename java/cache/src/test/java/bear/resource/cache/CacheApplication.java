@@ -245,4 +245,17 @@ public class CacheApplication {
             return Resource.ok(new Title("Hello")).withHeader(header, value);
         }
     }
+
+    record Draft(@Nullable String authorId) {
+    }
+
+    /** May have no author to embed. */
+    @ResourceUri("app://self/draft")
+    @Cacheable
+    static class DraftResource {
+        @Embed(rel = "author", src = "app://self/author?id={authorId}")
+        Resource<Draft> onGet(@Default("") String by) {
+            return Resource.ok(new Draft(by.isEmpty() ? null : by));
+        }
+    }
 }

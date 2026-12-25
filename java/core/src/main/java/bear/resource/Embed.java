@@ -21,6 +21,11 @@ public @interface Embed {
 
     String rel();
 
-    /** A URI template filled with the arguments of the method, and with the body for a name the method does not take. */
+    /**
+     * A URI template filled with the arguments of the method, and with the body for a name the method does not take.
+     *
+     * <p>When that leaves a parameter the resource requires without a value, as for an article whose {@code authorId} is
+     * null, there is nothing to request and the rel is not in the response.
+     */
     String src();
 }

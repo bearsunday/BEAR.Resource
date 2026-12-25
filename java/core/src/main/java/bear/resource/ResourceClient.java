@@ -1,6 +1,7 @@
 package bear.resource;
 
 import java.lang.reflect.InvocationTargetException;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -253,11 +254,17 @@ public final class ResourceClient {
         });
 
         var embedded = new LinkedHashMap<String, Response>();
-        var requests = request(embeds, values);
-        for (var i = 0; i < embeds.size(); i++) {
-            embedded.put(embeds.get(i).rel(), requests.get(i));
+        var uris = new LinkedHashMap<String, AppUri>();
+        for (var embed : embeds) {
+            var uri = LinkTemplate.parse(embed.src()).expand(values);
+            // An article without an author has none to embed. A page without its self is what its request left out
+            if (embed.rel().equals(Embed.SELF) || registry.get(uri.base()).isFilled(Method.GET, uri)) {
+                uris.put(embed.rel(), uri);
+            }
         }
 
+        var requests = request(uris.values()).iterator();
+        uris.keySet().forEach(rel -> embedded.put(rel, requests.next()));
         var self = embedded.remove(Embed.SELF);
         if (self == null) {
             return new Response(response.method(), response.uri(), response.resource(), embedded);
@@ -268,9 +275,8 @@ public final class ResourceClient {
         return new Response(response.method(), response.uri(), self.resource(), embedded);
     }
 
-    private List<Response> request(List<Embed> embeds, Map<String, Object> values) {
-        var requests = embeds.stream()
-                .map(embed -> LinkTemplate.parse(embed.src()).expand(values))
+    private List<Response> request(Collection<AppUri> uris) {
+        var requests = uris.stream()
                 .map(uri -> CompletableFuture.supplyAsync(() -> invoke(Method.GET, uri), options.embeds))
                 .toList();
         try {

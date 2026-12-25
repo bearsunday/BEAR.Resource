@@ -190,6 +190,13 @@ class ResourceCacheTest {
     }
 
     @Test
+    void anEmbedThatHasNothingToNameItDoesNotCount() {
+        assertThat(get("app://self/draft").headers()).containsKey("ETag");
+        assertThat(client.get("app://self/draft").embedded()).isEmpty();
+        assertThat(client.get("app://self/draft?by=1").embedded()).containsOnlyKeys("author");
+    }
+
+    @Test
     void aPurgeWaitsForTheCommit() {
         get(ALICE);
         new TransactionTemplate(transactions).executeWithoutResult(status -> {

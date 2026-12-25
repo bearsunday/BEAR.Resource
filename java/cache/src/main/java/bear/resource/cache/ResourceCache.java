@@ -46,6 +46,7 @@ public final class ResourceCache {
     /** Inside the checks of Spring Security, outside the transaction of the method. */
     public static final int ORDER = Ordered.LOWEST_PRECEDENCE - 100;
 
+    private final ResourceRegistry registry;
     private final Cache cache;
     private final ParameterConverter converter;
     private final Map<String, Target> targets = new HashMap<>();
@@ -66,6 +67,7 @@ public final class ResourceCache {
     }
 
     ResourceCache(ResourceRegistry registry, ParameterConverter converter, Cache cache) {
+        this.registry = registry;
         this.cache = cache;
         this.converter = converter;
         for (var entry : registry.entries()) {
@@ -215,6 +217,11 @@ public final class ResourceCache {
 
     boolean keeps(String base) {
         return targets.containsKey(base);
+    }
+
+    /** Whether the client requests it to embed it. */
+    boolean isFilled(AppUri uri) {
+        return registry.get(uri.base()).isFilled(Method.GET, uri);
     }
 
     boolean hasEtag(String base) {
