@@ -1,0 +1,394 @@
+[
+  {
+    "name": "患者が明日の空いている時間を見る",
+    "uri": "app://self/slots?date=2026-01-16",
+    "code": 200,
+    "path": "/slots",
+    "body": {
+      "doctorName": "桜井先生",
+      "doctors.#": 2,
+      "doctors.1.doctorName": "佐々木先生",
+      "date": "2026-01-16",
+      "slots.#": 12,
+      "slots.0.time": "09:00",
+      "slots.0.open": true,
+      "slots.1.open": false,
+      "slots.2.open": true,
+      "slots.11.time": "16:30"
+    },
+    "apiOnly": false,
+    "actor": null
+  },
+  {
+    "name": "患者が空いている時間を予約する",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=09%3A00,self:doBook?symptoms=%E7%86%B1%E3%81%8C%E3%81%82%E3%82%8B",
+    "code": 200,
+    "path": "/booking",
+    "body": {
+      "date": "2026-01-16",
+      "time": "09:00",
+      "patientName": "中村優",
+      "phone": "090-2222-3333",
+      "status": "booked",
+      "doctorName": "桜井先生",
+      "symptoms": "熱がある",
+      "medicine": null
+    },
+    "apiOnly": false,
+    "actor": 4
+  },
+  {
+    "name": "患者がもう一人の医師を選んで予約する",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goSlotList?doctorId=2,self:goQuestionnaire?time=09%3A30,self:doBook?symptoms=%E7%86%B1%E3%81%8C%E3%81%82%E3%82%8B",
+    "code": 200,
+    "path": "/booking",
+    "body": {
+      "doctorName": "佐々木先生",
+      "date": "2026-01-16",
+      "time": "09:30",
+      "status": "booked"
+    },
+    "apiOnly": false,
+    "actor": 4
+  },
+  {
+    "name": "患者が別の日に移って予約する",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goSlotList?date=2026-01-19,self:goQuestionnaire?time=14%3A00,self:doBook?symptoms=%E7%86%B1%E3%81%8C%E3%81%82%E3%82%8B",
+    "code": 200,
+    "path": "/booking",
+    "body": {
+      "date": "2026-01-19",
+      "time": "14:00",
+      "status": "booked"
+    },
+    "apiOnly": false,
+    "actor": 4
+  },
+  {
+    "name": "患者が休診日を開く",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goSlotList?date=2026-01-17",
+    "code": 200,
+    "path": "/slots",
+    "body": {
+      "date": "2026-01-17",
+      "slots.#": 0
+    },
+    "apiOnly": false,
+    "actor": null
+  },
+  {
+    "name": "患者が予約を取り消す",
+    "uri": "app://self/booking?bookingId=b0c00005-3c1f-4d52-8a90-5b7e1f2a0005#link=self:doCancelBooking",
+    "code": 200,
+    "path": "/booking",
+    "body": {
+      "patientName": "高橋美咲",
+      "status": "cancelled"
+    },
+    "apiOnly": false,
+    "actor": 2
+  },
+  {
+    "name": "患者が取り消した時間がまた空く",
+    "uri": "app://self/booking?bookingId=b0c00005-3c1f-4d52-8a90-5b7e1f2a0005#link=self:doCancelBooking,self:goSlotList",
+    "code": 200,
+    "path": "/slots",
+    "body": {
+      "doctorName": "桜井先生",
+      "date": "2026-01-16",
+      "slots.1.time": "09:30",
+      "slots.1.open": true
+    },
+    "apiOnly": false,
+    "actor": 2
+  },
+  {
+    "name": "患者が埋まった時間を選んで断られる",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=09%3A30",
+    "code": 409,
+    "path": "/questionnaire",
+    "body": {
+      "message": "その時間は、もう埋まっています。ほかの時間を選んでください",
+      "time": "09:30"
+    },
+    "apiOnly": false,
+    "actor": 4
+  },
+  {
+    "name": "患者が問診票を書いている間に時間を取られて断られる",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=09%3A00,self:doBook?time=09%3A30&symptoms=%E7%86%B1%E3%81%8C%E3%81%82%E3%82%8B",
+    "code": 409,
+    "path": "/bookings",
+    "body": {
+      "message": "その時間は、もう埋まっています。ほかの時間を選んでください",
+      "time": "09:30"
+    },
+    "apiOnly": false,
+    "actor": 4
+  },
+  {
+    "name": "患者がいない医師の枠を開いて断られる",
+    "uri": "app://self/slots?doctorId=9",
+    "code": 404,
+    "path": "/slots",
+    "body": {
+      "message": "その医師はいません"
+    },
+    "apiOnly": false,
+    "actor": null
+  },
+  {
+    "name": "患者が過ぎた時間を選んで断られる",
+    "uri": "app://self/slots?date=2026-01-15#link=self:goQuestionnaire?time=09%3A30",
+    "code": 409,
+    "path": "/questionnaire",
+    "body": {
+      "message": "その時間は、もう過ぎています"
+    },
+    "apiOnly": false,
+    "actor": 4
+  },
+  {
+    "name": "患者が先すぎる日を選んで断られる",
+    "uri": "app://self/slots?date=2026-02-16#link=self:goQuestionnaire?time=09%3A30",
+    "code": 409,
+    "path": "/questionnaire",
+    "body": {
+      "message": "予約は 30 日先まで受け付けています"
+    },
+    "apiOnly": true,
+    "actor": 4
+  },
+  {
+    "name": "患者が診療時間の外を選んで断られる",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=12%3A30",
+    "code": 400,
+    "path": "/questionnaire",
+    "body": {
+      "message": "診療時間ではありません"
+    },
+    "apiOnly": false,
+    "actor": 4
+  },
+  {
+    "name": "患者が症状を書かずに断られる",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=09%3A00,self:doBook?symptoms=",
+    "code": 400,
+    "path": "/bookings",
+    "body": {
+      "errors.0.field": "symptoms"
+    },
+    "apiOnly": false,
+    "actor": 4
+  },
+  {
+    "name": "患者が来院したあとの予約を取り消そうとして断られる",
+    "uri": "app://self/booking?bookingId=b0c00002-3c1f-4d52-8a90-5b7e1f2a0002#link=self:doCancelBooking",
+    "code": 409,
+    "path": "/booking-cancel",
+    "body": {
+      "message": "来院したあとの予約は、取り消せません",
+      "status": "arrived"
+    },
+    "apiOnly": true,
+    "actor": 5
+  },
+  {
+    "name": "患者が無い予約を開いて断られる",
+    "uri": "app://self/booking?bookingId=none",
+    "code": 404,
+    "path": "/booking",
+    "body": {
+      "message": "その予約は見つかりません"
+    },
+    "apiOnly": false,
+    "actor": 4
+  },
+  {
+    "name": "患者が自分の予約の一覧を見る",
+    "uri": "app://self/slots#link=self:goMyBookingList",
+    "code": 200,
+    "path": "/my-bookings",
+    "body": {
+      "bookings.#": 1,
+      "bookings.0.date": "2026-01-16",
+      "bookings.0.time": "09:30",
+      "bookings.0.doctorName": "桜井先生",
+      "bookings.0.status": "booked"
+    },
+    "apiOnly": false,
+    "actor": 2
+  },
+  {
+    "name": "患者が一覧から控えを開いて取り消す",
+    "uri": "app://self/my-bookings#link=self:goBooking?bookingId=b0c00005-3c1f-4d52-8a90-5b7e1f2a0005,self:doCancelBooking,self:goMyBookingList",
+    "code": 200,
+    "path": "/my-bookings",
+    "body": {
+      "bookings.#": 1,
+      "bookings.0.status": "cancelled"
+    },
+    "apiOnly": false,
+    "actor": 2
+  },
+  {
+    "name": "患者がほかの人の予約を開いて断られる",
+    "uri": "app://self/booking?bookingId=b0c00005-3c1f-4d52-8a90-5b7e1f2a0005",
+    "code": 404,
+    "path": "/booking",
+    "body": {
+      "message": "その予約は見つかりません"
+    },
+    "apiOnly": false,
+    "actor": 4
+  },
+  {
+    "name": "患者が受付の画面を開いて断られる",
+    "uri": "app://self/day",
+    "code": 403,
+    "path": "/day",
+    "body": {
+      "message": "受付だけが使えます"
+    },
+    "apiOnly": false,
+    "actor": 4
+  },
+  {
+    "name": "ログインしていない人が時間を選んでログインを求められる",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=09%3A00",
+    "code": 401,
+    "path": "/questionnaire",
+    "body": {},
+    "apiOnly": true,
+    "actor": null
+  },
+  {
+    "name": "ログインしていない人が予約の控えを開いてログインを求められる",
+    "uri": "app://self/booking?bookingId=b0c00005-3c1f-4d52-8a90-5b7e1f2a0005",
+    "code": 401,
+    "path": "/booking",
+    "body": {},
+    "apiOnly": true,
+    "actor": null
+  },
+  {
+    "name": "受付が今日の予約を時刻の順に見る",
+    "uri": "app://self/day",
+    "code": 200,
+    "path": "/day",
+    "body": {
+      "date": "2026-01-15",
+      "bookings.#": 4,
+      "bookings.0.patientName": "山田花子",
+      "bookings.0.status": "finished",
+      "bookings.1.status": "arrived",
+      "bookings.2.time": "14:00",
+      "bookings.2.phone": "090-1111-0003",
+      "bookings.2.doctorName": "桜井先生",
+      "bookings.3.time": "14:00",
+      "bookings.3.doctorName": "佐々木先生",
+      "bookings.3.patientName": "渡辺結衣"
+    },
+    "apiOnly": false,
+    "actor": 1
+  },
+  {
+    "name": "受付が来た人を受け付けて診察を終える",
+    "uri": "app://self/day#link=self:doArrive?bookingId=b0c00003-3c1f-4d52-8a90-5b7e1f2a0003,self:doFinish?bookingId=b0c00003-3c1f-4d52-8a90-5b7e1f2a0003",
+    "code": 200,
+    "path": "/day",
+    "body": {
+      "date": "2026-01-15",
+      "bookings.2.patientName": "佐藤健",
+      "bookings.2.status": "finished"
+    },
+    "apiOnly": false,
+    "actor": 1
+  },
+  {
+    "name": "受付が来た人の問診票を読む",
+    "uri": "app://self/day#link=self:goBooking?bookingId=b0c00003-3c1f-4d52-8a90-5b7e1f2a0003",
+    "code": 200,
+    "path": "/booking",
+    "body": {
+      "patientName": "佐藤健",
+      "symptoms": "昨日から喉が痛い",
+      "medicine": "花粉症の薬"
+    },
+    "apiOnly": false,
+    "actor": 1
+  },
+  {
+    "name": "受付が問診票の無い予約を開く",
+    "uri": "app://self/day#link=self:goBooking?bookingId=b0c00002-3c1f-4d52-8a90-5b7e1f2a0002",
+    "code": 200,
+    "path": "/booking",
+    "body": {
+      "patientName": "鈴木一郎",
+      "symptoms": null
+    },
+    "apiOnly": false,
+    "actor": 1
+  },
+  {
+    "name": "受付が電話を受けて予約を取り消す",
+    "uri": "app://self/day#link=self:goBooking?bookingId=b0c00003-3c1f-4d52-8a90-5b7e1f2a0003,self:doCancelBooking",
+    "code": 200,
+    "path": "/booking",
+    "body": {
+      "patientName": "佐藤健",
+      "status": "cancelled"
+    },
+    "apiOnly": false,
+    "actor": 1
+  },
+  {
+    "name": "受付がログインができる前の予約を開く",
+    "uri": "app://self/day#link=self:goBooking?bookingId=b0c00007-3c1f-4d52-8a90-5b7e1f2a0007",
+    "code": 200,
+    "path": "/booking",
+    "body": {
+      "patientName": "渡辺結衣",
+      "status": "booked"
+    },
+    "apiOnly": false,
+    "actor": 1
+  },
+  {
+    "name": "受付が明日の予約を見る",
+    "uri": "app://self/day#link=self:goDay?date=2026-01-16",
+    "code": 200,
+    "path": "/day",
+    "body": {
+      "date": "2026-01-16",
+      "bookings.#": 1,
+      "bookings.0.patientName": "高橋美咲"
+    },
+    "apiOnly": false,
+    "actor": 1
+  },
+  {
+    "name": "受付が明日の予約を来院にしようとして断られる",
+    "uri": "app://self/day?date=2026-01-16#link=self:doArrive?bookingId=b0c00005-3c1f-4d52-8a90-5b7e1f2a0005",
+    "code": 409,
+    "path": "/booking-arrive",
+    "body": {
+      "message": "今日の予約ではありません",
+      "status": "booked"
+    },
+    "apiOnly": true,
+    "actor": 1
+  },
+  {
+    "name": "受付が来ていない人の診察を終えようとして断られる",
+    "uri": "app://self/day#link=self:doFinish?bookingId=b0c00003-3c1f-4d52-8a90-5b7e1f2a0003",
+    "code": 409,
+    "path": "/booking-finish",
+    "body": {
+      "message": "まだ来院していません",
+      "status": "booked"
+    },
+    "apiOnly": false,
+    "actor": 1
+  }
+]

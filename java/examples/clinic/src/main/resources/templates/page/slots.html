@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>空いている時間 - さくら診療所</title></head>
+<body>
+<main><section class="SlotList" th:with="earlier=${@calendar.previousToBook(date)}, later=${@calendar.nextToBook(date)}">
+  <h1><span class="doctorName" th:text="${doctorName}">桜井先生</span>の空いている時間</h1>
+  <nav class="doctors">
+    <a th:each="doctor : ${doctors}" th:href="@{/slots(doctorId=${doctor.doctorId},date=${date})}" class="goSlotList" th:attr="aria-current=${doctor.doctorId == doctorId} ? 'true'" title="医師を選ぶ" th:text="${doctor.doctorName}">桜井先生</a>
+  </nav>
+  <nav class="days">
+    <a th:if="${earlier}" th:href="@{/slots(doctorId=${doctorId},date=${earlier})}" class="goSlotList" title="前の診療日">前の日</a>
+    <time class="date" th:datetime="${date}" th:text="${@calendar.label(date)}">2026-01-16 (金)</time>
+    <a th:if="${later}" th:href="@{/slots(doctorId=${doctorId},date=${later})}" class="goSlotList" title="次の診療日">次の日</a>
+  </nav>
+  <p th:if="${#lists.isEmpty(slots)}" class="notice">この日は休診です</p>
+  <p th:unless="${#lists.isEmpty(slots) or #lists.contains(slots.![open], true)}" class="notice">この日に予約できる時間はありません</p>
+  <form th:if="${#lists.contains(slots.![open], true)}" method="get" th:action="@{/questionnaire}" class="goQuestionnaire">
+    <input type="hidden" name="doctorId" th:value="${doctorId}">
+    <input type="hidden" name="date" th:value="${date}">
+    <fieldset class="slots">
+      <legend>時間</legend>
+      <label th:each="slot : ${slots}" th:class="${slot.open} ? 'slot' : 'slot taken'">
+        <input type="radio" name="time" required th:value="${slot.time}" th:disabled="${!slot.open}">
+        <span th:text="${slot.time}">09:00</span>
+      </label>
+    </fieldset>
+    <button type="submit" title="問診票へ進む">問診票へ進む</button>
+  </form>
+</section></main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>自分の予約 - さくら診療所</title></head>
+<body>
+<main><section class="MyBookingList">
+  <h1>自分の予約</h1>
+  <p th:if="${#lists.isEmpty(bookings)}" class="notice">予約はありません</p>
+  <table th:unless="${#lists.isEmpty(bookings)}">
+    <thead><tr><th>日時</th><th>医師</th><th>状態</th></tr></thead>
+    <tbody>
+      <tr th:each="booking : ${bookings}">
+        <td><a th:href="@{/booking(bookingId=${booking.bookingId})}" class="goBooking" title="予約の控え" th:text="${@calendar.label(booking.date) + ' ' + booking.time}">2026-01-16 (金) 09:30</a></td>
+        <td class="doctorName" th:text="${booking.doctorName}">桜井先生</td>
+        <td class="status" th:attr="data-status=${booking.status}" th:text="${@labels.status(booking.status)}">予約</td>
+      </tr>
+    </tbody>
+  </table>
+  <p><a href="/slots" class="goSlotList" title="空いている時間">空いている時間を見る</a></p>
+</section></main>
+</body>
+</html>

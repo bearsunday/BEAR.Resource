@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>できませんでした - さくら診療所</title></head>
+<body>
+<main><section>
+  <p role="alert" th:text="${message}">その予約は見つかりません</p>
+  <p><a href="/slots" class="goSlotList" title="空いている時間">空いている時間に戻る</a></p>
+</section></main>
+</body>
+</html>

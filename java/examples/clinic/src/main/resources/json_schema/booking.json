@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Booking",
+  "description": "One booking.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "doctorId",
+    "doctorName",
+    "bookingId",
+    "date",
+    "time",
+    "patientName",
+    "phone",
+    "symptoms",
+    "medicine",
+    "status"
+  ],
+  "properties": {
+    "doctorId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "doctorName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "bookingId": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    },
+    "patientName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "phone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20
+    },
+    "symptoms": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "medicine": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "booked",
+        "arrived",
+        "finished",
+        "cancelled"
+      ]
+    }
+  }
+}

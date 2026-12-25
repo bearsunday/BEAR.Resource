@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bookingId",
+  "description": "The booking a transition is about.",
+  "type": "object",
+  "required": [
+    "bookingId"
+  ],
+  "properties": {
+    "bookingId": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
