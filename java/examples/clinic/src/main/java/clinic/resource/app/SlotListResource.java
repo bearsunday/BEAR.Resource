@@ -34,7 +34,7 @@ class SlotListResource {
      */
     @OpenToAll
     @Link(rel = "goSlotList", href = "app://self/slots{?doctorId,date}")
-    @Link(rel = "goQuestionnaire", href = "app://self/questionnaire{?doctorId,date}")
+    @Link(rel = "goQuestionnaire", href = "app://self/questionnaire{?doctorId,date,time}")
     @Link(rel = "goMyBookingList", href = "app://self/my-bookings")
     @JsonSchema("slotList.json")
     Resource<SlotList> onGet(@Nullable Integer doctorId, @Nullable LocalDate date) {
