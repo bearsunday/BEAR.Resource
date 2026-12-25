@@ -55,6 +55,7 @@ class TodoResource {
 - 本文は record。画面と API に出す項目だけを持つ。一覧の行のように項目が違えば、リソースの中に別の record を置く。
 - **行ける遷移は、`@Link` ですべて宣言する。** 今の状態で押せるかどうかは、画面が出し分ける。`{?listId}` は本文の値で埋まり、本文に無い名前は、たどる側が渡す。名前が違うときは `?authorId={id}` と書く。
 - 引数: 必須はそのまま、省略できるものは `@Nullable`（jspecify）、既定値は `@Default("1")`。型に合わない値と、必須の欠けは 400 になる。
+- 複数の値は `List<Integer> ids`。`?ids=1&ids=2`、JSON の配列、同じ `name` のチェックボックスを受ける。何も選ばないフォームは名前ごと届かないので `@Default({})` を付ける。リンクは `{?ids*}`。
 - enum と日付は、そのままの型で本文と引数に使う。enum は `@JsonProperty("low")` のように外の名前を付ける。URI では大小を区別しない。
 
 - 一覧の `page` は、リンクの `{?page}` に入れない。入れると、今のページで埋まる。たどる側が `?page=2` を渡す。
@@ -175,6 +176,7 @@ Resource<Article> onGet(int id)
 - `rel = Embed.SELF` は、相手の状態とコードを、そのまま自分のものにする。ページが使う。
 - 一覧の行ごとに関連を読むときは、`@Link(…, crawl = "tree")` を宣言し、`#link=crawl:tree` で取る。
 - 行の数だけ SQL が出るときは、そのリンクに `loader = CommentLoader.class` を付ける。`DataLoader<Key, List<Comment>>` を実装した `@Component` で、`Key` はリンクの引数と同じ名前の record。同じ階層の行の分が 1 度に渡るので、`IN (:postIds)` で読み、`groupingBy(c -> new Key(c.postId()))` で返す。
+- 相手が 404 なら、木では null か空のリスト、画面と HAL では rel が無い。画面は `th:if="${author}"` で見分ける。
 - 関連の無い行は返さなくてよい。`List` なら空のリスト、それ以外は null になる。
 
 **しない:** 権限を確かめるリソースへのリンクに loader を付ける。loader は相手のメソッドを呼ばないので、`@ApproverOnly` も `@JsonSchema` も効かない。

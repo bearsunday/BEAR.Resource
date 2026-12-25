@@ -102,7 +102,7 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 - 引数の整数は Spring の変換に従うので、`0x10` は 16、全角の `１２` は 12 になる。
 - JSON Schema の `\S` は、全角の空白を文字とみなす。
 - `approval` と ToDo は、空のデータベースに起動時に見本データを入れる。本番で使う作りではない。
-- 引数の `List` は受けられない。`street-notices` は、`shopIds[0]=7` の形を自分の変換で受けている。
-- `street-notices` は、キャッシュ（`cache`）をまだ使っていない。golden 31 件のうち 3 件は、改行を含む値の描き方が `tools/stree` の版で違うため、続きの行の字下げを除いて比べている。
-- `crawl` のリンクは、本文を JSON にした後の名前で埋まる。`@JsonProperty` で名前を変えた項目は、`self` と `crawl` で食い違う。
+- `street-notices` は、キャッシュ（`cache`）をまだ使っていない。
+- `StoryRunner` は、改行を含む値の続きの行の字下げを除いて golden と比べる。golden を描いた `stree` と `tools/stree` の版で、描き方が違うため。
+- `crawl` と `new` の相手が 404 か 410 なら、null か空のリストになる。403 などほかの断りは、全体の答えになる。断られた `@Embed` は、HAL と画面に出ない。PHP 版は、断りの本文がそのまま入る。
 - `@Pager` は `LIMIT` と `OFFSET` を持つデータベースだけで動く。
