@@ -1,0 +1,2 @@
+SELECT COUNT(*) FROM tasks;
+DELETE FROM tasks

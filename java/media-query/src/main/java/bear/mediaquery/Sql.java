@@ -7,51 +7,109 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** The statements of one SQL file and the names of the parameters they take. */
-record Sql(List<String> statements, Set<String> names) {
-    /** Text and comments come first, so that a {@code ;} or a {@code :name} in them is not taken for one. */
+/** The statements of one SQL file. */
+record Sql(List<Statement> statements) {
+    /**
+     * Text and comments come first, so that a {@code ;} or a {@code :name} in them is not taken for one. What is left of
+     * a quote or a comment is {@code open}: {@code \'}, {@code $$} and a comment in a comment depend on the database.
+     */
     private static final Pattern TOKEN = Pattern.compile(
-            "'[^']*+(?:''[^']*+)*+'|\"[^\"]*\"|`[^`]*`|--[^\\n]*|/\\*.*?\\*/|::|:(?<name>[A-Za-z_]\\w*)|(?<end>;)", Pattern.DOTALL);
-    private static final Pattern COMMENT = Pattern.compile("--[^\\n]*|/\\*.*?\\*/", Pattern.DOTALL);
+            "'[^']*+'|\"[^\"]*+\"|`[^`]*+`|--[^\\n]*|/\\*.*?\\*/|(?<hash>^\\h*#(?![>-])[^\\n]*)"
+                    + "|(?<open>['\"`]|/\\*|\\*/|(?<![\\w$])\\$\\w*\\$)"
+                    + "|::|:(?<name>[\\p{L}_$][\\w$]*)|(?<end>;)|(?<paren>[()])|(?<![\\w$.])(?<word>[\\p{L}_][\\w$]*)",
+            Pattern.DOTALL | Pattern.MULTILINE | Pattern.UNICODE_CHARACTER_CLASS);
 
-    private static final Pattern TEXT = Pattern.compile("'[^']*+(?:''[^']*+)*+'");
-    private static final Pattern WRITE = Pattern.compile("\\b(?:INSERT|UPDATE|DELETE|REPLACE|MERGE)\\b");
-    private static final Pattern RETURNING = Pattern.compile("\\bRETURNING\\b", Pattern.CASE_INSENSITIVE);
+    private static final Set<String> ROWS = Set.of("SELECT", "VALUES", "TABLE");
+    private static final Set<String> WRITES = Set.of("INSERT", "UPDATE", "DELETE", "MERGE", "REPLACE");
+
+    /**
+     * @param names the parameters it takes
+     * @param first its first word
+     * @param words the words outside of parentheses, in upper case
+     * @param closed whether every quote and comment ends
+     */
+    record Statement(String text, Set<String> names, String first, List<String> words, boolean closed) {
+        /** Whether there are rows to read. */
+        boolean givesRows() {
+            return ROWS.contains(verb()) || WRITES.contains(verb()) && words.contains("RETURNING");
+        }
+
+        /** Whether it only affects rows. A statement like CALL is neither known to do so nor to give rows. */
+        boolean isWrite() {
+            return WRITES.contains(verb()) && !givesRows();
+        }
+
+        private String verb() {
+            return first.equals("WITH")
+                    ? words.stream().filter(word -> ROWS.contains(word) || WRITES.contains(word)).findFirst().orElse("SELECT")
+                    : first;
+        }
+    }
 
     static Sql parse(String text) {
-        var statements = new ArrayList<String>();
-        var names = new LinkedHashSet<String>();
+        var statements = new ArrayList<Statement>();
         var token = TOKEN.matcher(text);
+        var part = new Part();
         var start = 0;
         while (token.find()) {
-            if (token.group("name") != null) {
-                names.add(token.group("name"));
-            } else if (token.group("end") != null) {
-                add(statements, text.substring(start, token.start()));
+            // A # comment goes, because Spring does not know it when it looks for the names. Elsewhere in a line # is an operator
+            if (token.group("hash") != null || token.group("end") != null) {
+                part.text.append(text, start, token.start());
                 start = token.end();
+            }
+
+            if (token.group("end") != null) {
+                part.addTo(statements);
+                part = new Part();
+            } else if (token.group("name") != null) {
+                part.names.add(token.group("name"));
+            } else if (token.group("open") != null) {
+                part.closed = false;
+            } else if (token.group("paren") != null) {
+                part.depth += token.group("paren").equals("(") ? 1 : -1;
+            } else if (token.group("word") != null) {
+                part.word(token.group("word").toUpperCase(Locale.ROOT));
             }
         }
 
-        add(statements, text.substring(start));
+        part.text.append(text.substring(start));
+        part.addTo(statements);
 
-        return new Sql(List.copyOf(statements), names);
+        return new Sql(List.copyOf(statements));
     }
 
-    /** Whether it reads a value rather than affects rows. */
-    boolean isSelect() {
-        var last = TEXT.matcher(COMMENT.matcher(statements.getLast()).replaceAll("")).replaceAll("''").strip().toUpperCase(Locale.ROOT);
+    /** The parameters of all statements. */
+    Set<String> names() {
+        var names = new LinkedHashSet<String>();
+        statements.forEach(statement -> names.addAll(statement.names()));
 
-        return last.startsWith("SELECT") || last.startsWith("WITH") && !WRITE.matcher(last).find();
+        return names;
     }
 
-    /** Whether it writes and gives the rows it wrote. */
-    boolean isReturning() {
-        return RETURNING.matcher(COMMENT.matcher(statements.getLast()).replaceAll("")).find();
-    }
+    /** A statement as far as it is read. */
+    private static final class Part {
+        private final StringBuilder text = new StringBuilder();
+        private final Set<String> names = new LinkedHashSet<>();
+        private final List<String> words = new ArrayList<>();
+        private String first = "";
+        private int depth;
+        private boolean closed = true;
 
-    private static void add(List<String> statements, String statement) {
-        if (!COMMENT.matcher(statement).replaceAll("").isBlank()) {
-            statements.add(statement.strip());
+        void word(String word) {
+            if (first.isEmpty()) {
+                first = word;
+            }
+
+            if (depth == 0) {
+                words.add(word);
+            }
+        }
+
+        /** Unless it is only comments. */
+        void addTo(List<Statement> statements) {
+            if (!first.isEmpty() || !closed) {
+                statements.add(new Statement(text.toString().strip(), names, first, words, closed));
+            }
         }
     }
 }

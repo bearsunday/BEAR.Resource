@@ -10,7 +10,8 @@ import java.lang.annotation.Target;
  *
  * <p>The return type says what the SQL gives: an {@code Optional}, {@code @Nullable} or {@code List} of a record, whose
  * components are the columns, or of a single value; {@link Pages} with a {@link Pager}; and for a write {@code void} or
- * the {@code int} rows it affected.
+ * the {@code int} rows its last statement affected. An {@code int} of 0 always means that no statement affected a row: when
+ * the last one did not but another did, the call fails.
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)

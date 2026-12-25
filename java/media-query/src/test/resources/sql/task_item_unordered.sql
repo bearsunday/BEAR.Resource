@@ -1,0 +1,1 @@
+SELECT * FROM tasks WHERE id IN (SELECT id FROM tasks ORDER BY id LIMIT 1)
