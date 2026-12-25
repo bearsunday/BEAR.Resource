@@ -7,6 +7,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -39,6 +40,26 @@ class ResourceTest {
 
     private Response item(Method method, int id) {
         return client.request(method, "app://self/item", Map.of("id", id));
+    }
+
+    /** Whatever is in a value, it is one value of the request, as with a client. */
+    @Test
+    void theValuesOfALocationAreEncoded() {
+        var values = new LinkedHashMap<String, Object>();
+        values.put("id", "a&b=c 日本#%");
+        values.put("tags", List.of("x", "y"));
+        values.put("none", null);
+        var seen = Resource.seeOther("/author?lang=ja", values);
+
+        assertThat(seen.code()).isEqualTo(303);
+        assertThat(seen.location()).isEqualTo("/author?lang=ja&id=a%26b%3Dc+%E6%97%A5%E6%9C%AC%23%25&tags=x&tags=y");
+        assertThat(AppUri.parse("app://self" + seen.location()).query()).containsEntry("id", "a&b=c 日本#%").containsEntry("tags", List.of("x", "y"));
+
+        var made = Resource.created("/author", Map.of("id", "日本"), Map.of("id", "日本"));
+        assertThat(made.code()).isEqualTo(201);
+        assertThat(made.location()).isEqualTo("/author?id=%E6%97%A5%E6%9C%AC");
+        assertThat(made.body()).isEqualTo(Map.of("id", "日本"));
+        assertThatThrownBy(() -> Resource.seeOther("//example.com/", Map.of())).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("//example.com/");
     }
 
     @Test

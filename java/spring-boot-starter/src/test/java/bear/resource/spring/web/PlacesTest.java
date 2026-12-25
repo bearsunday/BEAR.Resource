@@ -53,6 +53,13 @@ class PlacesTest {
         assertThat(send("POST", "/event?title=away", "*/*").headers().firstValue("Location")).hasValue("https://example.com/");
     }
 
+    /** Tomcat leaves out a header that is not ASCII. What is encoded stays as it is. */
+    @Test
+    void aLocationWrittenAsATextIsEncoded() throws Exception {
+        assertThat(send("PUT", "/api/event?title=%E6%97%A5%20%F0%9F%98%80%0A%2541", "*/*").headers().firstValue("Location"))
+                .hasValue("/shop/api/event?title=%E6%97%A5%20%F0%9F%98%80%0A%41");
+    }
+
     /** Whatever the client says it takes. */
     @ParameterizedTest
     @CsvSource({

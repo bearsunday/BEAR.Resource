@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.source.InvalidConfigurationPropertyValueException;
 import org.springframework.core.env.Environment;
@@ -24,6 +25,7 @@ import org.springframework.web.util.UrlPathHelper;
  */
 record Places(Map<String, String> paths) {
     private static final String SETTING = "bear.resource.http";
+    private static final Pattern NOT_IN_A_HEADER = Pattern.compile("[^!-~]+");
 
     static Places of(BearResourceProperties.Http http) {
         var paths = new LinkedHashMap<String, String>();
@@ -65,7 +67,14 @@ record Places(Map<String, String> paths) {
 
     /** A path is that of a resource of the same scheme. */
     private String location(AppUri answered, String location) {
-        return location.startsWith("/") && !location.startsWith("//") ? at(scheme(answered), location) : location;
+        var encoded = encoded(location);
+
+        return encoded.startsWith("/") && !encoded.startsWith("//") ? at(scheme(answered), encoded) : encoded;
+    }
+
+    /** With what a header cannot have as a URI writes it. The rest may be encoded already. */
+    private static String encoded(String location) {
+        return NOT_IN_A_HEADER.matcher(location).replaceAll(text -> UriUtils.encode(text.group(), StandardCharsets.UTF_8));
     }
 
     /** The headers of an answer, with the {@code Location} as a client has to request it. */
