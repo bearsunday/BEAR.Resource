@@ -480,6 +480,45 @@ class ResourceCacheTest {
         assertThat(started(Parent.class, Unwritten.class, Other.class)).isNotNull();
     }
 
+    /** What its text is, only its class knows: two values may have the same, and would be given one state. */
+    @Test
+    void aParameterThatIsNoValueOfAUriIsFoundAtTheStart() {
+        @ResourceUri("app://self/broken")
+        @CacheableResource
+        class OwnValue {
+            Resource<Void> onGet(Money price) {
+                return Resource.empty();
+            }
+        }
+        @ResourceUri("app://self/broken")
+        @CacheableResource
+        class InARecord {
+            Resource<Void> onGet(Range price) {
+                return Resource.empty();
+            }
+        }
+        @ResourceUri("app://self/broken")
+        @CacheableResource
+        class InAList {
+            Resource<Void> onGet(List<Money> price) {
+                return Resource.empty();
+            }
+        }
+        for (var type : List.of(OwnValue.class, InARecord.class, InAList.class)) {
+            assertThatThrownBy(() -> started(type)).isInstanceOf(LinkException.class)
+                    .hasMessageContaining("app://self/broken").hasMessageContaining("price").hasMessageContaining("Money").hasMessageContaining("String");
+        }
+    }
+
+    record Range(Money price) {
+    }
+
+    static final class Money {
+        static Money valueOf(String text) {
+            return new Money();
+        }
+    }
+
     @Test
     void aPurgeOfNothingIsFoundAtTheStart() {
         @ResourceUri("app://self/broken")
