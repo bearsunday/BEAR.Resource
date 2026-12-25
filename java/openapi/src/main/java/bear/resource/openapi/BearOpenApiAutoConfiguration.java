@@ -5,6 +5,7 @@ import bear.resource.ResourceRegistry;
 import bear.resource.spring.BearResourceAutoConfiguration;
 import bear.resource.spring.BearResourceProperties;
 import jakarta.servlet.ServletContext;
+import java.nio.file.Path;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
@@ -24,10 +25,13 @@ public class BearOpenApiAutoConfiguration {
             JsonMapper json,
             ServletContext servlet,
             @Value("${spring.application.name:API}") String title,
-            @Value("${spring.application.version:0}") String version) {
+            @Value("${spring.application.version:0}") String version,
+            @Value("${bear.resource.openapi.stories:}") String stories) {
         var schemas = new SchemaFiles(json);
         var document = new OpenApiDocument(registry, schemas, properties.jsonSchemaDir(), properties.jsonValidateDir(), converter, json);
 
-        return new OpenApiEndpoint(document.of(title, version, servlet.getContextPath() + properties.http().app().replaceFirst("/$", "")));
+        var place = servlet.getContextPath() + properties.http().app().replaceFirst("/$", "");
+
+        return new OpenApiEndpoint(document.of(title, version, place, stories.isEmpty() ? new StoryCodes() : StoryCodes.read(Path.of(stories), place)));
     }
 }
