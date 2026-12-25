@@ -132,11 +132,11 @@ public class BearResourceAutoConfiguration {
 
     @Bean
     @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
-    static Advisor jsonSchemaAdvisor(ObjectProvider<BearResourceProperties> settings, ObjectProvider<JsonMapper> json, ObjectProvider<BodyTree> trees) {
+    static Advisor jsonSchemaAdvisor(ObjectProvider<BearResourceProperties> settings, ObjectProvider<JsonMapper> json) {
         return new JsonSchemaAdvisor(() -> {
             var properties = settings.getObject();
 
-            return new JsonSchemaInterceptor(properties.jsonSchemaDir(), properties.jsonValidateDir(), json, trees);
+            return new JsonSchemaInterceptor(properties.jsonSchemaDir(), properties.jsonValidateDir(), json);
         });
     }
 

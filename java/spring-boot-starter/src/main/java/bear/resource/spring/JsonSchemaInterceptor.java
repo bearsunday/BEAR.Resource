@@ -1,6 +1,5 @@
 package bear.resource.spring;
 
-import bear.resource.BodyTree;
 import bear.resource.InputError;
 import bear.resource.JsonSchema;
 import bear.resource.Resource;
@@ -25,6 +24,7 @@ import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.util.function.SingletonSupplier;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Validates the parameters and the body of the methods that declare a {@link JsonSchema}. */
@@ -39,20 +39,20 @@ final class JsonSchemaInterceptor implements MethodInterceptor {
     private final String bodyDir;
     private final String paramsDir;
     private final ObjectProvider<JsonMapper> json;
-    private final ObjectProvider<BodyTree> trees;
+    private final SingletonSupplier<JsonMapper> requests;
 
-    JsonSchemaInterceptor(String bodyDir, String paramsDir, ObjectProvider<JsonMapper> json, ObjectProvider<BodyTree> trees) {
+    JsonSchemaInterceptor(String bodyDir, String paramsDir, ObjectProvider<JsonMapper> json) {
         this.bodyDir = bodyDir;
         this.paramsDir = paramsDir;
         this.json = json;
-        this.trees = trees;
+        this.requests = SingletonSupplier.of(() -> RequestNames.of(json.getObject()));
     }
 
     @Override
     public @Nullable Object invoke(MethodInvocation invocation) throws Throwable {
         var schema = invocation.getMethod().getAnnotation(JsonSchema.class);
         if (!schema.params().isEmpty()) {
-            var errors = validate(paramsDir + schema.params(), parameters(invocation));
+            var errors = validate(paramsDir + schema.params(), parameters(invocation), requests.obtain());
             if (!errors.isEmpty()) {
                 throw refusal(invocation.getMethod().getDeclaringClass(), schema(paramsDir + schema.params()), errors);
             }
@@ -60,7 +60,7 @@ final class JsonSchemaInterceptor implements MethodInterceptor {
 
         var result = invocation.proceed();
         if (!schema.value().isEmpty() && result instanceof Resource<?> resource && !resource.isError() && resource.body() != null) {
-            var errors = validate(bodyDir + schema.value(), resource.body());
+            var errors = validate(bodyDir + schema.value(), resource.body(), json.getObject());
             if (!errors.isEmpty()) {
                 throw new ResourceException(500, invocation.getMethod() + " breaks " + schema.value() + ": " + message(errors));
             }
@@ -73,8 +73,8 @@ final class JsonSchemaInterceptor implements MethodInterceptor {
         return schemas.computeIfAbsent(location, path -> registry.getSchema(SchemaLocation.of("classpath:" + path)));
     }
 
-    private List<Error> validate(String location, Object value) {
-        return schema(location).validate(json.getObject().writeValueAsString(value), InputFormat.JSON,
+    private List<Error> validate(String location, Object value, JsonMapper json) {
+        return schema(location).validate(json.writeValueAsString(value), InputFormat.JSON,
                 context -> context.executionConfig(config -> config.formatAssertionsEnabled(true)));
     }
 
@@ -87,8 +87,8 @@ final class JsonSchemaInterceptor implements MethodInterceptor {
                 continue;
             }
 
-            if (invocation.getArguments()[i] instanceof Record input && trees.getObject().of(input) instanceof Map<?, ?> fields) {
-                fields.forEach((name, value) -> values.put(String.valueOf(name), value));
+            if (invocation.getArguments()[i] instanceof Record input) {
+                requests.obtain().convertValue(input, Map.class).forEach((name, value) -> values.put(String.valueOf(name), value));
             } else {
                 values.put(parameters[i].getName(), invocation.getArguments()[i]);
             }
