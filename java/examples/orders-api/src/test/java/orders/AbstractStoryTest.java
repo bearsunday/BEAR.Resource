@@ -102,6 +102,8 @@ abstract class AbstractStoryTest {
 
     @Test
     void payingTakesTheStockAndTheMoneyOnce() {
+        assertThat(put("order-reservation", PLACED).code()).isEqualTo(303);
+        assertThat(put("order-reservation", PLACED).code()).isEqualTo(303);
         assertThat(pay(PLACED, "tok_visa").code()).isEqualTo(303);
         assertThat(pay(PLACED, "tok_visa").code()).isEqualTo(303);
 
@@ -112,10 +114,12 @@ abstract class AbstractStoryTest {
 
     @Test
     void aRefusedPaymentTakesNothing() {
+        put("order-reservation", PLACED);
         assertThat(pay(PLACED, "tok_declined").code()).isEqualTo(402);
+        assertThat(put("order-reservation", TOO_MANY).code()).isEqualTo(409);
         assertThat(pay(TOO_MANY, "tok_visa").code()).isEqualTo(409);
 
-        assertThat(stock("cup")).isEqualTo(5);
+        assertThat(stock("cup")).as("still put aside").isEqualTo(3);
         assertThat(stock("pot")).isEqualTo(1);
         assertThat(payments.held(PLACED) + payments.held(TOO_MANY)).isZero();
         assertThat(pay(PLACED, "tok_visa").code()).isEqualTo(303);

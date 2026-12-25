@@ -73,7 +73,7 @@ class ShopperTest {
 
     @ParameterizedTest
     @CsvSource({
-        "0d000001-5b7e-4c3a-9d21-6a8e4f2b0001, doPayOrder doCancelOrder",
+        "0d000001-5b7e-4c3a-9d21-6a8e4f2b0001, doReserveStock doCancelOrder",
         "0d000002-5b7e-4c3a-9d21-6a8e4f2b0002, doCancelOrder",
         "0d000004-5b7e-4c3a-9d21-6a8e4f2b0004, doReceiveOrder",
         "0d000005-5b7e-4c3a-9d21-6a8e4f2b0005, ''",

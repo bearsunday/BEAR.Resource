@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS cart_lines (
 CREATE TABLE IF NOT EXISTS orders (
     id VARCHAR(36) NOT NULL PRIMARY KEY,
     cart_id VARCHAR(36) NOT NULL UNIQUE REFERENCES carts (id),
-    status VARCHAR(9) NOT NULL CHECK (status IN ('placed', 'paid', 'shipped', 'received', 'cancelled', 'refunded')),
+    status VARCHAR(9) NOT NULL CHECK (status IN ('placed', 'reserved', 'paid', 'shipped', 'received', 'cancelled', 'refunded')),
     address VARCHAR(200) NOT NULL,
     total INTEGER NOT NULL,
     placed_at VARCHAR(19) NOT NULL,

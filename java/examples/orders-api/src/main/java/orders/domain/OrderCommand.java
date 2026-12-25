@@ -12,6 +12,10 @@ public interface OrderCommand {
     void addLine(String orderId, String productId, String name, int price, int quantity);
 
     /** Only a placed order. */
+    @DbQuery("order_reserve")
+    int reserve(String orderId);
+
+    /** Only an order whose stock is reserved. */
     @DbQuery("order_pay")
     int pay(String orderId, Instant now);
 

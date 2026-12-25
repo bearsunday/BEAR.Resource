@@ -39,8 +39,11 @@ class OrderCancelResource {
                     : Problems.notInThisState(order.get(), "やめられません");
         }
 
-        if (order.get().status() == OrderStatus.PAID) {
+        if (order.get().status() != OrderStatus.PLACED) {
             stock.giveBack(orderId);
+        }
+
+        if (order.get().status() == OrderStatus.PAID) {
             payments.refund(orderId);
         }
 

@@ -14,6 +14,7 @@ class StoryOnSqlTest extends AbstractStoryTest {
     /** The customer pays and cancels at the same moment: whichever comes first, the money and the stock agree with the end. */
     @Test
     void payingAndCancellingAtOnceEndInOneState() throws Exception {
+        put("order-reservation", PLACED);
         try (var pool = Executors.newFixedThreadPool(8)) {
             var calls = IntStream.range(0, 8).mapToObj(i -> (Callable<Integer>) () ->
                     (i % 2 == 0 ? pay(PLACED, "tok_visa") : put("order-cancel", PLACED)).code()).toList();

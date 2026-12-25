@@ -26,6 +26,7 @@
       "description": "For people to read; what can be done is told by the links",
       "enum": [
         "placed",
+        "reserved",
         "paid",
         "shipped",
         "received",

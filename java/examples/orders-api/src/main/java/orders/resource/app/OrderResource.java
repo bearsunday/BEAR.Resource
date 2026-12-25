@@ -15,8 +15,9 @@ import org.jspecify.annotations.Nullable;
 @ResourceUri("app://self/order")
 class OrderResource {
     private static final OrderTransitions TRANSITIONS = new OrderTransitions(Map.of(
-            "doPayOrder", Set.of(OrderStatus.PLACED),
-            "doCancelOrder", Set.of(OrderStatus.PLACED, OrderStatus.PAID),
+            "doReserveStock", Set.of(OrderStatus.PLACED),
+            "doPayOrder", Set.of(OrderStatus.RESERVED),
+            "doCancelOrder", Set.of(OrderStatus.PLACED, OrderStatus.RESERVED, OrderStatus.PAID),
             "doReceiveOrder", Set.of(OrderStatus.SHIPPED)));
 
     private final OrderQuery orders;
@@ -26,6 +27,7 @@ class OrderResource {
     }
 
     @Link(rel = "goEntrance", href = "app://self/")
+    @Link(rel = "doReserveStock", href = "app://self/order-reservation{?orderId}", method = PUT)
     @Link(rel = "doPayOrder", href = "app://self/order-payment{?orderId,paymentToken}", method = PUT)
     @Link(rel = "doCancelOrder", href = "app://self/order-cancel{?orderId}", method = PUT)
     @Link(rel = "doReceiveOrder", href = "app://self/order-receipt{?orderId}", method = PUT)
@@ -37,7 +39,8 @@ class OrderResource {
     /** What the shop waits for from the customer, by the rel of its link. */
     private static @Nullable String nextStep(OrderStatus status) {
         return switch (status) {
-            case PLACED -> "doPayOrder";
+            case PLACED -> "doReserveStock";
+            case RESERVED -> "doPayOrder";
             case SHIPPED -> "doReceiveOrder";
             case PAID, RECEIVED, CANCELLED, REFUNDED -> null;
         };

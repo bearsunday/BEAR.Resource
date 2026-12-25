@@ -144,14 +144,20 @@ class FakeShop implements ProductQuery, StockCommand, CartQuery, CartCommand, Or
     }
 
     @Override
-    public int pay(String orderId, Instant now) {
+    public int reserve(String orderId) {
         return change(orderId, Set.of(OrderStatus.PLACED), order -> new Order(
+                orderId, OrderStatus.RESERVED, order.address(), order.total(), order.placedAt(), null, null, null, null));
+    }
+
+    @Override
+    public int pay(String orderId, Instant now) {
+        return change(orderId, Set.of(OrderStatus.RESERVED), order -> new Order(
                 orderId, OrderStatus.PAID, order.address(), order.total(), order.placedAt(), now, null, null, null));
     }
 
     @Override
     public int cancel(String orderId, Instant now) {
-        return change(orderId, Set.of(OrderStatus.PLACED, OrderStatus.PAID), order -> closed(order, OrderStatus.CANCELLED, now));
+        return change(orderId, Set.of(OrderStatus.PLACED, OrderStatus.RESERVED, OrderStatus.PAID), order -> closed(order, OrderStatus.CANCELLED, now));
     }
 
     @Override

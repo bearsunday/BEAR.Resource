@@ -61,7 +61,7 @@
         "id": "status",
         "title": "Order Status",
         "doc": {
-          "value": "placed, paid, shipped, received, cancelled or refunded."
+          "value": "placed, reserved, paid, shipped, received, cancelled or refunded."
         }
       },
       {
@@ -225,6 +225,9 @@
           },
           {
             "href": "#goEntrance"
+          },
+          {
+            "href": "#doReserveStock"
           },
           {
             "href": "#doPayOrder"
@@ -424,12 +427,26 @@
         ]
       },
       {
+        "id": "doReserveStock",
+        "title": "Reserve the Stock",
+        "type": "idempotent",
+        "rt": "#Order",
+        "doc": {
+          "value": "Only a placed order. 409 when the stock is short."
+        },
+        "descriptor": [
+          {
+            "href": "#orderId"
+          }
+        ]
+      },
+      {
         "id": "doPayOrder",
         "title": "Pay",
         "type": "idempotent",
         "rt": "#Order",
         "doc": {
-          "value": "Only a placed order. 402 when the card is refused, 409 when the stock is short."
+          "value": "Only an order whose stock is reserved. 402 when the card is refused."
         },
         "descriptor": [
           {
