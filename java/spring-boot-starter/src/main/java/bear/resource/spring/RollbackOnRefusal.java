@@ -15,8 +15,8 @@ import org.springframework.transaction.interceptor.TransactionAttributeSource;
 /**
  * Rolls back the transaction of a resource method that answers with a refusal, as Spring does when one is thrown.
  *
- * <p>It has to run inside the transaction, and so has the check of the body. The order of an advisor cannot say that, as that of the transaction is the
- * last by default, so they are added to the end of the proxy that is already made.
+ * <p>It has to run inside the transaction, and so has the check of the body. The order of an advisor cannot say that, as
+ * that of the transaction is the last by default, so they are added to the end of the proxy that is already made.
  */
 final class RollbackOnRefusal implements SmartInstantiationAwareBeanPostProcessor, MethodInterceptor {
     private final ObjectProvider<TransactionAttributeSource> transactions;
