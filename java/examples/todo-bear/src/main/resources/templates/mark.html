@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="mark(todoId, done)">
+  <form th:if="${done}" method="post" action="/todo-reopen" class="doReopenTodo">
+    <input type="hidden" name="todoId" th:value="${todoId}" class="todoId">
+    <button type="submit" title="Reopen">Reopen</button>
+  </form>
+  <form th:unless="${done}" method="post" action="/todo-complete" class="doCompleteTodo">
+    <input type="hidden" name="todoId" th:value="${todoId}" class="todoId">
+    <button type="submit" title="Complete">Complete</button>
+  </form>
+</th:block>
+</body>
+</html>

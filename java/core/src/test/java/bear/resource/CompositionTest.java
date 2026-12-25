@@ -1,0 +1,269 @@
+package bear.resource;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.Test;
+
+/** What more than one resource makes together: embeds, trees and new links. */
+class CompositionTest {
+    /** Each request a resource answered, in order, and the thread it ran on. */
+    private final List<String> requests = Collections.synchronizedList(new ArrayList<>());
+    private final List<Thread> threads = Collections.synchronizedList(new ArrayList<>());
+
+    private void requested(String request) {
+        requests.add(request);
+        threads.add(Thread.currentThread());
+    }
+
+    record Article(int id, int authorId) {
+    }
+
+    record Author(int authorId, String lang) {
+    }
+
+    record Filter(int id, @Default("de") String lang, @Nullable String note) {
+        Filter {
+            if (id < 0) {
+                throw new IllegalArgumentException("id is below 0");
+            }
+        }
+    }
+
+    @ResourceUri("app://self/article")
+    class ArticleResource {
+        @Embed(rel = "author", src = "app://self/author{?authorId,lang}")
+        @Embed(rel = "same", src = "app://self/author?authorId={id}")
+        @Link(rel = "author", href = "app://self/author{?authorId}")
+        Resource<Article> onGet(int id, @Default("ja") String lang) {
+            requested("article " + id);
+
+            return id > 9 ? Resource.notFound(Map.of("id", id)) : Resource.ok(new Article(id, id + 100));
+        }
+
+        Resource<Map<String, Integer>> onPost(int id) {
+            return Resource.created("/author?authorId=" + id, Map.of("id", id));
+        }
+    }
+
+    @ResourceUri("app://self/author")
+    class AuthorResource {
+        Resource<Author> onGet(int authorId, @Default("en") String lang) {
+            requested("author " + authorId + " " + lang);
+
+            return authorId == 109 ? Resource.refused(410, Map.of("gone", authorId)) : Resource.ok(new Author(authorId, lang));
+        }
+    }
+
+    @ResourceUri("page://self/article")
+    static class ArticlePage {
+        @Embed(rel = Embed.SELF, src = "app://self/article{?id}")
+        Resource<Void> onGet(int id) {
+            return Resource.empty();
+        }
+    }
+
+    @ResourceUri("app://self/filter")
+    static class FilterResource {
+        @Embed(rel = "author", src = "app://self/author?authorId={id}{&lang}")
+        Resource<Filter> onGet(Filter filter) {
+            return Resource.ok(filter);
+        }
+    }
+
+    @ResourceUri("app://self/node")
+    class NodeResource {
+        @Link(rel = "next", href = "app://self/node?id={next}", crawl = "chain")
+        @Link(rel = "leaf", href = "app://self/leaf?kind={kind}", crawl = "tree")
+        Resource<List<Map<String, Object>>> onGet(@Default("1") int id) {
+            requested("node " + id);
+
+            return Resource.ok(List.of(
+                    Map.of("id", id, "next", 3 - id, "kind", "a"),
+                    Map.of("id", id + 10, "next", 3 - id, "kind", "a")));
+        }
+    }
+
+    @ResourceUri("app://self/leaf")
+    class LeafResource {
+        Resource<Map<String, String>> onGet(String kind) {
+            requested("leaf " + kind);
+
+            return Resource.ok(Map.of("kind", kind));
+        }
+    }
+
+    private ResourceClient client(Executor embeds) {
+        return new ResourceClient(registry(), new ResourceClient.Options(
+                ResourceClient.LinkPolicy.SAFE, CONVERTER, ResourceObserver.NONE, BodyTree.RECORDS, embeds));
+    }
+
+    private static final ParameterConverter CONVERTER =
+            (value, parameter) -> parameter.getType() == int.class ? (Object) Integer.valueOf(value) : value;
+
+    private ResourceRegistry registry() {
+        var registry = new ResourceRegistry();
+        registry.register(ArticleResource.class, ArticleResource::new);
+        registry.register(AuthorResource.class, AuthorResource::new);
+        registry.register(ArticlePage.class, ArticlePage::new);
+        registry.register(FilterResource.class, FilterResource::new);
+        registry.register(NodeResource.class, NodeResource::new);
+        registry.register(LeafResource.class, LeafResource::new);
+
+        return registry;
+    }
+
+    private final ResourceClient client = client(Runnable::run);
+
+    @Test
+    void anEmbedIsFilledWithTheBodyTheArgumentsAndTheirDefaults() {
+        var response = client.get("app://self/article?id=1");
+
+        assertThat(response.content()).isEqualTo(new Article(1, 101));
+        assertThat(response.embedded().get("author").content()).isEqualTo(new Author(101, "ja"));
+        assertThat(response.embedded().get("same").content()).isEqualTo(new Author(1, "en"));
+        assertThat(client.get("app://self/article?id=1&lang=fr").embedded().get("author").content()).isEqualTo(new Author(101, "fr"));
+    }
+
+    @Test
+    void embedsRunInOrderOnTheThreadOfTheCallerUnlessToldOtherwise() {
+        client.get("app://self/article?id=1");
+
+        assertThat(requests).containsExactly("article 1", "author 101 ja", "author 1 en");
+        assertThat(threads).containsOnly(Thread.currentThread());
+    }
+
+    @Test
+    void anExecutorRunsTheEmbedsAtOnce() {
+        // Each embed waits for the other: one after another would never pass
+        var both = new CyclicBarrier(2);
+        try (var threads = Executors.newVirtualThreadPerTaskExecutor()) {
+            var response = client(embed -> threads.execute(() -> {
+                try {
+                    both.await(10, TimeUnit.SECONDS);
+                } catch (Exception e) {
+                    return;
+                }
+
+                embed.run();
+            })).get("app://self/article?id=1");
+
+            assertThat(response.embedded()).containsOnlyKeys("author", "same");
+            assertThat(both.isBroken()).isFalse();
+        }
+    }
+
+    @Test
+    void aRefusedRequestEmbedsNothing() {
+        var response = client.get("app://self/article?id=10");
+
+        assertThat(response.code()).isEqualTo(404);
+        assertThat(response.embedded()).isEmpty();
+        assertThat(requests).containsExactly("article 10");
+    }
+
+    @Test
+    void anEmbedThatIsRefusedLeavesTheResourceAsItIs() {
+        var response = client.get("app://self/article?id=9");
+
+        assertThat(response.code()).isEqualTo(200);
+        assertThat(response.embedded().get("author").code()).isEqualTo(410);
+    }
+
+    @Test
+    void aSelfEmbedAnswersWithTheStateTheCodeAndTheEmbedsOfItsResource() {
+        var found = client.get("page://self/article?id=1");
+        assertThat(found.uri()).hasToString("page://self/article?id=1");
+        assertThat(found.content()).isEqualTo(new Article(1, 101));
+        assertThat(found.embedded()).containsOnlyKeys("author", "same");
+
+        var missing = client.get("page://self/article?id=10");
+        assertThat(missing.code()).isEqualTo(404);
+        assertThat(missing.content()).isEqualTo(Map.of("id", 10));
+    }
+
+    @Test
+    void aRecordTakesOneValueForEachComponent() {
+        assertThat(client.get("app://self/filter?id=1").content()).isEqualTo(new Filter(1, "de", null));
+        assertThat(client.request(Method.GET, "app://self/filter?id=1", Map.of("id", 2, "note", "x")).content()).isEqualTo(new Filter(2, "de", "x"));
+    }
+
+    @Test
+    void theDefaultOfARecordFillsAnEmbedToo() {
+        client.get("app://self/filter?id=1");
+
+        assertThat(requests).containsExactly("author 1 de");
+    }
+
+    @Test
+    void aRecordThatRefusesItsValuesIsABadRequest() {
+        for (var uri : List.of("app://self/filter", "app://self/filter?id=x", "app://self/filter?id=-1")) {
+            assertThatThrownBy(() -> client.get(uri)).as(uri)
+                    .isInstanceOfSatisfying(ResourceException.class, e -> assertThat(e.code()).isEqualTo(400));
+        }
+    }
+
+    @Test
+    void aTreeGrowsInEachRowAndRequestsOneUriOnce() {
+        var leaf = Map.of("kind", "a");
+
+        assertThat(client.get("app://self/node#link=crawl:tree").content()).isEqualTo(List.of(
+                Map.of("id", 1, "next", 2, "kind", "a", "leaf", leaf),
+                Map.of("id", 11, "next", 2, "kind", "a", "leaf", leaf)));
+        assertThat(requests).containsExactly("node 1", "leaf a");
+    }
+
+    @Test
+    void aTreeThatLeadsBackToItselfEnds() {
+        client.get("app://self/node?id=1#link=crawl:chain");
+
+        assertThat(requests).containsExactly("node 1", "node 2", "node 1");
+    }
+
+    @Test
+    void aNewLinkIsAddedUnderItsRel() {
+        assertThat(client.get("app://self/article?id=1#link=new:author").content())
+                .isEqualTo(Map.of("id", 1, "authorId", 101, "author", Map.of("authorId", 101, "lang", "en")));
+    }
+
+    @Test
+    void aUserGoesToWhatWasMade() {
+        var user = new ResourceClient(registry(), ResourceClient.Options.of(CONVERTER).declared(ResourceObserver.NONE));
+
+        assertThat(client.request(Method.POST, "app://self/article?id=5").code()).isEqualTo(201);
+        // A chain starts from the resource that was made, which has no link rel:author
+        assertThatThrownBy(() -> user.request(Method.POST, "app://self/article?id=5#link=self:author"))
+                .isInstanceOf(LinkException.class).hasMessageContaining("app://self/author?authorId=5");
+    }
+
+    @ResourceUri("app://self/broken")
+    static class BrokenResource {
+        @Embed(rel = "typo", src = "app://self/athor{?id}")
+        @Embed(rel = "wrongParameter", src = "app://self/author?id={id}")
+        @Embed(rel = "insideRecord", src = "app://self/filter{?note}")
+        @Link(rel = "write", href = "app://self/article{?id}", method = Method.POST, crawl = "tree")
+        Resource<Void> onGet(int id) {
+            return Resource.empty();
+        }
+    }
+
+    @Test
+    void aBrokenEmbedAndATreeThatWritesAreFoundBeforeTheFirstRequest() {
+        registry().verifyLinks();
+
+        var registry = registry();
+        registry.register(BrokenResource.class, BrokenResource::new);
+        assertThatThrownBy(registry::verifyLinks).isInstanceOf(LinkException.class)
+                .hasMessageContaining("embed:typo").hasMessageContaining("embed:wrongParameter").hasMessageContaining("rel:write")
+                .hasMessageNotContaining("insideRecord");
+    }
+}

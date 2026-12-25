@@ -1,0 +1,49 @@
+link_request get 'app://self/todos#link=self:goTodo,self:doDeleteTodo,self:goTodo'
+├── uri: app://self/todos
+├── method: GET
+├── links[0]: self:goTodo
+├── links[1]: self:doDeleteTodo
+├── links[2]: self:goTodo
+├── resource_request get 'app://self/todos?listId=1'
+│   ├── uri: app://self/todos
+│   ├── method: GET
+│   ├── params.listId: 1
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/todo?todoId=d447aebc-2c14-4666-9879-41d2f4d6914a'
+│   ├── uri: app://self/todo
+│   ├── method: GET
+│   ├── params.todoId: d447aebc-2c14-4666-9879-41d2f4d6914a
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request delete 'app://self/todo?todoId=d447aebc-2c14-4666-9879-41d2f4d6914a'
+│   ├── uri: app://self/todo
+│   ├── method: DELETE
+│   ├── params.todoId: d447aebc-2c14-4666-9879-41d2f4d6914a
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 303
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/todos?listId=1'
+│   ├── uri: app://self/todos
+│   ├── method: GET
+│   ├── params.listId: 1
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/todo?todoId=d447aebc-2c14-4666-9879-41d2f4d6914a'
+│   ├── uri: app://self/todo
+│   ├── method: GET
+│   ├── params.todoId: d447aebc-2c14-4666-9879-41d2f4d6914a
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 404
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 404
+    └── durationMs: [volatile]

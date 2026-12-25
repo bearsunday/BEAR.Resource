@@ -17,6 +17,7 @@
   <modules>
     <module>core</module>
     <module>spring-boot-starter</module>
+    <module>media-query</module>
     <module>story</module>
     <module>examples/todo-domain</module>
     <module>examples/todo-bear</module>
@@ -26,6 +27,7 @@
     <dependencies>
       <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-core</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-spring-boot-starter</artifactId><version>${project.version}</version></dependency>
+      <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-media-query</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>io.github.bearsunday</groupId><artifactId>bear-resource-story</artifactId><version>${project.version}</version></dependency>
       <dependency><groupId>io.github.bearsunday</groupId><artifactId>todo-domain</artifactId><version>${project.version}</version></dependency>
     </dependencies>

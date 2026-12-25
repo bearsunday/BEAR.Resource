@@ -1,8 +1,13 @@
 package bear.resource;
 
 import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Parameter;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.Executor;
 import org.jspecify.annotations.Nullable;
 
 /** Requests resources by URI and follows the links they declare. */
@@ -11,20 +16,33 @@ public final class ResourceClient {
     public enum LinkPolicy {
         /** GET links only. A URI alone never changes anything, so this is the policy of an application. */
         SAFE,
-        /** Every link with the method it declares, and the Location of a 303, as a user of the application does. */
+        /** Every link with the method it declares, and the Location of a 201 or a 303, as a user of the application does. */
         DECLARED
     }
 
-    private final ResourceRegistry registry;
-    private final ParameterConverter converter;
-    private final ResourceObserver observer;
-    private final LinkPolicy policy;
+    /**
+     * How a client works.
+     *
+     * @param embeds runs the embeds of one resource. {@code Runnable::run} requests one after another, in the
+     *               transaction and with the thread-bound state of the caller; another executor requests them at once.
+     */
+    public record Options(LinkPolicy policy, ParameterConverter converter, ResourceObserver observer, BodyTree trees, Executor embeds) {
+        public static Options of(ParameterConverter converter) {
+            return new Options(LinkPolicy.SAFE, converter, ResourceObserver.NONE, BodyTree.RECORDS, Runnable::run);
+        }
 
-    public ResourceClient(ResourceRegistry registry, ParameterConverter converter, ResourceObserver observer, LinkPolicy policy) {
+        /** The client of a story: it writes, and what it does is recorded in order. */
+        public Options declared(ResourceObserver observer) {
+            return new Options(LinkPolicy.DECLARED, converter, observer, trees, Runnable::run);
+        }
+    }
+
+    private final ResourceRegistry registry;
+    private final Options options;
+
+    public ResourceClient(ResourceRegistry registry, Options options) {
         this.registry = registry;
-        this.converter = converter;
-        this.observer = observer;
-        this.policy = policy;
+        this.options = options;
     }
 
     public Response get(String uri) {
@@ -32,12 +50,23 @@ public final class ResourceClient {
     }
 
     public Response request(Method method, String uri) {
-        var request = AppUri.parse(uri);
+        return request(method, uri, Map.of());
+    }
+
+    /** @param query added to the parameters of the URI; a null value is not sent */
+    public Response request(Method method, String uri, Map<String, ? extends @Nullable Object> query) {
+        var added = new LinkedHashMap<String, String>();
+        query.forEach((name, value) -> {
+            if (value != null) {
+                added.put(name, value.toString());
+            }
+        });
+        var request = AppUri.parse(uri).withQuery(added);
         if (request.links().isEmpty()) {
             return invoke(method, request);
         }
 
-        var scope = observer.linkRequest(method, request, request.links());
+        var scope = options.observer.linkRequest(method, request, request.links());
         try {
             var response = follow(method, request);
             scope.close(response.code());
@@ -57,10 +86,31 @@ public final class ResourceClient {
                 return current;
             }
 
-            current = locate(follow(step, current));
+            current = switch (step.type()) {
+                case SELF -> locate(follow(step, current));
+                case NEW -> add(step.rel(), current, locate(follow(step, current)));
+                case CRAWL -> crawl(step.rel(), current);
+            };
         }
 
         return current;
+    }
+
+    private Response crawl(String name, Response current) {
+        var tree = new Crawler(name, registry, options.trees, uri -> invoke(Method.GET, uri)).tree(current);
+
+        return tree == null ? current : current.withBody(tree);
+    }
+
+    private Response add(String rel, Response current, Response linked) {
+        if (!(options.trees.of(current.content()) instanceof Map<?, ?> map)) {
+            throw new LinkException(current.uri() + " has no names and values to add rel:" + rel + " to");
+        }
+
+        var body = new LinkedHashMap<Object, @Nullable Object>(map);
+        body.put(rel, options.trees.of(linked.content()));
+
+        return current.withBody(body);
     }
 
     private Response follow(LinkStep step, Response current) {
@@ -70,7 +120,7 @@ public final class ResourceClient {
                 continue;
             }
 
-            if (policy == LinkPolicy.SAFE && link.method() != Method.GET) {
+            if (options.policy == LinkPolicy.SAFE && link.method() != Method.GET) {
                 throw new LinkException("rel:%s is a %s link; this client follows only GET links".formatted(link.rel(), link.method()));
             }
 
@@ -83,14 +133,18 @@ public final class ResourceClient {
                 current.method(), current.uri(), step.rel(), links.stream().map(Link::rel).toList()));
     }
 
-    /** The response itself, or the resource the Location of a 303 names. */
+    /** The response itself, or the resource the Location of a 201 or a 303 names. */
     private Response locate(Response response) {
-        if (policy == LinkPolicy.SAFE || response.code() != 303) {
+        if (options.policy == LinkPolicy.SAFE || response.code() != 303 && response.code() != 201) {
             return response;
         }
 
-        var location = response.resource().headers().get(Resource.LOCATION);
+        var location = response.resource().location();
         if (location == null) {
+            if (response.code() == 201) {
+                return response;
+            }
+
             throw new LinkException(response.uri() + " answered 303 without a Location");
         }
 
@@ -103,10 +157,10 @@ public final class ResourceClient {
     }
 
     private Response invoke(Method method, AppUri uri) {
-        var scope = observer.resourceRequest(method, uri);
+        var scope = options.observer.resourceRequest(method, uri);
         try {
             var entry = registry.get(uri.base());
-            var response = new Response(method, uri, call(entry, entry.handler(method), uri.query()));
+            var response = embed(new Response(method, uri, call(entry, entry.handler(method), uri.query()), Map.of()), entry);
             scope.close(response.code());
 
             return response;
@@ -117,15 +171,48 @@ public final class ResourceClient {
         }
     }
 
-    private Resource<?> call(ResourceRegistry.Entry entry, java.lang.reflect.Method handler, Map<String, String> query) {
-        var parameters = handler.getParameters();
-        var arguments = new Object[parameters.length];
-        for (var i = 0; i < parameters.length; i++) {
-            arguments[i] = argument(parameters[i], query);
+    private Response embed(Response response, ResourceRegistry.Entry entry) {
+        var embeds = entry.embeds(response.method());
+        if (embeds.isEmpty() || response.code() >= 300) {
+            return response;
         }
 
+        // As the method got them: with the values the request left to @Default
+        var values = new HashMap<String, Object>(BodyValues.of(response.content()));
+        values.putAll(Arguments.defaults(entry.handler(response.method())));
+        values.putAll(response.uri().query());
+
+        var embedded = new LinkedHashMap<String, Response>();
+        var requests = request(embeds, values);
+        for (var i = 0; i < embeds.size(); i++) {
+            embedded.put(embeds.get(i).rel(), requests.get(i));
+        }
+
+        var self = embedded.remove(Embed.SELF);
+        if (self == null) {
+            return new Response(response.method(), response.uri(), response.resource(), embedded);
+        }
+
+        self.embedded().forEach(embedded::putIfAbsent);
+
+        return new Response(response.method(), response.uri(), self.resource(), embedded);
+    }
+
+    private List<Response> request(List<Embed> embeds, Map<String, Object> values) {
+        var requests = embeds.stream()
+                .map(embed -> LinkTemplate.parse(embed.src()).expand(values))
+                .map(uri -> CompletableFuture.supplyAsync(() -> invoke(Method.GET, uri), options.embeds))
+                .toList();
         try {
-            return (Resource<?>) handler.invoke(entry.instance().get(), arguments);
+            return requests.stream().map(CompletableFuture::join).toList();
+        } catch (CompletionException e) {
+            throw e.getCause() instanceof RuntimeException cause ? cause : e;
+        }
+    }
+
+    private Resource<?> call(ResourceRegistry.Entry entry, java.lang.reflect.Method handler, Map<String, String> query) {
+        try {
+            return (Resource<?>) handler.invoke(entry.instance().get(), Arguments.of(handler, query, options.converter));
         } catch (InvocationTargetException e) {
             if (e.getCause() instanceof RuntimeException cause) {
                 throw cause;
@@ -138,28 +225,6 @@ public final class ResourceClient {
             throw new ResourceException(500, handler + " failed", e.getCause());
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
-        }
-    }
-
-    private @Nullable Object argument(Parameter parameter, Map<String, String> query) {
-        var value = query.get(parameter.getName());
-        if (value == null) {
-            var defaultValue = parameter.getAnnotation(Default.class);
-            if (defaultValue == null) {
-                if (parameter.getAnnotatedType().isAnnotationPresent(Nullable.class)) {
-                    return null;
-                }
-
-                throw new ResourceException(400, "The parameter " + parameter.getName() + " is required");
-            }
-
-            value = defaultValue.value();
-        }
-
-        try {
-            return converter.convert(value, parameter);
-        } catch (RuntimeException e) {
-            throw new ResourceException(400, "The parameter " + parameter.getName() + " is not a " + parameter.getType().getSimpleName(), e);
         }
     }
 }

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "doUpdateTodo",
+  "description": "Input for PUT app://self/todo. Omitted fields keep their value; an empty note or dueDate removes it.",
+  "type": "object",
+  "required": ["todoId"],
+  "properties": {
+    "todoId": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"},
+    "title": {"type": ["string", "null"], "minLength": 1, "maxLength": 50, "pattern": "\\S"},
+    "note": {"type": ["string", "null"], "maxLength": 50},
+    "dueDate": {"anyOf": [{"type": "null"}, {"enum": [""]}, {"type": "string", "format": "date"}]},
+    "priority": {"type": ["string", "null"], "enum": ["low", "normal", "high", null]}
+  }
+}

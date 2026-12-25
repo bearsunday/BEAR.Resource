@@ -9,7 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
-import todo.domain.Todos;
+import todo.domain.SampleData;
 
 /** The three rows of the story as a controller test writes them. */
 @SpringBootTest
@@ -23,11 +23,11 @@ abstract class AbstractTodoTest {
     private MockMvcTester http;
 
     @Autowired
-    private Todos todos;
+    private SampleData data;
 
     @BeforeEach
     void startAgain() {
-        todos.reset();
+        data.reset();
     }
 
     @Test

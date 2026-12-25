@@ -1,41 +1,78 @@
 package bear.resource;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/** The href of a {@link Link}: a resource and the names of the parameters it takes, {@code app://self/todos{?listId,page}}. */
-public record LinkTemplate(String base, List<String> names) {
-    private static final Pattern HREF = Pattern.compile("([^{}?#]+)(?:\\{\\?([A-Za-z0-9_]+(?:,[A-Za-z0-9_]+)*)})?");
+/**
+ * A resource and the parameters it takes: {@code app://self/todos{?listId,page}} or {@code app://self/posts?authorId={id}}.
+ *
+ * @param variables the parameters filled from a value, each with the name of the value
+ * @param constants the parameters that are the same for every request
+ */
+public record LinkTemplate(String base, Map<String, String> variables, Map<String, String> constants) {
+    private static final Pattern HREF = Pattern.compile("([^{}?#]+)(?:\\?([^{}?#]+(?:\\{\\w+}[^{}?#]*)*))?(?:\\{([?&])(\\w+(?:,\\w+)*)})?");
+    private static final Pattern VARIABLE = Pattern.compile("\\{(\\w+)}");
+
+    public LinkTemplate {
+        variables = Collections.unmodifiableMap(new LinkedHashMap<>(variables));
+        constants = Collections.unmodifiableMap(new LinkedHashMap<>(constants));
+    }
 
     public static LinkTemplate parse(String href) {
         var matcher = HREF.matcher(href);
-        if (!matcher.matches()) {
+        if (!matcher.matches() || matcher.group(3) != null && matcher.group(3).equals("&") == (matcher.group(2) == null)) {
             throw new LinkException("Not a link href: " + href);
         }
 
-        return new LinkTemplate(matcher.group(1), matcher.group(2) == null ? List.of() : List.of(matcher.group(2).split(",")));
+        var variables = new LinkedHashMap<String, String>();
+        var constants = new LinkedHashMap<String, String>();
+        for (var pair : matcher.group(2) == null ? new String[0] : matcher.group(2).split("&")) {
+            var nameAndValue = pair.split("=", 2);
+            var value = nameAndValue.length == 2 ? nameAndValue[1] : "";
+            var variable = VARIABLE.matcher(value);
+            if (variable.matches()) {
+                variables.put(nameAndValue[0], variable.group(1));
+            } else if (value.contains("{")) {
+                throw new LinkException("A parameter is one value or a constant: " + href);
+            } else {
+                constants.put(nameAndValue[0], value);
+            }
+        }
+
+        for (var name : matcher.group(4) == null ? new String[0] : matcher.group(4).split(",")) {
+            variables.put(name, name);
+        }
+
+        return new LinkTemplate(matcher.group(1), variables, constants);
+    }
+
+    /** The names of the parameters the resource is requested with. */
+    public List<String> names() {
+        var names = new ArrayList<>(constants.keySet());
+        names.addAll(variables.keySet());
+
+        return names;
     }
 
     /** A name without a value is left out, as RFC 6570 does. */
     public AppUri expand(Map<String, Object> values) {
-        var query = new java.util.LinkedHashMap<String, String>();
-        for (var name : names) {
-            var value = values.get(name);
+        var query = new LinkedHashMap<>(constants);
+        variables.forEach((name, variable) -> {
+            var value = values.get(variable);
             if (value != null) {
                 query.put(name, value.toString());
             }
-        }
+        });
 
         return AppUri.parse(base).withQuery(query);
     }
 
-    /** The names that have no value, which the client has to supply. */
+    /** The parameters that have no value, which the client has to supply. */
     public List<String> missing(Map<String, Object> values) {
-        var missing = new ArrayList<>(names);
-        missing.removeIf(name -> values.get(name) != null);
-
-        return missing;
+        return variables.entrySet().stream().filter(entry -> values.get(entry.getValue()) == null).map(Map.Entry::getKey).toList();
     }
 }

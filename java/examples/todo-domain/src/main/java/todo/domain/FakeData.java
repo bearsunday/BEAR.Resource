@@ -13,8 +13,11 @@ import tools.jackson.databind.json.JsonMapper;
 class FakeData {
     private final JsonMapper json = JsonMapper.shared();
 
-    List<TodoList> lists() {
-        return load("kata/fake/list.jsonl", TodoList.class);
+    record ListRow(int listId, String listName) {
+    }
+
+    List<ListRow> lists() {
+        return load("kata/fake/list.jsonl", ListRow.class);
     }
 
     List<Todo> todos() {

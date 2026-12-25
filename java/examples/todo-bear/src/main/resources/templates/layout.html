@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, nav, content)">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:replace="${title}">Todo</title>
+  <link rel="stylesheet" href="/css/level3.css">
+</head>
+<body>
+  <header>
+    <a href="/lists">Todo</a>
+    <nav><a th:replace="${nav}"></a></nav>
+  </header>
+  <main>
+    <section th:replace="${content}"></section>
+  </main>
+</body>
+</html>

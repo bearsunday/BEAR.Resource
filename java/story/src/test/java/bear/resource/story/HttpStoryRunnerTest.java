@@ -1,0 +1,120 @@
+package bear.resource.story;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class HttpStoryRunnerTest {
+    private final List<String> requests = new ArrayList<>();
+    private HttpServer server;
+    private HttpStoryRunner user;
+
+    @BeforeEach
+    void serve() throws IOException {
+        server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        server.createContext("/", exchange -> {
+            var body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            requests.add((exchange.getRequestMethod() + " " + exchange.getRequestURI() + " " + body).strip());
+            switch (exchange.getRequestURI().getPath()) {
+                case "/page" -> {
+                    exchange.getResponseHeaders().add("Set-Cookie", "session=s1; Path=/");
+                    answer(exchange, 200, "text/html;charset=UTF-8", """
+                            <a class="other goItem" href="/item?id=1&amp;tab=a#top">first</a><a class="goItem" href="/item?id=2">second</a>
+                            <form method="post" action="/save?from=page" class="doSave">
+                              <input type="hidden" name="_csrf" value="token"><input type="hidden" name="id" value="1">
+                              <input name="title" value="typed"><input type="hidden" name="off" value="x" disabled>
+                              <button type="button" name="b" value="no">-</button>
+                              <button name="act" value="save">Save</button><button name="act" value="drop">Drop</button>
+                            </form>""");
+                }
+                case "/hal" -> answer(exchange, 200, "application/hal+json", """
+                        {"id": 1, "_links": {"goItem": {"href": "/item{?id}", "templated": true}, "doSave": {"href": "/save?id=1", "method": "put"}}}""");
+                case "/save" -> {
+                    var signedIn = "session=s1".equals(exchange.getRequestHeaders().getFirst("Cookie"));
+                    exchange.getResponseHeaders().add("Location", "/item?id=1&cookie=" + signedIn);
+                    answer(exchange, 303, "text/html", "");
+                }
+                case "/item" -> answer(exchange, 200, "application/hal+json", "{\"item\": {\"done\": true, \"note\": null}, \"_links\": {}}");
+                case "/loop" -> {
+                    exchange.getResponseHeaders().add("Location", "/loop");
+                    answer(exchange, 303, "text/html", "");
+                }
+                default -> answer(exchange, 404, "text/html", "<a class=\"goItem\" href=\"/item\">x</a>");
+            }
+        });
+        server.start();
+        user = new HttpStoryRunner(URI.create("http://localhost:" + server.getAddress().getPort()), Map.of());
+    }
+
+    @AfterEach
+    void stop() {
+        server.stop(0);
+    }
+
+    private static void answer(HttpExchange exchange, int code, String type, String body) throws IOException {
+        exchange.getResponseHeaders().add("Content-Type", type);
+        var bytes = body.getBytes(StandardCharsets.UTF_8);
+        exchange.sendResponseHeaders(code, bytes.length == 0 ? -1 : bytes.length);
+        exchange.getResponseBody().write(bytes);
+        exchange.close();
+    }
+
+    @Test
+    void theFirstElementWithTheRelIsFollowedWithoutItsFragment() {
+        user.follow("app://self/page#link=self:goItem?id=3");
+
+        assertThat(requests).containsExactly("GET /page", "GET /item?id=3&tab=a");
+    }
+
+    @Test
+    void aFormSendsItsHiddenFieldsAndDefaultButtonAndTheCookieAndThenTheLocationIsRead() {
+        user.follow("app://self/page#link=self:doSave?title=a+b&id=9");
+
+        assertThat(requests).containsExactly(
+                "GET /page", "POST /save _csrf=token&id=9&act=save&from=page&title=a+b", "GET /item?id=1&cookie=true");
+    }
+
+    @Test
+    void aHalLinkGivesTheMethodAndItsTemplateIsFilledByTheStory() {
+        user.follow("app://self/hal#link=self:goItem?id=7");
+        user.follow("app://self/hal#link=self:doSave?title=x");
+
+        assertThat(requests).containsExactly(
+                "GET /hal", "GET /item?id=7", "GET /hal", "PUT /save id=1&title=x", "GET /item?id=1&cookie=false");
+    }
+
+    @Test
+    void anErrorEndsTheWay() {
+        assertThat(user.follow("app://self/none#link=self:goItem").code()).isEqualTo(404);
+        assertThat(requests).containsExactly("GET /none");
+    }
+
+    @Test
+    void aLinkThatIsNotOfferedAndALoopFail() {
+        assertThatThrownBy(() -> user.follow("app://self/page#link=self:doDelete")).isInstanceOf(AssertionError.class).hasMessageContaining("rel:doDelete");
+        assertThatThrownBy(() -> user.follow("app://self/loop")).isInstanceOf(AssertionError.class).hasMessageContaining("redirects again");
+    }
+
+    @Test
+    void theEndIsComparedWithTheStory() {
+        user.run(story(Map.of("item.done", true)));
+
+        assertThatThrownBy(() -> user.run(story(Map.of("item.done", false)))).isInstanceOf(AssertionError.class).hasMessageContaining("item.done");
+    }
+
+    private static Story story(Map<String, Object> body) {
+        return new Story("A story", "app://self/hal#link=self:goItem?id=1", 200, "/item", body, null, null, null, null, null, false);
+    }
+}

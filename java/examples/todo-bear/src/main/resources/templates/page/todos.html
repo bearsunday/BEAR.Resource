@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#nav}, ~{::main/section})}">
+<head><title>Todo List - Todo</title></head>
+<body>
+<a id="nav" href="/lists" class="goListIndex" title="See my lists">My Lists</a>
+<main><section class="TodoList" th:with="done=${param.done}">
+  <span class="listId" hidden th:text="${listId}">1</span>
+  <h1 class="listName" th:text="${listName}">Work</h1>
+
+  <nav>
+    <a th:href="@{/todos(listId=${listId})}" class="goTodoList" title="Open a list">All</a>
+    <a th:href="@{/todos(listId=${listId},done=0)}" class="goTodoList" title="Open a list">Open</a>
+    <a th:href="@{/todos(listId=${listId},done=1)}" class="goTodoList" title="Open a list">Done</a>
+  </nav>
+
+  <form method="post" action="/todos" class="doCreateTodo">
+    <input type="hidden" name="listId" th:value="${listId}" class="listId">
+    <label>Todo Title <input type="text" name="title" class="title" required maxlength="50"></label>
+    <label>Note <textarea name="note" class="note" maxlength="50"></textarea></label>
+    <label>Due Date <input type="date" name="dueDate" class="dueDate"></label>
+    <label>Priority
+      <select name="priority" class="priority">
+        <option value="low">low</option>
+        <option value="normal" selected>normal</option>
+        <option value="high">high</option>
+      </select>
+    </label>
+    <button type="submit" title="Add a todo">Add a todo</button>
+  </form>
+
+  <ul>
+    <li th:each="todo : ${todos}">
+      <span class="todoId" hidden th:text="${todo.todoId}">d447aebc</span>
+      <span class="done" th:text="${todo.done} ? 'done' : 'open'">open</span>
+      <a th:href="@{/todo(todoId=${todo.todoId})}" class="goTodo" title="Open a todo"><span class="title" th:text="${todo.title}">Send the estimate</span></a>
+      <time th:if="${todo.dueDate}" class="dueDate" th:datetime="${todo.dueDate}" th:text="${todo.dueDate}">2026-01-05</time>
+      <span class="priority" th:text="${todo.priority}">normal</span>
+      <th:block th:replace="~{mark :: mark(${todo.todoId}, ${todo.done})}"></th:block>
+    </li>
+  </ul>
+
+  <nav>
+    <span class="page" th:text="${page}">1</span> / <span class="lastPage" th:text="${lastPage}">2</span>
+    <a th:if="${page > 1}" th:href="@{/todos(listId=${listId},done=${done},page=${page - 1})}" class="goTodoList" title="Open a list">Prev</a>
+    <a th:if="${page < lastPage}" th:href="@{/todos(listId=${listId},done=${done},page=${page + 1})}" class="goTodoList" title="Open a list">Next</a>
+  </nav>
+
+  <form method="post" action="/todo-clear" class="doClearCompleted">
+    <input type="hidden" name="listId" th:value="${listId}" class="listId">
+    <button type="submit" title="Clear completed todos">Clear completed todos</button>
+  </form>
+  <form method="post" action="/list-rename" class="doRenameList">
+    <input type="hidden" name="listId" th:value="${listId}" class="listId">
+    <label>List Name <input type="text" name="listName" th:value="${listName}" class="listName" required maxlength="50"></label>
+    <button type="submit" title="Rename the list">Rename the list</button>
+  </form>
+  <form method="post" action="/list-delete" class="doDeleteList">
+    <input type="hidden" name="listId" th:value="${listId}" class="listId">
+    <button type="submit" title="Delete the list">Delete the list</button>
+  </form>
+</section></main>
+</body>
+</html>

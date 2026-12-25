@@ -1,0 +1,24 @@
+link_request get 'app://self/todos#link=self:doRenameList'
+├── uri: app://self/todos
+├── method: GET
+├── links[0]: self:doRenameList
+├── resource_request get 'app://self/todos?listId=7'
+│   ├── uri: app://self/todos
+│   ├── method: GET
+│   ├── params.listId: 7
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request put 'app://self/list-rename?listId=7&listName=Work'
+│   ├── uri: app://self/list-rename
+│   ├── method: PUT
+│   ├── params.listId: 7
+│   ├── params.listName: Work
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 409
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 409
+    └── durationMs: [volatile]

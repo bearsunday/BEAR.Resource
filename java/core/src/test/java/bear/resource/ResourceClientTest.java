@@ -47,7 +47,9 @@ class ResourceClientTest {
     private ResourceClient client(ResourceClient.LinkPolicy policy) {
         ParameterConverter converter = (value, parameter) -> parameter.getType() == int.class ? (Object) Integer.valueOf(value) : value;
 
-        return new ResourceClient(registry, converter, ResourceObserver.NONE, policy);
+        var options = ResourceClient.Options.of(converter);
+
+        return new ResourceClient(registry, policy == ResourceClient.LinkPolicy.SAFE ? options : options.declared(ResourceObserver.NONE));
     }
 
     private final ResourceClient user = client(ResourceClient.LinkPolicy.DECLARED);

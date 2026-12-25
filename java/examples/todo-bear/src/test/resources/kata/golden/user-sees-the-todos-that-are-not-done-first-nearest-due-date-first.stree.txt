@@ -1,0 +1,22 @@
+link_request get 'app://self/lists#link=self:goTodoList'
+├── uri: app://self/lists
+├── method: GET
+├── links[0]: self:goTodoList
+├── resource_request get 'app://self/lists'
+│   ├── uri: app://self/lists
+│   ├── method: GET
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/todos?listId=1'
+│   ├── uri: app://self/todos
+│   ├── method: GET
+│   ├── params.listId: 1
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

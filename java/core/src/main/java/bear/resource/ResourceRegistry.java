@@ -1,16 +1,12 @@
 package bear.resource;
 
-import java.lang.reflect.Parameter;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Supplier;
-import java.util.stream.Collectors;
 
 /** The resources of an application, by URI. */
 public final class ResourceRegistry {
@@ -33,6 +29,10 @@ public final class ResourceRegistry {
 
         public List<Link> links(Method method) {
             return List.of(handler(method).getAnnotationsByType(Link.class));
+        }
+
+        public List<Embed> embeds(Method method) {
+            return List.of(handler(method).getAnnotationsByType(Embed.class));
         }
     }
 
@@ -78,19 +78,29 @@ public final class ResourceRegistry {
     }
 
     /**
-     * Checks that every link names a resource, a method it takes and parameters that method has.
+     * Checks that every link and embed names a resource, a method it takes and parameters that method has.
      *
      * <p>A URI is text to the compiler; this finds the broken ones before the first request.
      */
     public void verifyLinks() {
         var broken = new ArrayList<String>();
         for (var entry : entries.values()) {
-            for (var handler : entry.handlers().entrySet()) {
-                for (var link : handler.getValue().getAnnotationsByType(Link.class)) {
-                    var reason = reasonBroken(link);
+            for (var method : entry.handlers().keySet()) {
+                for (var link : entry.links(method)) {
+                    var reason = reasonBroken(link.method(), link.href());
+                    if (!link.crawl().isEmpty() && link.method() != Method.GET) {
+                        reason = "a crawl follows only GET links";
+                    }
+
                     if (!reason.isEmpty()) {
-                        broken.add("%s %s rel:%s -> %s %s: %s".formatted(
-                                handler.getKey(), entry.uri(), link.rel(), link.method(), link.href(), reason));
+                        broken.add("%s %s rel:%s -> %s %s: %s".formatted(method, entry.uri(), link.rel(), link.method(), link.href(), reason));
+                    }
+                }
+
+                for (var embed : entry.embeds(method)) {
+                    var reason = reasonBroken(Method.GET, embed.src());
+                    if (!reason.isEmpty()) {
+                        broken.add("%s %s embed:%s -> %s: %s".formatted(method, entry.uri(), embed.rel(), embed.src(), reason));
                     }
                 }
             }
@@ -101,19 +111,19 @@ public final class ResourceRegistry {
         }
     }
 
-    private String reasonBroken(Link link) {
-        var template = LinkTemplate.parse(link.href());
+    private String reasonBroken(Method method, String href) {
+        var template = LinkTemplate.parse(href);
         var target = entries.get(template.base());
         if (target == null) {
             return "no such resource";
         }
 
-        var handler = target.handlers().get(link.method());
+        var handler = target.handlers().get(method);
         if (handler == null) {
             return "it does not take the method";
         }
 
-        Set<String> parameters = Arrays.stream(handler.getParameters()).map(Parameter::getName).collect(Collectors.toSet());
+        var parameters = Arguments.names(handler);
         var unknown = template.names().stream().filter(name -> !parameters.contains(name)).toList();
 
         return unknown.isEmpty() ? "" : "it has no parameter " + unknown;

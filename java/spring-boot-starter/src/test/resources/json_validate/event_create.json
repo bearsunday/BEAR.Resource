@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["title","seats"],"properties":{"title":{"type":"string","minLength":1},"seats":{"type":"integer","minimum":1},"date":{"anyOf":[{"type":"null"},{"type":"string","format":"date"}]}}}

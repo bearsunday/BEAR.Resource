@@ -1,0 +1,34 @@
+link_request get 'app://self/todos#link=self:doCreateTodo'
+├── uri: app://self/todos
+├── method: GET
+├── links[0]: self:doCreateTodo
+├── resource_request get 'app://self/todos?listId=2'
+│   ├── uri: app://self/todos
+│   ├── method: GET
+│   ├── params.listId: 2
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+├── resource_request post 'app://self/todos?listId=2&title=Dentist+appointment&dueDate=2026-01-20&priority=high'
+│   ├── uri: app://self/todos
+│   ├── method: POST
+│   ├── params.listId: 2
+│   ├── params.title: Dentist appointment
+│   ├── params.dueDate: 2026-01-20
+│   ├── params.priority: high
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 201
+│       └── durationMs: [volatile]
+├── resource_request get 'app://self/todo?todoId=00000000-0000-4000-8000-000000000001'
+│   ├── uri: app://self/todo
+│   ├── method: GET
+│   ├── params.todoId: 00000000-0000-4000-8000-000000000001
+│   ├── replayable: true
+│   └── close resource_response
+│       ├── code: 200
+│       └── durationMs: [volatile]
+└── close link_response
+    ├── code: 200
+    └── durationMs: [volatile]

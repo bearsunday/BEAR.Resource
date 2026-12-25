@@ -1,0 +1,366 @@
+[
+    {
+        "uri": "app://self/blog?id=11#link=crawl:tree",
+        "code": 200,
+        "hal": {
+            "id": 11,
+            "name": "Athos blog",
+            "post": {
+                "id": "1",
+                "author_id": "1",
+                "body": "Anna post #1",
+                "meta": [
+                    {
+                        "id": "1",
+                        "post_id": "1",
+                        "data": "meta 1"
+                    }
+                ],
+                "tag": [
+                    {
+                        "id": "1",
+                        "post_id": "1",
+                        "tag_id": "1",
+                        "tag_name": [
+                            {
+                                "id": "1",
+                                "name": "zim"
+                            }
+                        ],
+                        "tag_type": [
+                            "type1"
+                        ]
+                    },
+                    {
+                        "id": "2",
+                        "post_id": "1",
+                        "tag_id": "2",
+                        "tag_name": [
+                            {
+                                "id": "2",
+                                "name": "dib"
+                            }
+                        ],
+                        "tag_type": [
+                            "type1"
+                        ]
+                    }
+                ]
+            },
+            "_links": {
+                "self": {
+                    "href": "/blog?id=11"
+                },
+                "post": {
+                    "href": "app://self/marshal/post?blog_id=11"
+                }
+            }
+        }
+    },
+    {
+        "uri": "app://self/blog?id=16#link=crawl:tree",
+        "code": 200,
+        "hal": {
+            "id": 16,
+            "name": "Porthos blog",
+            "post": [
+                {
+                    "id": "6",
+                    "author_id": "3",
+                    "body": "Porthos post #1",
+                    "meta": [
+                        {
+                            "id": "6",
+                            "post_id": "6",
+                            "data": "meta 6"
+                        }
+                    ],
+                    "tag": [
+                        {
+                            "id": "11",
+                            "post_id": "6",
+                            "tag_id": "1",
+                            "tag_name": [
+                                {
+                                    "id": "1",
+                                    "name": "zim"
+                                }
+                            ],
+                            "tag_type": [
+                                "type1"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "7",
+                    "author_id": "3",
+                    "body": "Porthos post #1",
+                    "meta": [
+                        {
+                            "id": "7",
+                            "post_id": "7",
+                            "data": "meta 7"
+                        }
+                    ],
+                    "tag": [
+                        {
+                            "id": "12",
+                            "post_id": "7",
+                            "tag_id": "2",
+                            "tag_name": [
+                                {
+                                    "id": "2",
+                                    "name": "dib"
+                                }
+                            ],
+                            "tag_type": [
+                                "type1"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "id": "8",
+                    "author_id": "3",
+                    "body": "Porthos post #1",
+                    "meta": [
+                        {
+                            "id": "8",
+                            "post_id": "8",
+                            "data": "meta 8"
+                        }
+                    ],
+                    "tag": [
+                        {
+                            "id": "13",
+                            "post_id": "8",
+                            "tag_id": "3",
+                            "tag_name": [
+                                {
+                                    "id": "3",
+                                    "name": "gir"
+                                }
+                            ],
+                            "tag_type": [
+                                "type1"
+                            ]
+                        }
+                    ]
+                }
+            ],
+            "_links": {
+                "self": {
+                    "href": "/blog?id=16"
+                },
+                "post": {
+                    "href": "app://self/marshal/post?blog_id=16"
+                }
+            }
+        }
+    },
+    {
+        "uri": "app://self/blog?id=11#link=self:post",
+        "code": 200,
+        "hal": {
+            "id": "1",
+            "author_id": "1",
+            "body": "Anna post #1",
+            "_links": {
+                "self": {
+                    "href": "/marshal/post?blog_id=11"
+                },
+                "meta": {
+                    "href": "app://self/marshal/meta?post_id=1"
+                },
+                "tag": {
+                    "href": "app://self/marshal/tag?post_id=1"
+                }
+            }
+        }
+    },
+    {
+        "uri": "app://self/blog?id=11#link=new:post",
+        "code": 200,
+        "hal": {
+            "id": 11,
+            "name": "Athos blog",
+            "post": {
+                "id": "1",
+                "author_id": "1",
+                "body": "Anna post #1"
+            },
+            "_links": {
+                "self": {
+                    "href": "/blog?id=11"
+                },
+                "post": {
+                    "href": "app://self/marshal/post?blog_id=11"
+                }
+            }
+        }
+    },
+    {
+        "uri": "app://self/blog?id=11#link=self:post,crawl:tree",
+        "code": 200,
+        "hal": {
+            "id": "1",
+            "author_id": "1",
+            "body": "Anna post #1",
+            "meta": [
+                {
+                    "id": "1",
+                    "post_id": "1",
+                    "data": "meta 1"
+                }
+            ],
+            "tag": [
+                {
+                    "id": "1",
+                    "post_id": "1",
+                    "tag_id": "1",
+                    "tag_name": [
+                        {
+                            "id": "1",
+                            "name": "zim"
+                        }
+                    ],
+                    "tag_type": [
+                        "type1"
+                    ]
+                },
+                {
+                    "id": "2",
+                    "post_id": "1",
+                    "tag_id": "2",
+                    "tag_name": [
+                        {
+                            "id": "2",
+                            "name": "dib"
+                        }
+                    ],
+                    "tag_type": [
+                        "type1"
+                    ]
+                }
+            ],
+            "_links": {
+                "self": {
+                    "href": "/marshal/post?blog_id=11"
+                },
+                "meta": {
+                    "href": "app://self/marshal/meta?post_id=1"
+                },
+                "tag": {
+                    "href": "app://self/marshal/tag?post_id=1"
+                }
+            }
+        }
+    },
+    {
+        "uri": "app://self/bird/canary",
+        "code": 200,
+        "hal": {
+            "name": "chill kun",
+            "_links": {
+                "self": {
+                    "href": "/bird/canary"
+                },
+                "friend": {
+                    "href": "app://self/bird/friend"
+                }
+            }
+        }
+    },
+    {
+        "uri": "app://self/bird/birds?id=1",
+        "code": 200,
+        "hal": {
+            "_embedded": {
+                "bird1": {
+                    "name": "chill kun",
+                    "_links": {
+                        "self": {
+                            "href": "/bird/canary"
+                        },
+                        "friend": {
+                            "href": "app://self/bird/friend"
+                        }
+                    }
+                },
+                "bird2": {
+                    "sparrow_id": "1",
+                    "_links": {
+                        "self": {
+                            "href": "/bird/sparrow?id=1"
+                        }
+                    }
+                }
+            },
+            "_links": {
+                "self": {
+                    "href": "/bird/birds?id=1"
+                },
+                "bird3": {
+                    "href": "app://self/bird/suzume"
+                }
+            }
+        }
+    },
+    {
+        "uri": "app://self/bird/embed-birds?id=1",
+        "code": 200,
+        "hal": {
+            "_embedded": {
+                "birds": {
+                    "_embedded": {
+                        "bird1": {
+                            "name": "chill kun",
+                            "_links": {
+                                "self": {
+                                    "href": "/bird/canary"
+                                },
+                                "friend": {
+                                    "href": "app://self/bird/friend"
+                                }
+                            }
+                        },
+                        "bird2": {
+                            "sparrow_id": "1",
+                            "_links": {
+                                "self": {
+                                    "href": "/bird/sparrow?id=1"
+                                }
+                            }
+                        }
+                    },
+                    "_links": {
+                        "self": {
+                            "href": "/bird/birds?id=1"
+                        },
+                        "bird3": {
+                            "href": "app://self/bird/suzume"
+                        }
+                    }
+                }
+            },
+            "_links": {
+                "self": {
+                    "href": "/bird/embed-birds?id=1"
+                }
+            }
+        }
+    },
+    {
+        "uri": "app://self/bird/self-link?id=1",
+        "code": 100,
+        "hal": {
+            "id": "1",
+            "_links": {
+                "self": {
+                    "href": "/bird/self-link?id=1"
+                }
+            }
+        }
+    }
+]

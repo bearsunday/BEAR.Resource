@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -45,6 +46,11 @@ public record AppUri(String base, Map<String, String> query, List<LinkStep> link
     /** The path of the resource, such as {@code /todos}. */
     public String path() {
         return base.substring(hostEnd());
+    }
+
+    /** The path and the query, as HTTP names the resource. */
+    public String pathAndQuery() {
+        return toString().substring(hostEnd());
     }
 
     /** The same request with parameters added; a parameter of the same name is replaced. */
@@ -88,11 +94,10 @@ public record AppUri(String base, Map<String, String> query, List<LinkStep> link
                 throw new ResourceException(400, "Not a link: '" + text + "' in " + uri);
             }
 
-            if (!step.group(1).equals("self")) {
-                throw new UnsupportedOperationException("Only self links are followed yet: " + text);
-            }
-
-            steps.add(new LinkStep(step.group(2), step.group(3) == null ? Map.of() : parseQuery(step.group(3))));
+            steps.add(new LinkStep(
+                    LinkStep.Type.valueOf(step.group(1).toUpperCase(Locale.ROOT)),
+                    step.group(2),
+                    step.group(3) == null ? Map.of() : parseQuery(step.group(3))));
         }
 
         return steps;

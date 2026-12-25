@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{}, ~{::main/section})}">
+<head><title>My Lists - Todo</title></head>
+<body>
+<main><section class="ListIndex">
+  <h1>My Lists</h1>
+  <ul>
+    <li th:each="list : ${lists}">
+      <span class="listId" hidden th:text="${list.listId}">1</span>
+      <a th:href="@{/todos(listId=${list.listId})}" class="goTodoList" title="Open a list"><span class="listName" th:text="${list.listName}">Work</span></a>
+      <span class="openCount" th:text="${list.openCount}">18</span>
+    </li>
+  </ul>
+  <form method="post" action="/lists" class="doCreateList">
+    <label>List Name <input type="text" name="listName" class="listName" required maxlength="50"></label>
+    <button type="submit" title="Create a list">Create a list</button>
+  </form>
+</section></main>
+</body>
+</html>

@@ -1,0 +1,72 @@
+package bear.resource.spring;
+
+import bear.resource.BodyTree;
+import bear.resource.BodyValues;
+import bear.resource.Link;
+import bear.resource.LinkTemplate;
+import bear.resource.Method;
+import bear.resource.ResourceRegistry;
+import bear.resource.Response;
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
+
+/** A response as HAL: its body, the resources embedded in it and the links that can follow it. */
+public final class HalRenderer {
+    private final ResourceRegistry registry;
+    private final BodyTree trees;
+
+    HalRenderer(ResourceRegistry registry, BodyTree trees) {
+        this.registry = registry;
+        this.trees = trees;
+    }
+
+    public Map<String, @Nullable Object> render(Response response) {
+        var hal = new LinkedHashMap<String, @Nullable Object>();
+        switch (trees.of(response.content())) {
+            case Map<?, ?> map -> map.forEach((name, value) -> hal.put(String.valueOf(name), value));
+            case null -> { }
+            case Object value -> hal.put("value", value);
+        }
+
+        if (response.resource().isError()) {
+            return hal;
+        }
+
+        if (!response.embedded().isEmpty()) {
+            var embedded = new LinkedHashMap<String, Object>();
+            response.embedded().forEach((rel, resource) -> embedded.put(rel, render(resource)));
+            hal.put("_embedded", embedded);
+        }
+
+        var links = new LinkedHashMap<String, Object>();
+        links.put("self", Map.of("href", response.uri().pathAndQuery()));
+        for (var link : registry.get(response.uri().base()).links(response.method())) {
+            links.put(link.rel(), link(link, BodyValues.of(response.content())));
+        }
+
+        hal.put("_links", links);
+
+        return hal;
+    }
+
+    private static Map<String, Object> link(Link link, Map<String, Object> values) {
+        var template = LinkTemplate.parse(link.href());
+        var missing = template.missing(values);
+        var href = template.expand(values).pathAndQuery();
+        var attributes = new LinkedHashMap<String, Object>();
+        if (missing.isEmpty()) {
+            attributes.put("href", href);
+        } else {
+            attributes.put("href", href + (href.contains("?") ? "{&" : "{?") + String.join(",", missing) + "}");
+            attributes.put("templated", true);
+        }
+
+        if (link.method() != Method.GET) {
+            attributes.put("method", link.method().name().toLowerCase(Locale.ROOT));
+        }
+
+        return attributes;
+    }
+}

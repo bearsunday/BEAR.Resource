@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{}, ~{::main/section})}">
+<head><title>Todo</title></head>
+<body>
+<main><section>
+  <th:block th:switch="${status}">
+    <p role="alert" th:case="400">That could not be done. Check what you entered: list names and titles are required, and names, titles and notes can be up to 50 characters.</p>
+    <p role="alert" th:case="404">That page does not exist.</p>
+    <p role="alert" th:case="*">Something went wrong. Please try again later.</p>
+  </th:block>
+  <p><a href="/lists" class="goListIndex" title="See my lists">See my lists</a></p>
+</section></main>
+</body>
+</html>

@@ -17,9 +17,4 @@ public record Todo(
     public boolean done() {
         return completedAt != null;
     }
-
-    /** A todo that is already marked keeps its first time. */
-    Todo complete(Instant now) {
-        return done() ? this : new Todo(todoId, listId, title, note, dueDate, priority, now);
-    }
 }

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#nav}, ~{::main/article})}">
+<head><title>Todo - Todo</title></head>
+<body>
+<a id="nav" th:href="@{/todos(listId=${listId})}" class="goTodoList" title="Open a list">Todo List</a>
+<main><article class="Todo">
+  <span class="listId" hidden th:text="${listId}">1</span>
+  <span class="todoId" hidden th:text="${todoId}">d447aebc</span>
+  <h1 class="title" th:text="${title}">Send the estimate</h1>
+  <dl>
+    <div th:if="${note}"><dt>Note</dt><dd class="note" th:text="${note}">Do it in the morning</dd></div>
+    <div th:if="${dueDate}"><dt>Due Date</dt><dd><time class="dueDate" th:datetime="${dueDate}" th:text="${dueDate}">2026-01-05</time></dd></div>
+    <div><dt>Priority</dt><dd class="priority" th:text="${priority}">normal</dd></div>
+    <div><dt>Done Flag</dt><dd class="done" th:text="${done} ? 'done' : 'open'">open</dd></div>
+    <div th:if="${completedAt}"><dt>Completed At</dt><dd><time class="completedAt" th:datetime="${completedAt}"
+      th:text="${@japanTime.apply(completedAt)}">2026-01-15 18:00</time></dd></div>
+  </dl>
+
+  <th:block th:replace="~{mark :: mark(${todoId}, ${done})}"></th:block>
+
+  <form method="post" action="/todo" class="doUpdateTodo">
+    <input type="hidden" name="todoId" th:value="${todoId}" class="todoId">
+    <label>Todo Title <input type="text" name="title" th:value="${title}" class="title" required maxlength="50"></label>
+    <label>Note <textarea name="note" class="note" maxlength="50" th:text="${note}"></textarea></label>
+    <label>Due Date <input type="date" name="dueDate" th:value="${dueDate}" class="dueDate"></label>
+    <label>Priority
+      <select name="priority" class="priority">
+        <option th:each="option : ${ {'low', 'normal', 'high'} }" th:value="${option}" th:text="${option}" th:selected="${option == priority}">normal</option>
+      </select>
+    </label>
+    <button type="submit" title="Edit the todo">Edit the todo</button>
+  </form>
+
+  <form method="post" action="/todo-delete" class="doDeleteTodo">
+    <input type="hidden" name="todoId" th:value="${todoId}" class="todoId">
+    <button type="submit" title="Delete the todo">Delete the todo</button>
+  </form>
+</article></main>
+</body>
+</html>

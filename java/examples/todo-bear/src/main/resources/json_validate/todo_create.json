@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "doCreateTodo",
+  "description": "Input for POST app://self/todos. priority defaults to normal. An empty note or dueDate means none.",
+  "type": "object",
+  "required": ["listId", "title"],
+  "properties": {
+    "listId": {"type": "integer", "minimum": 1},
+    "title": {"type": "string", "minLength": 1, "maxLength": 50, "pattern": "\\S"},
+    "note": {"type": ["string", "null"], "maxLength": 50},
+    "dueDate": {"anyOf": [{"type": "null"}, {"enum": [""]}, {"type": "string", "format": "date"}]},
+    "priority": {"type": "string", "enum": ["low", "normal", "high"]}
+  }
+}

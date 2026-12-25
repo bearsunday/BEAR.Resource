@@ -1,0 +1,1 @@
+SELECT * FROM tasks WHERE (:open IS NULL OR open = :open) AND title <> ';:x' ORDER BY id -- by id

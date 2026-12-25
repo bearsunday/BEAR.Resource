@@ -1,0 +1,40 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ListIndex",
+    "description": "All lists with the number of todos still open.",
+    "type": "object",
+    "required": [
+        "lists"
+    ],
+    "properties": {
+        "lists": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "listId",
+                    "listName",
+                    "openCount"
+                ],
+                "properties": {
+                    "listId": {
+                        "type": "integer",
+                        "description": "List ID",
+                        "minimum": 1
+                    },
+                    "listName": {
+                        "type": "string",
+                        "description": "List name",
+                        "minLength": 1,
+                        "maxLength": 50
+                    },
+                    "openCount": {
+                        "type": "integer",
+                        "description": "Todos not completed",
+                        "minimum": 0
+                    }
+                }
+            }
+        }
+    }
+}

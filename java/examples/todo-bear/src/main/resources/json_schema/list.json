@@ -1,0 +1,11 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "List",
+    "description": "The list a write to app://self/lists or app://self/list-rename made or renamed.",
+    "type": "object",
+    "required": ["listId", "listName"],
+    "properties": {
+        "listId": {"type": "integer", "minimum": 1},
+        "listName": {"type": "string", "minLength": 1, "maxLength": 50}
+    }
+}

@@ -17,4 +17,7 @@ public @interface Link {
     String href();
 
     Method method() default Method.GET;
+
+    /** The name of the tree this link is part of, which {@code #link=crawl:name} puts together. */
+    String crawl() default "";
 }

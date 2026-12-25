@@ -1,0 +1,319 @@
+/* level3.css — Production quality */
+/* Selectors are elements and ALPS descriptor ids only; the HTML has no classes for looks. */
+
+:root {
+  --bg: #ffffff;
+  --surface: #fafafa;
+  --text: #1f1f1f;
+  --muted: #6b6b6b;
+  --border: #e6e6e6;
+  /* Orange marks BEAR, black is what you press, and red is kept for deleting. */
+  --accent: #efac3b;
+  --accent-weak: #fdefd3;
+  --accent-ink: #7c4a03;
+  --on-accent: #1f1f1f;
+  --action: #191919;
+  --action-dark: #000000;
+  --on-action: #ffffff;
+  --done: #1a7f37;
+  --done-weak: #dcf5e3;
+  --danger: #c92a2a;
+  --radius: 10px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+a { color: var(--action); }
+h1 { margin: 0 0 1rem; font-size: 1.75rem; line-height: 1.3; }
+h1::after {
+  content: "";
+  display: block;
+  width: 2.25rem;
+  height: 0.2rem;
+  margin-top: 0.45rem;
+  border-radius: 0.1rem;
+  background: var(--accent);
+}
+ul { list-style: none; margin: 0; padding: 0; }
+
+/* Header */
+body > header {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.85rem max(1.5rem, calc((100% - 46rem) / 2 + 1.5rem));
+  background: var(--surface);
+  border-top: 3px solid var(--accent);
+  border-bottom: 1px solid var(--border);
+}
+body > header > a {
+  color: var(--text);
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+body > header > a::before {
+  content: "✓";
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-right: 0.5rem;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.95rem;
+}
+body > header > nav { margin-left: auto; }
+body > header > nav a { color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+body > header > nav a:hover { color: var(--text); }
+
+main { max-width: 46rem; margin: 2.25rem auto 4rem; padding: 0 1.5rem; }
+
+/* Form controls */
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+input, textarea, select {
+  width: 100%;
+  height: 2.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+textarea { min-height: 2.5rem; resize: vertical; }
+input:focus, textarea:focus, select:focus {
+  outline: 3px solid var(--accent-weak);
+  border-color: var(--accent-ink);
+}
+button {
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--action);
+  border-radius: 7px;
+  background: var(--action);
+  color: var(--on-action);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  min-height: 2.5rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+button:hover { background: var(--action-dark); border-color: var(--action-dark); }
+form { margin: 0; }
+
+/* Secondary and destructive actions */
+li form button,
+.doClearCompleted button,
+.doRenameList button {
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+}
+li form button { min-height: 0; padding: 0.3rem 0.8rem; font-size: 0.8rem; }
+li form button:hover,
+.doClearCompleted button:hover,
+.doRenameList button:hover { background: var(--surface); border-color: var(--action); color: var(--text); }
+.doDeleteList button,
+.doDeleteTodo button {
+  background: var(--surface);
+  border-color: #f1c0c0;
+  color: var(--danger);
+}
+.doDeleteList button:hover,
+.doDeleteTodo button:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+/* Cards */
+.doCreateTodo,
+.doCreateList,
+.TodoList > ul,
+.ListIndex > ul,
+.Todo {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgb(31 35 40 / 0.04);
+}
+
+/* Todo form: title, due date and priority on one row; note and the button below */
+.doCreateTodo,
+.doUpdateTodo {
+  display: grid;
+  grid-template-columns: 1fr 1fr 10rem minmax(7rem, max-content);
+  gap: 0.75rem;
+  align-items: end;
+}
+.doCreateTodo { margin: 1rem 0 1.25rem; padding: 1rem 1.1rem; }
+:is(.doCreateTodo, .doUpdateTodo) label:has(> .title) { grid-area: 1 / 1 / 2 / 3; }
+:is(.doCreateTodo, .doUpdateTodo) label:has(> .dueDate) { grid-area: 1 / 3; }
+:is(.doCreateTodo, .doUpdateTodo) label:has(> .priority) { grid-area: 1 / 4; }
+:is(.doCreateTodo, .doUpdateTodo) label:has(> .note) { grid-area: 2 / 1 / 3 / 4; }
+:is(.doCreateTodo, .doUpdateTodo) button { grid-area: 2 / 4; }
+
+/* Filters */
+.TodoList > nav:first-of-type {
+  display: inline-flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 8px;
+  background: #f1f1f1;
+}
+.TodoList > nav:first-of-type a {
+  padding: 0.2rem 0.9rem;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.TodoList > nav:first-of-type a:hover { background: var(--surface); color: var(--text); }
+
+/* Rows */
+.TodoList > ul li,
+.ListIndex > ul li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+}
+.TodoList > ul li + li,
+.ListIndex > ul li + li { border-top: 1px solid var(--border); }
+.goTodo,
+.ListIndex .goTodoList {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+}
+.goTodo:hover,
+.ListIndex .goTodoList:hover { color: var(--action); text-decoration: underline; }
+.TodoList li .done {
+  min-width: 3.2rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent-weak);
+  color: var(--accent-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+/* Only a done todo offers doReopenTodo */
+.TodoList li:has(.doReopenTodo) .done { background: var(--done-weak); color: var(--done); }
+.TodoList li:has(.doReopenTodo) .goTodo { color: var(--muted); text-decoration: line-through; }
+.TodoList li .dueDate {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.TodoList li .priority,
+.ListIndex .openCount {
+  min-width: 2.2rem;
+  padding: 0.05rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+}
+.ListIndex .openCount { border-color: transparent; background: var(--accent-weak); color: var(--accent-ink); font-weight: 700; }
+
+/* Paging */
+.TodoList > nav:last-of-type {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.TodoList > nav:last-of-type a {
+  padding: 0.2rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  text-decoration: none;
+}
+
+/* List settings */
+.doClearCompleted,
+.doRenameList,
+.doDeleteList { display: flex; align-items: end; gap: 0.6rem; margin-top: 0.85rem; }
+.doClearCompleted { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+.doRenameList label { flex: 0 1 18rem; }
+
+/* Lists */
+.doCreateList { display: flex; align-items: end; gap: 0.75rem; margin-top: 1.25rem; padding: 1rem 1.1rem; }
+.doCreateList label { flex: 1; }
+
+/* One todo */
+.Todo { padding: 1.5rem 1.75rem; }
+.Todo dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+}
+.Todo dl div { padding: 0.55rem 0.8rem; border-radius: 8px; background: var(--bg); }
+.Todo dt { color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.Todo dd { margin: 0; font-weight: 600; }
+.Todo dl div:has(.completedAt) { grid-column: span 2; }
+.doUpdateTodo { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
+.doDeleteTodo { display: flex; justify-content: flex-end; margin-top: 1rem; }
+
+/* Messages */
+[role="alert"] {
+  padding: 0.75rem 1rem;
+  border: 1px solid #e9d18a;
+  border-radius: var(--radius);
+  background: #fff8db;
+}
+
+/* The mock's footer */
+body > footer {
+  max-width: 46rem;
+  margin: 0 auto 2rem;
+  padding: 0 1.5rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* Narrow screens */
+@media (max-width: 40rem) {
+  main { padding: 0 1rem; }
+  .doCreateTodo,
+  .doUpdateTodo { grid-template-columns: 1fr 1fr; }
+  :is(.doCreateTodo, .doUpdateTodo) label:has(> .title) { grid-area: 1 / 1 / 2 / 3; }
+  :is(.doCreateTodo, .doUpdateTodo) label:has(> .dueDate) { grid-area: 2 / 1; }
+  :is(.doCreateTodo, .doUpdateTodo) label:has(> .priority) { grid-area: 2 / 2; }
+  :is(.doCreateTodo, .doUpdateTodo) label:has(> .note) { grid-area: 3 / 1 / 4 / 3; }
+  :is(.doCreateTodo, .doUpdateTodo) button { grid-area: 4 / 1 / 5 / 3; }
+  /* The state and the title on the first line; the date, the priority and the button below the title */
+  .TodoList > ul li { flex-wrap: wrap; row-gap: 0.4rem; }
+  .TodoList > ul li .goTodo { flex-basis: calc(100% - 4rem); }
+  .TodoList > ul li .goTodo + * { margin-left: 3.95rem; }
+  .TodoList > ul li form { margin-left: auto; }
+}

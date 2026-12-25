@@ -1,9 +1,9 @@
 package todo.web;
 
+import bear.mediaquery.Page;
 import java.time.LocalDate;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
-import todo.domain.Page;
 import todo.domain.Priority;
 import todo.domain.Todo;
 import todo.domain.TodoList;

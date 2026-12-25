@@ -1,0 +1,128 @@
+package bear.resource.spring;
+
+import bear.resource.AppUri;
+import bear.resource.Method;
+import bear.resource.ResourceClient;
+import bear.resource.ResourceException;
+import bear.resource.ResourceRegistry;
+import bear.resource.Response;
+import jakarta.servlet.http.HttpServletRequest;
+import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.http.server.ServletServerHttpRequest;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** Answers the path of each resource of one scheme over HTTP: {@code app} as HAL, {@code page} with a view. */
+final class ResourceEndpoint {
+    private static final MediaType HAL = MediaType.parseMediaType("application/hal+json");
+
+    private final ResourceClient client;
+    private final HalRenderer hal;
+    private final PageRenderer pages;
+    private final JsonMapper json;
+
+    ResourceEndpoint(ResourceClient client, HalRenderer hal, PageRenderer pages, JsonMapper json) {
+        this.client = client;
+        this.hal = hal;
+        this.pages = pages;
+        this.json = json;
+    }
+
+    void map(String scheme, ResourceRegistry registry, RequestMappingHandlerMapping mapping) {
+        for (var entry : registry.entries()) {
+            var uri = AppUri.parse(entry.uri());
+            if (!uri.base().startsWith(scheme + "://")) {
+                continue;
+            }
+
+            for (var method : entry.handlers().keySet()) {
+                var info = RequestMappingInfo.paths(uri.path()).methods(RequestMethod.valueOf(method.name()))
+                        .options(mapping.getBuilderConfiguration()).build();
+                try {
+                    var handler = Handler.class.getDeclaredMethod(scheme, HttpServletRequest.class);
+                    mapping.registerMapping(info, new Handler(this, method, uri), handler);
+                } catch (NoSuchMethodException e) {
+                    throw new IllegalArgumentException("bear.resource.http is app or page, not " + scheme, e);
+                }
+            }
+        }
+    }
+
+    record Handler(ResourceEndpoint endpoint, Method method, AppUri uri) {
+        ResponseEntity<Object> app(HttpServletRequest request) {
+            return endpoint.app(method, uri, request);
+        }
+
+        Object page(HttpServletRequest request) {
+            return endpoint.page(method, uri, request);
+        }
+    }
+
+    private Response request(Method method, AppUri uri, HttpServletRequest request) {
+        return client.request(method, uri.withQuery(query(request)).toString());
+    }
+
+    private ResponseEntity<Object> app(Method method, AppUri uri, HttpServletRequest request) {
+        try {
+            var response = request(method, uri, request);
+            var answer = ResponseEntity.status(response.code()).contentType(HAL);
+            response.resource().headers().forEach(answer::header);
+
+            return response.content() == null && response.embedded().isEmpty() ? answer.build() : answer.body(hal.render(response));
+        } catch (ResourceException e) {
+            if (e.code() >= 500) {
+                throw e;
+            }
+
+            return ResponseEntity.status(e.code()).contentType(HAL).body(Map.of("message", String.valueOf(e.getMessage())));
+        }
+    }
+
+    private Object page(Method method, AppUri uri, HttpServletRequest request) {
+        try {
+            return pages.render(request(method, uri, request));
+        } catch (ResourceException e) {
+            // The error page of Spring Boot, templates/error.html, shows it
+            throw e.code() >= 500 ? e : new ResponseStatusException(HttpStatusCode.valueOf(e.code()), e.getMessage(), e);
+        }
+    }
+
+    /** The query, the fields of a form and the fields of a JSON object. A null in the JSON is a field that was not sent. */
+    private Map<String, String> query(HttpServletRequest request) {
+        var query = new LinkedHashMap<String, String>();
+        request.getParameterMap().forEach((name, values) -> query.put(name, values[0]));
+        if (request.getContentType() == null || !MediaType.APPLICATION_JSON.isCompatibleWith(MediaType.parseMediaType(request.getContentType()))) {
+            return query;
+        }
+
+        try {
+            var body = json.readTree(request.getInputStream());
+            if (!body.isObject()) {
+                throw new ResourceException(400, "The body is not a JSON object");
+            }
+
+            for (Map.Entry<String, JsonNode> field : body.properties()) {
+                if (!field.getValue().isNull()) {
+                    query.put(field.getKey(), field.getValue().isValueNode() ? field.getValue().asString() : field.getValue().toString());
+                }
+            }
+        } catch (JacksonException e) {
+            throw new ResourceException(400, "The body is not JSON", e);
+        } catch (IOException e) {
+            throw new HttpMessageNotReadableException("The body cannot be read", e, new ServletServerHttpRequest(request));
+        }
+
+        return query;
+    }
+}

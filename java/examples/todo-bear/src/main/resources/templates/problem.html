@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{}, ~{::main/section})}">
+<head><title>Todo</title></head>
+<body>
+<main><section>
+  <p role="alert" th:text="${message}">List not found</p>
+  <p><a href="/lists" class="goListIndex" title="See my lists">See my lists</a></p>
+</section></main>
+</body>
+</html>
