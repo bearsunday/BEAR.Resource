@@ -6,6 +6,7 @@ import bear.resource.Download;
 import bear.resource.Method;
 import bear.resource.ResourceClient;
 import java.nio.charset.StandardCharsets;
+import java.net.URI;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -47,7 +48,7 @@ public final class StoryRunner {
         assertThat(response.uri().path()).as("path").isEqualTo(story.path());
         if (!body.isEmpty()) {
             BodyAssert.assertBody(body, story.body(),
-                    json -> new HttpLog(Map.of(), hidden).body(response.code(), "application/json", json));
+                    json -> new HttpLog(URI.create(HttpLog.HOST), Map.of(), hidden).body(response.code(), "application/json", json));
         }
 
         var tree = Stree.render(log.flush());

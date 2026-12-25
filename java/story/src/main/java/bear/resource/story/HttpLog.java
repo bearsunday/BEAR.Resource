@@ -4,11 +4,13 @@ import bear.resource.UploadedFile;
 import java.net.URI;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
@@ -25,7 +27,8 @@ import tools.jackson.databind.node.ObjectNode;
  */
 final class HttpLog {
     private static final Set<String> UNTOLD = Set.of("date", "content-length", "transfer-encoding");
-    private static final String HOST = "http://localhost:8080";
+    /** What the application is called in every log, wherever it ran. */
+    static final String HOST = "http://localhost:8080";
     private static final Pattern SECRET = Pattern.compile("auth|token|key|secret|cookie|session|passw|csrf", Pattern.CASE_INSENSITIVE);
     /** The same of what an application shows, where an author and a keyword are none. */
     private static final Pattern SECRET_VALUE = Pattern.compile(
@@ -45,15 +48,23 @@ final class HttpLog {
     private static final Pattern URL = Pattern.compile("'(https?://[^']*)'");
     private static final Pattern METHOD = Pattern.compile(" -X '([A-Z]+)' ");
 
+    private static final Pattern PASSWORD = Pattern.compile("\\stype\\s*=\\s*[\"']?password\\b", Pattern.CASE_INSENSITIVE);
+
+    private final Pattern origin;
     private final Map<String, String> headers;
     private final Hidden hidden;
     private final StringBuilder text = new StringBuilder();
 
+    /** The names of the password fields of the pages so far: what is sent for them is as secret, whatever they are called. */
+    private final Set<String> passwords = new HashSet<>();
+
     /**
+     * @param base where the application is
      * @param headers sent with every request
      * @param hidden the names of the values to leave out, besides those that are always secret
      */
-    HttpLog(Map<String, String> headers, Set<String> hidden) {
+    HttpLog(URI base, Map<String, String> headers, Set<String> hidden) {
+        this.origin = Pattern.compile(Pattern.quote(base.getScheme() + "://" + base.getRawAuthority()) + "(?!\\.?[\\w:@-])", Pattern.CASE_INSENSITIVE);
         this.hidden = new Hidden(hidden);
         this.headers = new TreeMap<>(headers);
     }
@@ -69,7 +80,7 @@ final class HttpLog {
             var location = headers.get("location");
 
             return (code == 303 || code == 201 || code == 301 || code == 302) && location != null && next.method().equals("GET")
-                    && URI.create(location).getRawPath().equals(next.uri().getRawPath());
+                    && URI.create(PageLinks.resolved(uri, location)).getRawPath().equals(next.uri().getRawPath());
         }
     }
 
@@ -113,11 +124,21 @@ final class HttpLog {
     }
 
     private boolean isSecret(String name) {
-        return SECRET.matcher(name).find() || hidden.has(name);
+        return SECRET.matcher(name).find() || isHidden(name);
     }
 
     private boolean isSecretValue(String name) {
-        return SECRET_VALUE.matcher(name).find() || hidden.has(name);
+        return SECRET_VALUE.matcher(name).find() || isHidden(name);
+    }
+
+    private boolean isHidden(String name) {
+        return hidden.has(name) || passwords.contains(name);
+    }
+
+    private static String name(String field) {
+        var name = NAME.matcher(field);
+
+        return name.find() ? name.group(1).replaceAll("^[\"']|[\"']$", "") : "";
     }
 
     /** Without the secret values of the URLs in the text. */
@@ -128,9 +149,8 @@ final class HttpLog {
     /** Without what the fields and the metadata of a page have, where the name is that of a secret. */
     private String fields(String html) {
         return FIELD.matcher(html).replaceAll(field -> {
-            var name = NAME.matcher(field.group());
             var tag = field.group();
-            if (name.find() && isSecretValue(name.group(1).replaceAll("^[\"']|[\"']$", ""))) {
+            if (PASSWORD.matcher(tag).find() || isSecretValue(name(tag))) {
                 tag = field.group(1) == null ? VALUE.matcher(tag).replaceAll("$1=\"" + HIDDEN + '"')
                         : field.group(1).equalsIgnoreCase("select") ? SELECTED.matcher(tag).replaceAll("")
                         : tag.replaceFirst("(?s)>.*</", ">" + Matcher.quoteReplacement(HIDDEN) + "</");
@@ -169,7 +189,7 @@ final class HttpLog {
             return HIDDEN;
         }
 
-        return name.equalsIgnoreCase("Location") ? value.replaceFirst("^http://localhost:\\d+(?=/)", HOST) : value;
+        return name.equalsIgnoreCase("Location") ? origin.matcher(value).replaceFirst(HOST) : value;
     }
 
     /** The body as the log has it, for one who reads why a story failed. */
@@ -177,8 +197,9 @@ final class HttpLog {
         return body(code, contentType, "", body);
     }
 
-    private String body(int code, String contentType, String length, String body) {
-        var type = contentType.toLowerCase(Locale.ROOT);
+    private String body(int code, String contentType, String length, String answer) {
+        var body = origin.matcher(answer).replaceAll(HOST);
+        var type = contentType.isBlank() ? "text/plain" : contentType.toLowerCase(Locale.ROOT);
         if (!type.startsWith("text/") && !type.contains("json") && !type.contains("xml")) {
             return "(" + length + type + ")";
         }
@@ -196,6 +217,8 @@ final class HttpLog {
                     ? writer.writeValueAsString(tree)
                     : writer.with(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).writeValueAsString(json.treeToValue(tree, Object.class)));
         }
+
+        FIELD.matcher(body).results().map(MatchResult::group).filter(tag -> PASSWORD.matcher(tag).find()).forEach(tag -> passwords.add(name(tag)));
 
         return fields(urls(body.replace("\r\n", "\n").stripTrailing()));
     }

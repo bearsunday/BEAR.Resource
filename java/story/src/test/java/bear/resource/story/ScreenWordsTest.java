@@ -27,7 +27,7 @@ class ScreenWordsTest {
     @Test
     void whatLeadsToNoOtherPageOrIsAnotherInEveryRunIsNotTold() {
         assertThat(told("<a href=\"#top\">Top</a> <a href=\"tel:090\">Call</a> <a href=\"mailto:a@example.com\">Mail</a> <a>None</a>")).isEqualTo("Top Call Mail None");
-        assertThat(told("<a href=\"http://localhost:54321/a;jsessionid=8F2C?_csrf=4f1&amp;resetToken=9a&amp;keyword=x\">A</a>")).isEqualTo("A (/a?_csrf=***&resetToken=***&keyword=x)");
+        assertThat(told("<a href=\"http://localhost:8080/a;jsessionid=8F2C?_csrf=4f1&amp;resetToken=9a&amp;keyword=x\">A</a>")).isEqualTo("A (/a?_csrf=***&resetToken=***&keyword=x)");
         assertThat(told("<a href=\"/request?id=6663f520-dcfd-46dd-9164-681696f95a09\">A</a> <a href=\"/r/6663F520-DCFD-46DD-9164-681696F95A09/edit\">B</a>")).isEqualTo("A (/request?id=…) B (/r/…/edit)");
         assertThat(told("<a href=\"/slots?from=2026-01-16&amp;at=2026-01-16T04:24:49.263992Z&amp;until=2026-01-16T04%3A24&amp;page=2\">A</a>")).isEqualTo("A (/slots?from=2026-01-16&at=…&until=…&page=2)");
     }

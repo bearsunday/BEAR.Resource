@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.List;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -18,7 +19,7 @@ final class ScreenWords implements NodeVisitor {
     private static final List<String> BLOCKS = List.of(("address article aside blockquote dd div dl dt fieldset figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre "
             + "section table tr ul label button br").split(" "));
     private static final Pattern NO_PAGE = Pattern.compile("(?i)#.*|(?!https?:)[a-z][a-z0-9+.-]*:.*");
-    private static final Pattern THIS_SERVER = Pattern.compile("^https?://localhost(:\\d+)?(?=/)");
+    private static final Pattern THIS_SERVER = Pattern.compile("^" + HttpLog.HOST + "(?=/)");
     private static final Pattern SESSION = Pattern.compile("(?i);jsessionid=[^?#]*");
     private static final Pattern SECRET = Pattern.compile("(?i)([?&][^=&#]*(?:token|csrf|secret|passw)[^=&#]*=)[^&#]*");
 
@@ -54,6 +55,16 @@ final class ScreenWords implements NodeVisitor {
         partsOf(page).stream().filter(part -> known.contains(part(part))).toList().forEach(Node::remove);
 
         return words(page, true);
+    }
+
+    /** Whether the lines stand on the page one after the other: with the addresses or without, and with what is around the page or without. */
+    static boolean has(String html, String uri, String lines) {
+        var page = parse(html, uri);
+        var bare = page.clone();
+        partsOf(bare).remove();
+
+        return Stream.of(page, bare).anyMatch(each -> Stream.of(true, false)
+                .anyMatch(withAddresses -> ('\n' + words(each, withAddresses) + '\n').contains('\n' + lines.strip() + '\n')));
     }
 
     static List<Part> around(String html, String uri) {

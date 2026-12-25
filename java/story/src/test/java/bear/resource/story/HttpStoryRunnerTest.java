@@ -429,6 +429,116 @@ class HttpStoryRunnerTest {
         assertThat(Fixtures.read("/kata/fixtures/承認.txt")).asString().isEqualTo("golden");
     }
 
+    /** The Story Docs have the words so, and a story must not need the value that is hidden. */
+    @Test
+    void theWordsAreComparedAsTheStoryDocsHaveThem() {
+        page("/form", """
+                <body><header>Shop</header><main><form><label>Birth date <input name="birthDate" value="1990-01-02"></label></form>
+                <p><a href="/export?api_key=s3cret">Export</a></p></main></body>""");
+        var hiding = new HttpStoryRunner(base(), Map.of(), "/kata", Set.of("birthDate"));
+
+        hiding.run(at("/form", "Birth date [***]", "Export (/export?api_key=***)"));
+        assertThatThrownBy(() -> hiding.run(at("/form", "Birth date [1990-01-02]"))).isInstanceOf(AssertionError.class).hasMessageContaining("Birth date [***]");
+    }
+
+    @Test
+    void theWordsMayGoOnAcrossWhatIsOnEveryPage() {
+        page("/framed", "<body><main>Above</main><nav>Menu</nav><section>Below</section></body>");
+
+        user.run(at("/framed", "Above\nBelow", "Above\nMenu\nBelow"));
+    }
+
+    @Test
+    void afterANewLinkAnAddressIsStillReadFromThePageOfTheUser() {
+        page("/a/start", """
+                <a class="goSide" href="/b/side">s</a><a class="goNext" href="next">n</a><form class="doPost" method="post"><input name="text"></form>
+                <form class="doBad" method="post" action="/b/refuse"></form>""");
+        page("/a/next", "Next");
+        page("/b/side", "Side");
+        server.createContext("/b/refuse", exchange -> answer(exchange, 409, "text/html", "No"));
+
+        assertThat(user.follow("app://self/a/start#link=new:goSide,self:goNext").path()).isEqualTo("/a/next");
+        assertThat(user.follow("app://self/a/start#link=new:goSide,self:doPost?text=x").path()).isEqualTo("/a/start");
+        assertThat(user.follow("app://self/a/start#link=new:doBad,self:goNext").path()).isEqualTo("/a/next");
+    }
+
+    /** Whatever the application is called, its own address is the same in every run. */
+    @Test
+    void theApplicationIsAlwaysCalledTheSame() throws IOException {
+        server.createContext("/own", exchange -> {
+            var host = "http://" + exchange.getRequestHeaders().getFirst("Host");
+            answer(exchange, 200, "text/html", "<p><a href=\"" + host + "/export\">Export</a></p><p><a href=\"" + host + "9/x\">Other</a></p><p><a href=\"?page=2\">Next</a></p>");
+        });
+        var port = server.getAddress().getPort();
+        for (var host : List.of("localhost", "127.0.0.1")) {
+            var browser = new HttpStoryRunner(URI.create("http://" + host + ":" + port), Map.of("Accept", "text/html"));
+            browser.run(at("/own", "Export (/export)", "Other (http://" + host + ":" + port + "9/x)", "Next (/own?page=2)"));
+
+            assertThat(Files.readString(StoryOutput.DIR.resolve("html/s.log"))).contains("\"http://localhost:8080/export\"");
+        }
+    }
+
+    /** What the path has is told by its parts: the 1 of a user is no page. */
+    @Test
+    void aValueThatIsNoPartOfThePathIsSentWithIt() {
+        page("/single", """
+                <a class="goOrders" href="/users/1/orders">o</a><a class="goItems" href="/api/v2/items">i</a><a class="goPost" href="/posts/hello">p</a>
+                <a class="goUser" href="/users/1/edit">1</a><a class="goUser" href="/users/2/edit">2</a>
+                <a class="goYear" href="/years/of/2025">1</a><a class="goYear" href="/years/of/2026">2</a>""");
+        for (var link : List.of("goOrders?page=2", "goOrders?page=1", "goOrders?userId=1&page=1", "goOrders?orderId=1", "goItems?page=2", "goPost?slug=hello",
+                "goUser?userId=2&page=1", "goUser?userId=1&page=1", "goYear?y=2026")) {
+            user.follow("app://self/single#link=self:" + link);
+        }
+
+        assertThat(requests.stream().filter(request -> !request.equals("GET /single"))).containsExactly(
+                "GET /users/1/orders?page=2", "GET /users/1/orders?page=1", "GET /users/1/orders?page=1", "GET /users/1/orders?orderId=1", "GET /api/v2/items?page=2",
+                "GET /posts/hello", "GET /users/2/edit?page=1", "GET /users/1/edit?page=1", "GET /years/of/2026");
+        for (var link : List.of("goPost?slug=world", "goPost?postId=9", "goOrders?userId=2", "goOrders?user=2", "goUser?userId=3", "goUser?page=3", "goYear?y=2027")) {
+            assertThatThrownBy(() -> user.follow("app://self/single#link=self:" + link)).as(link).isInstanceOf(AssertionError.class).hasMessageContaining("leads to");
+        }
+    }
+
+    @Test
+    void aLocationIsReadFromWhereTheRequestWent() throws IOException {
+        for (var each : Map.of("/r/one", "two", "/r/query", "?a=1", "/r/up", "../a/next", "/r/evil", "//example.com/x").entrySet()) {
+            server.createContext(each.getKey(), exchange -> {
+                var isSecond = exchange.getRequestURI().getQuery() != null;
+                exchange.getResponseHeaders().add("Location", each.getValue());
+                answer(exchange, isSecond ? 200 : 303, "text/html", isSecond ? "x" : "");
+            });
+        }
+        page("/r/two", "Two");
+        page("/a/next", "Next");
+
+        assertThat(user.follow("app://self/r/query").path()).isEqualTo("/r/query");
+        assertThat(user.follow("app://self/r/up").path()).isEqualTo("/a/next");
+        assertThatThrownBy(() -> user.follow("app://self/r/evil")).isInstanceOf(AssertionError.class).hasMessageContaining("follows only a path");
+        user.run(new Story("s", "app://self/r/one", 200, "/r/two", Map.of(), null, null, null, null, null, false, null));
+        assertThat(StoryReport.answers(Files.readString(StoryOutput.DIR.resolve("http/s.log")))).as("no step of the story").hasSize(1);
+    }
+
+    /** A browser shows dots, whatever the field is called. */
+    @Test
+    void whatIsInAPasswordFieldIsInNoRecord() throws IOException {
+        page("/pin", "<form class=\"doSave\" method=\"post\" action=\"/save\">PIN <input name=\"pin\" type='Password' value=\"4711\"></form><a href=\"/x?pin=4711\">x</a>");
+        user.run(new Story("s", "app://self/pin#link=self:doSave?pin=0815", 200, "/item", Map.of(), null, null, null, null, null, false, null));
+
+        assertThat(Files.readString(StoryOutput.DIR.resolve("http/s.log"))).doesNotContain("4711", "0815").contains("'pin=***'");
+        assertThat(requests).contains("POST /save pin=0815");
+        assertThatThrownBy(() -> user.run(at("/pin", "None"))).isInstanceOf(AssertionError.class).hasMessageContaining("PIN [***]").hasMessageNotContaining("4711");
+    }
+
+    private void page(String path, String html) {
+        server.createContext(path, exchange -> {
+            requests.add((exchange.getRequestMethod() + " " + exchange.getRequestURI() + " " + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8)).strip());
+            answer(exchange, 200, "text/html;charset=UTF-8", html);
+        });
+    }
+
+    private static Story at(String path, String... words) {
+        return new Story("s", "app://self" + path, 200, path, Map.of(), null, null, null, null, null, false, List.of(words));
+    }
+
     private static Story story(Map<String, Object> body) {
         return new Story("A story", "app://self/hal#link=self:goItem?id=1", 200, "/item", body, null, null, null, null, null, false, null);
     }
