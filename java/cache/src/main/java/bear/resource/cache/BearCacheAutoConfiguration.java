@@ -52,6 +52,12 @@ public class BearCacheAutoConfiguration {
         return advisor;
     }
 
+    @Bean
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+    static ReadingOptions resourceReadingOptions(ObjectProvider<ResourceCache> cache) {
+        return new ReadingOptions(cache);
+    }
+
     /** onGet of the cacheable resources, and the methods that may change one. */
     private static final class Handlers extends StaticMethodMatcherPointcut {
         @Override

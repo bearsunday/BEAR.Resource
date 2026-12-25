@@ -30,6 +30,14 @@ public interface ResourceObserver {
 
     Scope resourceRequest(Method method, AppUri uri);
 
+    /**
+     * A {@link DataLoader} is about to read what these resources have, which are not requested.
+     *
+     * @param uris what the {@code href} of the link gave for the rows, each once
+     */
+    default void loaderRequest(List<AppUri> uris) {
+    }
+
     /** Ends once, with the code of the response or the exception that ended it. */
     interface Scope {
         void close(int code);

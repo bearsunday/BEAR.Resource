@@ -21,8 +21,8 @@ import org.jspecify.annotations.Nullable;
 public final class ResourceClient {
     /** How a client works. */
     public static final class Options {
-        private final ParameterConverter converter;
-        private final BodyTree trees;
+        final ParameterConverter converter;
+        final BodyTree trees;
         private final ResourceObserver observer;
         private final Executor embeds;
 
@@ -45,6 +45,16 @@ public final class ResourceClient {
 
         public Options withObserver(ResourceObserver observer) {
             return new Options(converter, trees, observer, embeds);
+        }
+
+        /** The observer it has, for a module that puts its own around it. */
+        public ResourceObserver observer() {
+            return observer;
+        }
+
+        /** What runs the embeds, for a module that puts its own around it. */
+        public Executor embeds() {
+            return embeds;
         }
 
         /**
@@ -214,7 +224,7 @@ public final class ResourceClient {
     }
 
     private Response crawl(String name, Response current) {
-        return new Crawler(name, registry, options.trees, options.converter, uri -> invoke(Method.GET, uri)).tree(current);
+        return new Crawler(name, registry, options, uri -> invoke(Method.GET, uri)).tree(current);
     }
 
     /** As in a tree: what is not there is null or an empty list, and any other refusal is the answer. */

@@ -169,7 +169,8 @@ public final class ResourceRegistry {
      * Checks that every link and embed names a resource, a method it takes and parameters that method has, and that
      * the loader of a link takes the same parameters.
      *
-     * <p>A URI is text to the compiler; this finds the broken ones before the first request.
+     * <p>A URI is text to the compiler; this finds the broken ones before the first request. What may have been
+     * forgotten, but works, is a warning in the log.
      */
     public void verifyLinks() {
         var broken = new ArrayList<String>();
@@ -217,6 +218,57 @@ public final class ResourceRegistry {
         if (!broken.isEmpty()) {
             throw new LinkException("Broken links:\n  " + String.join("\n  ", broken));
         }
+
+        var log = System.getLogger(ResourceRegistry.class.getName());
+        doubtfulLinks().forEach(link -> log.log(System.Logger.Level.WARNING, link));
+    }
+
+    /**
+     * The links and embeds that may have forgotten a parameter: where they lead takes a name that is there, and they do
+     * not say it. It can be meant, so nothing stops for it.
+     *
+     * <p>Not told, as they are mostly meant: the fields of a PUT, which its form gives; a parameter with a {@link Default},
+     * such as the page; and a link to the resource itself, which is there to ask it for something else.
+     */
+    List<String> doubtfulLinks() {
+        var doubtful = new ArrayList<String>();
+        for (var entry : entries.values()) {
+            for (var method : entry.handlers().keySet()) {
+                var body = names(rowOrBody(entry.handler(method)));
+                for (var link : entry.links(method)) {
+                    var template = LinkTemplate.parse(link.href());
+                    var left = link.method() == Method.PUT || template.base().equals(entry.uri())
+                            ? List.of() : leftOut(link.method(), template, body);
+                    if (!left.isEmpty()) {
+                        doubtful.add("%s %s rel:%s -> %s %s leaves out %s, which the body has"
+                                .formatted(method, entry.uri(), link.rel(), link.method(), link.href(), left));
+                    }
+                }
+
+                var values = names(body(entry.handler(method)));
+                values.addAll(entry.parameters(method));
+                for (var embed : entry.embeds(method)) {
+                    var left = leftOut(Method.GET, LinkTemplate.parse(embed.src()), values);
+                    if (!left.isEmpty()) {
+                        doubtful.add("%s %s embed:%s -> %s leaves out %s, which the parameters or the body have"
+                                .formatted(method, entry.uri(), embed.rel(), embed.src(), left));
+                    }
+                }
+            }
+        }
+
+        return doubtful;
+    }
+
+    private List<String> leftOut(Method method, LinkTemplate template, Set<String> values) {
+        return entries.get(template.base()).inputs(method).stream()
+                .filter(parameter -> !parameter.isAnnotationPresent(Default.class)).map(Parameter::getName)
+                .filter(name -> values.contains(name) && !template.names().contains(name)).toList();
+    }
+
+    private static Set<String> names(@Nullable Class<?> body) {
+        return body == null ? new HashSet<>()
+                : Arrays.stream(body.getRecordComponents()).map(RecordComponent::getName).collect(Collectors.toCollection(HashSet::new));
     }
 
     /** Unlike a link, nobody can supply what an embed leaves out. */
@@ -248,11 +300,14 @@ public final class ResourceRegistry {
 
         var body = body(entry.handler(method));
         if (body == null) {
-            return "";
+            var ofRows = template.variables().values().stream().filter(name -> !entry.parameters(method).contains(name)).toList();
+
+            return ofRows.isEmpty() || !isList(entry.handler(method)) ? "" : "the parameters have no " + ofRows
+                    + ", and the body is a list: an embed is of the whole answer. For each row, declare @Link(crawl = \"...\")";
         }
 
-        var values = new HashSet<>(entry.parameters(method));
-        Arrays.stream(body.getRecordComponents()).forEach(component -> values.add(component.getName()));
+        var values = names(body);
+        values.addAll(entry.parameters(method));
         var unknown = template.variables().values().stream().filter(name -> !values.contains(name)).toList();
 
         return unknown.isEmpty() ? "" : "neither the parameters nor the body has " + unknown;
@@ -264,17 +319,29 @@ public final class ResourceRegistry {
                 && type.getActualTypeArguments()[0] instanceof Class<?> body && body.isRecord() ? body : null;
     }
 
-    /** The names of the lists in a body, or in the rows of one, as far as its type says. */
-    private static Set<String> bodyLists(java.lang.reflect.Method handler) {
+    private static boolean isList(java.lang.reflect.Method handler) {
+        return handler.getGenericReturnType() instanceof ParameterizedType resource
+                && resource.getActualTypeArguments()[0] instanceof ParameterizedType rows
+                && rows.getRawType() instanceof Class<?> type && Collection.class.isAssignableFrom(type);
+    }
+
+    /** The record a body is, or the rows of it are, as far as its type says. */
+    private static @Nullable Class<?> rowOrBody(java.lang.reflect.Method handler) {
         var type = handler.getGenericReturnType() instanceof ParameterizedType resource ? resource.getActualTypeArguments()[0] : null;
         if (type instanceof ParameterizedType rows && rows.getRawType() == List.class) {
             type = rows.getActualTypeArguments()[0];
         }
 
-        return type instanceof Class<?> body && body.isRecord()
-                ? Arrays.stream(body.getRecordComponents()).filter(component -> Collection.class.isAssignableFrom(component.getType()))
-                        .map(RecordComponent::getName).collect(Collectors.toCollection(HashSet::new))
-                : new HashSet<>();
+        return type instanceof Class<?> body && body.isRecord() ? body : null;
+    }
+
+    /** The names of the lists in a body, or in the rows of one. */
+    private static Set<String> bodyLists(java.lang.reflect.Method handler) {
+        var body = rowOrBody(handler);
+
+        return body == null ? new HashSet<>()
+                : Arrays.stream(body.getRecordComponents()).filter(component -> Collection.class.isAssignableFrom(component.getType()))
+                        .map(RecordComponent::getName).collect(Collectors.toCollection(HashSet::new));
     }
 
     private static String reasonListBroken(LinkTemplate template, Set<String> lists) {

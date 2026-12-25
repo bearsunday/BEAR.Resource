@@ -1,5 +1,6 @@
 package bear.resource.cache;
 
+import bear.resource.DataLoader;
 import bear.resource.Default;
 import bear.resource.Embed;
 import bear.resource.Link;
@@ -7,10 +8,13 @@ import bear.resource.Resource;
 import bear.resource.ResourceClient;
 import bear.resource.ResourceUri;
 import java.io.Serializable;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import org.aopalliance.intercept.MethodInvocation;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -173,6 +177,150 @@ public class CacheApplication {
         }
     }
 
+    /** Embeds two authors. */
+    @ResourceUri("app://self/duet")
+    @CacheableResource
+    static class DuetResource {
+        @Embed(rel = "first", src = "app://self/author?id={first}")
+        @Embed(rel = "second", src = "app://self/author?id={second}")
+        Resource<Title> onGet(String first, String second) {
+            return Resource.ok(new Title("A duet"));
+        }
+    }
+
+    /** Embeds two resources that embed two each. */
+    @ResourceUri("app://self/quartet")
+    @CacheableResource
+    static class QuartetResource {
+        @Embed(rel = "high", src = "app://self/duet?first=1&second=2")
+        @Embed(rel = "low", src = "app://self/duet?first=3&second=4")
+        Resource<Title> onGet() {
+            return Resource.ok(new Title("A quartet"));
+        }
+    }
+
+    /** Is not kept, and what it embeds is. */
+    @ResourceUri("app://self/stage")
+    static class StageResource {
+        @Embed(rel = "first", src = "app://self/author?id=1")
+        @Embed(rel = "second", src = "app://self/author?id=2")
+        Resource<Title> onGet() {
+            return Resource.ok(new Title("A stage"));
+        }
+    }
+
+    /** Makes its body of what another resource embeds. */
+    @ResourceUri("app://self/caption")
+    @CacheableResource
+    static class CaptionResource {
+        private final ResourceClient client;
+
+        CaptionResource(ResourceClient client) {
+            this.client = client;
+        }
+
+        Resource<Title> onGet() {
+            var stage = client.get("app://self/stage").embedded();
+
+            return Resource.ok(new Title(((Author) stage.get("first").content()).name() + " and " + ((Author) stage.get("second").content()).name()));
+        }
+    }
+
+    /** Embeds a kept resource with a part that is not kept. */
+    @ResourceUri("app://self/lobby")
+    @CacheableResource
+    static class LobbyResource {
+        @Embed(rel = "home", src = "app://self/home")
+        Resource<Title> onGet() {
+            return Resource.ok(new Title("A lobby"));
+        }
+    }
+
+    record Row(String id) implements Serializable {
+    }
+
+    @ResourceUri("app://self/rows")
+    static class RowsResource {
+        @Link(rel = "author", href = "app://self/author{?id}", crawl = "authors", loader = AuthorLoader.class)
+        @Link(rel = "me", href = "app://self/person{?id}", crawl = "people", loader = PersonLoader.class)
+        Resource<List<Row>> onGet() {
+            return Resource.ok(List.of(new Row("1"), new Row("9")));
+        }
+    }
+
+    /** Reads from the database, not the resource. */
+    @Component
+    static class AuthorLoader implements DataLoader<AuthorLoader.Key, Author> {
+        private final Store store;
+
+        AuthorLoader(Store store) {
+            this.store = store;
+        }
+
+        record Key(String id) {
+        }
+
+        @Override
+        public Map<Key, Author> load(Set<Key> keys) {
+            var authors = new HashMap<Key, Author>();
+            keys.stream().filter(key -> store.names.containsKey(key.id()))
+                    .forEach(key -> authors.put(key, new Author(key.id(), store.name(key.id()))));
+            store.afterRead.run();
+
+            return authors;
+        }
+    }
+
+    /** Not a kept resource: no write tells that it changed. */
+    @ResourceUri("app://self/person")
+    static class PersonResource {
+        private final Store store;
+
+        PersonResource(Store store) {
+            this.store = store;
+        }
+
+        Resource<Author> onGet(String id) {
+            return Resource.ok(new Author(id, store.name(id)));
+        }
+    }
+
+    @Component
+    static class PersonLoader implements DataLoader<PersonLoader.Key, Author> {
+        private final Store store;
+
+        PersonLoader(Store store) {
+            this.store = store;
+        }
+
+        record Key(String id) {
+        }
+
+        @Override
+        public Map<Key, Author> load(Set<Key> keys) {
+            return keys.stream().collect(Collectors.toMap(key -> key, key -> new Author(key.id(), store.name(key.id()))));
+        }
+    }
+
+    /** Keeps a tree that loaders have read. */
+    @ResourceUri("app://self/roster")
+    @CacheableResource
+    static class RosterResource {
+        private final ResourceClient client;
+        private final Store store;
+
+        RosterResource(ResourceClient client, Store store) {
+            this.client = client;
+            this.store = store;
+        }
+
+        Resource<Title> onGet(String crawl) {
+            store.read("roster");
+
+            return Resource.ok(new Title(String.valueOf(client.get("app://self/rows#link=crawl:" + crawl).content())));
+        }
+    }
+
     /** Reads another resource for its own body. */
     @ResourceUri("app://self/byline")
     @CacheableResource
@@ -275,6 +423,38 @@ public class CacheApplication {
         @Link(rel = "author", href = "app://self/author?id={authorId}")
         Resource<Draft> onGet(@Default("") String by) {
             return by.isEmpty() ? Resource.ok(new Draft(null)).withhold("author") : Resource.ok(new Draft(by));
+        }
+    }
+
+    /** Refuses because of what is for one user. */
+    @ResourceUri("app://self/gate")
+    @CacheableResource
+    static class GateResource {
+        private final ResourceClient client;
+
+        GateResource(ResourceClient client) {
+            this.client = client;
+        }
+
+        Resource<Map<String, Object>> onGet() {
+            var greeting = client.get("app://self/greeting?header=Vary&value=Cookie").content();
+
+            return Resource.notFound(Map.of("message", String.valueOf(greeting)));
+        }
+    }
+
+    /** Shows whether the gate refuses. */
+    @ResourceUri("app://self/sign")
+    @CacheableResource
+    static class SignResource {
+        private final ResourceClient client;
+
+        SignResource(ResourceClient client) {
+            this.client = client;
+        }
+
+        Resource<Title> onGet() {
+            return Resource.ok(new Title("The gate: " + client.get("app://self/gate").code()));
         }
     }
 

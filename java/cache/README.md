@@ -18,11 +18,16 @@ class NoticeResource {
 
 - **自分の URI は宣言なしで消える。** `onPut` の引数のうち `onGet` にもある名前（ここでは `noticeId`）の状態が対象。同じ名前が 1 つも無ければ、そのリソースの全部が消える。
 - **親は宣言しなくてよい。** `@Embed` した相手と、`onGet` の中で `ResourceClient` から読んだ相手（どちらも `@CacheableResource` のもの）が変われば、親も古くなる。
+- **`crawl` の `DataLoader` が読んだものも、リンク先の URI の状態として入る。** リンク先が `@CacheableResource` でなければ、変わったことが分からないので、その親は保存しない。
 - **頼まずに中身だけを見せる相手は `@DependsOnResource` で宣言する。** 自分の SQL で読んだ行が、ほかのリソースの状態でもあるときに要る（下の「多対多」）。
 - **`@Purge` で書かなかった引数は「どの値でも」。** `app://self/shop{?shopId}` は、その店の全ページ。行き先と引数の名前は起動時に検査する。
 - 消えるのは、読んだ側だけ。`shop` が `shop-notice-ids` を埋め込んでいるとき、`shop` を消しても `shop-notice-ids` は残る。`@Purge` には、変わったもののほうを書く。
 - リソースのメソッドでない書き込みからは、`ResourceCache` の `purge("app://self/notice?noticeId=1")` を呼ぶ。
 - `bear.resource.http.app=/api` で出した API では、`If-None-Match` に 304 が返る。
+
+### 並列に読む
+
+`ResourceClient.Options` の bean に Executor を渡すと、保存が空のときも `@Embed` を同時に読みます。その中の `@Embed` も同じです。渡す Executor の条件は、キャッシュが無いときと同じです（スレッドの数に上限を付けない。ログイン中のユーザーが要るなら `DelegatingSecurityContextExecutor` で包む）。保存のための先読みは、まだ始まっていない分を呼び出し元のスレッドが読むので、空きを待って止まることはありません。
 
 ### 多対多
 
@@ -80,7 +85,8 @@ Spring の `Cache` はタグで探せないので、タグごとに版（乱数�
 - コミットから消すまでのわずかな間は、前の状態が返る。その間にアプリが落ちるか保存先につながらなければ、有効期間が来るまで残る。
 - 遅れて追いつくデータベースの複製から読むと、消したあとに古い行を読んで保存する。
 - トランザクションなしで一部だけ書いて例外になった書き込み、SQL の直接の書き込みは、消すきっかけが無い。
-- `onGet` が別のスレッドで読んだ相手は、依存に入らない。
+- `onGet` が自分で始めたスレッドで読んだ相手は、依存に入らない。`ResourceClient` を bean の `ResourceClient.Options` を使わずに作ったときは、その client が Executor のスレッドや `DataLoader` で読んだ相手も入らない。
+- `onGet` が `ResourceClient` で読んだ相手が `@CacheableResource` でなければ、それが変わっても分からない（`DataLoader` で読んだときだけは、保存をやめる）。
 - `Last-Modified` は秒までなので、`If-Modified-Since` だけを送るクライアントは、同じ秒の中の変更を見落とす。`If-None-Match` なら起きない。
 
 ## PHP 版との違い

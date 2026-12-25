@@ -118,6 +118,13 @@ class ResourceCacheTest {
     }
 
     @Test
+    void norIsWhatWasMadeOfARefusalForOneUser() {
+        assertThat(get("app://self/sign").body()).isEqualTo(new Title("The gate: 404"));
+        assertThat(get("app://self/sign").headers()).isEmpty();
+        assertThat(store.reads("greeting")).isEqualTo(2);
+    }
+
+    @Test
     void aWritePurgesItsOwnStateAndTheDeclaredOnes() {
         var etag = etag(ALICE);
         get("app://self/author?id=2");
@@ -183,6 +190,31 @@ class ResourceCacheTest {
     }
 
     @Test
+    void aStateIsOutOfDateWhenWhatALoaderReadForItIs() {
+        var uri = "app://self/roster?crawl=authors";
+        var old = get(uri);
+        assertThat(old.body()).asString().contains("Alice");
+        assertThat(get(uri).headers()).containsKey("ETag").isEqualTo(old.headers());
+        rename("2", "Bill");
+        get(uri);
+        assertThat(store.reads("roster")).as("not one of its authors").isEqualTo(1);
+
+        rename("1", "Alicia");
+        assertThat(get(uri).body()).asString().contains("Alicia").doesNotContain("Ivan");
+        assertThat(etag(uri)).isNotEqualTo(old.headers().get("ETag"));
+        rename("9", "Ivan");
+        assertThat(get(uri).body()).as("one that was not there").asString().contains("Ivan");
+    }
+
+    @Test
+    void aStateIsNotKeptWhenALoaderReadWhatNoWritePurges() {
+        var uri = "app://self/roster?crawl=people";
+        assertThat(get(uri).headers()).isEmpty();
+        store.names.put("1", "Alicia");
+        assertThat(get(uri).body()).asString().contains("Alicia");
+    }
+
+    @Test
     void aStateIsOutOfDateWhenWhatItDeclaresIs() {
         store.names.put("3", "Carol");
         var shelf = etag("app://self/shelf");
@@ -242,7 +274,8 @@ class ResourceCacheTest {
 
     /** The state is read, then written and purged, then kept. */
     @ParameterizedTest
-    @CsvSource({"app://self/author?id=1", "app://self/post?authorId=1", "app://self/byline?id=1", "app://self/shelf"})
+    @CsvSource({"app://self/author?id=1", "app://self/post?authorId=1", "app://self/byline?id=1", "app://self/shelf",
+            "app://self/roster?crawl=authors"})
     void aStateThatWasReadBeforeAWriteIsNotUsedAfterIt(String uri) throws Exception {
         var read = new CountDownLatch(1);
         var written = new CountDownLatch(1);

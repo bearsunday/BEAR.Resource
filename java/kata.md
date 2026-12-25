@@ -55,6 +55,7 @@ class TodoResource {
 - クラスは package-private。`@ResourceUri` があれば Bean になる（`@Component` は要らない）。依存はコンストラクタで受ける。`onGet` などを `private` や `final` にすると、`@Transactional` や `@PreAuthorize` が効かないので、起動時に断られる。
 - 本文は record。画面と API に出す項目だけを持つ。一覧の行のように項目が違えば、リソースの中に別の record を置く。
 - **行ける遷移は、`@Link` ですべて宣言する。** 今の状態でできないものは、応答で外す（[3 章](#今の状態でできない遷移を外す)）。`{?listId}` は本文の値で埋まり、本文に無い名前は、たどる側が渡す。名前が違うときは `?authorId={id}` と書く。
+- 本文にある名前を行き先が受けるのに、href に書いていなければ、起動時のログに警告が出る（`leaves out`）。わざとでなければ足す。
 - 引数: 必須はそのまま、省略できるものは `@Nullable`（jspecify）、既定値は `@Default("1")`。型に合わない値と、必須の欠けは 400 になる。
 - 複数の値は `List<Integer> ids`。`?ids=1&ids=2`、JSON の配列、同じ `name` のチェックボックスを受ける。何も選ばないフォームは名前ごと届かないので `@Default({})` を付ける。リンクは `{?ids*}`。
 - enum と日付は、そのままの型で本文と引数に使う。enum は `@JsonProperty("low")` のように外の名前を付ける。URI では大小を区別しない。
@@ -212,6 +213,7 @@ Resource<Article> onGet(int id)
 ```
 
 - `src` は引数で埋まり、無ければ本文の値で埋まる。本文の型には混ざらず、HAL では `_embedded`、画面では `${author.name}` になる。
+- `@Embed` は応答 1 つに付く。本文が一覧のとき、行ごとの値を使う `src` は、起動時に断られる。行ごとなら次の `crawl` を使う。
 - `src` が名指す本文の値が null なら、読まない。rel も出ない。
 - `rel = Embed.SELF` は、相手の状態、コード、リンクを、そのまま自分のものにする。ページが使う。メソッドは `Resource<Void>` を返す。
 - 一覧の行ごとに関連を読むときは、`@Link(…, crawl = "tree")` を宣言し、`#link=crawl:tree` で取る。
