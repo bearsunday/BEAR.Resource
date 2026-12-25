@@ -5,9 +5,9 @@ import java.time.LocalDate;
 
 /** Every write names the state it starts from, and answers 0 when it was another. */
 public interface BookingCommand {
-    /** Nothing when the slot is taken. */
+    /** Nothing when the doctor has a booking then. */
     @DbQuery("booking_add")
-    int add(String bookingId, LocalDate date, String time, String patientName, String phone);
+    int add(String bookingId, int doctorId, LocalDate date, String time, String patientName, String phone);
 
     /** Only while it is booked. */
     @DbQuery("booking_cancel")

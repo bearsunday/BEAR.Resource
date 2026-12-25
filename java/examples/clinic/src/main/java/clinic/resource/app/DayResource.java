@@ -20,9 +20,9 @@ class DayResource {
     record Day(LocalDate date, List<DayBooking> bookings) {
     }
 
-    record DayBooking(String bookingId, String time, String patientName, String phone, BookingStatus status) {
+    record DayBooking(String bookingId, String time, String doctorName, String patientName, String phone, BookingStatus status) {
         static DayBooking of(Booking booking) {
-            return new DayBooking(booking.bookingId(), booking.time(), booking.patientName(), booking.phone(), booking.status());
+            return new DayBooking(booking.bookingId(), booking.time(), booking.doctorName(), booking.patientName(), booking.phone(), booking.status());
         }
     }
 

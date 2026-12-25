@@ -9,7 +9,7 @@ public interface BookingQuery {
     @DbQuery("booking_item")
     Optional<Booking> item(String bookingId);
 
-    /** By time, without the cancelled ones. */
+    /** Of every doctor, by time and doctor, without the cancelled ones. */
     @DbQuery("booking_day")
     List<Booking> day(LocalDate date);
 }

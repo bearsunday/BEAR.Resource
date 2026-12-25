@@ -37,17 +37,18 @@ class FakeBookings implements BookingQuery, BookingCommand, SampleData {
     public List<Booking> day(LocalDate date) {
         return bookings.values().stream()
                 .filter(booking -> booking.date().equals(date) && booking.status() != BookingStatus.CANCELLED)
-                .sorted(Comparator.comparing(Booking::time))
+                .sorted(Comparator.comparing(Booking::time).thenComparing(Booking::doctorId))
                 .toList();
     }
 
     @Override
-    public int add(String bookingId, LocalDate date, String time, String patientName, String phone) {
-        if (day(date).stream().anyMatch(booking -> booking.time().equals(time))) {
+    public int add(String bookingId, int doctorId, LocalDate date, String time, String patientName, String phone) {
+        if (day(date).stream().anyMatch(booking -> booking.doctorId() == doctorId && booking.time().equals(time))) {
             return 0;
         }
 
-        bookings.put(bookingId, new Booking(bookingId, date, time, patientName, phone, BookingStatus.BOOKED));
+        var doctorName = data.doctors().stream().filter(doctor -> doctor.doctorId() == doctorId).findFirst().orElseThrow().doctorName();
+        bookings.put(bookingId, new Booking(bookingId, doctorId, doctorName, date, time, patientName, phone, BookingStatus.BOOKED));
 
         return 1;
     }
@@ -71,7 +72,7 @@ class FakeBookings implements BookingQuery, BookingCommand, SampleData {
     private int change(String bookingId, Predicate<Booking> condition, BookingStatus status) {
         var found = item(bookingId).filter(condition);
         found.ifPresent(booking -> bookings.put(bookingId, new Booking(
-                bookingId, booking.date(), booking.time(), booking.patientName(), booking.phone(), status)));
+                bookingId, booking.doctorId(), booking.doctorName(), booking.date(), booking.time(), booking.patientName(), booking.phone(), status)));
 
         return found.isPresent() ? 1 : 0;
     }

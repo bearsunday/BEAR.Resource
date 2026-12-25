@@ -11,10 +11,11 @@
   </nav>
   <p th:if="${#lists.isEmpty(bookings)}" class="notice">予約はありません</p>
   <table th:unless="${#lists.isEmpty(bookings)}">
-    <thead><tr><th>時間</th><th>名前</th><th>電話番号</th><th>状態</th><th></th></tr></thead>
+    <thead><tr><th>時間</th><th>医師</th><th>名前</th><th>電話番号</th><th>状態</th><th></th></tr></thead>
     <tbody>
       <tr th:each="booking : ${bookings}">
         <td class="time" th:text="${booking.time}">09:00</td>
+        <td class="doctorName" th:text="${booking.doctorName}">桜井先生</td>
         <td><a th:href="@{/booking(bookingId=${booking.bookingId})}" class="goBooking patientName" title="予約の控え" th:text="${booking.patientName}">山田花子</a></td>
         <td class="phone" th:text="${booking.phone}">090-1111-0001</td>
         <td class="status" th:attr="data-status=${booking.status}" th:text="${@labels.status(booking.status)}">予約</td>

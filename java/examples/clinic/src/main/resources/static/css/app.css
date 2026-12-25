@@ -6,6 +6,9 @@ body > header { display: flex; gap: 1rem; justify-content: space-between; align-
 body > header > a:first-child { font-weight: 700; font-size: 1.1rem; text-decoration: none; }
 main { max-width: 48rem; margin: 1.5rem auto 4rem; padding: 0 1.5rem; }
 h1 { font-size: 1.6rem; }
+.doctors { display: flex; gap: 0.5rem; }
+.doctors a { padding: 0.25rem 0.9rem; border: 1px solid var(--border); border-radius: 999px; text-decoration: none; }
+.doctors a[aria-current] { background: var(--action); color: #fff; }
 .days { display: flex; gap: 1.5rem; align-items: baseline; margin: 1rem 0; }
 .days time { font-weight: 700; font-size: 1.15rem; }
 form { margin: 1.25rem 0; padding: 1rem; border: 1px solid var(--border); border-radius: 8px; }

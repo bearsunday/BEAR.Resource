@@ -3,15 +3,19 @@
 <head><title>空いている時間 - さくら診療所</title></head>
 <body>
 <main><section class="SlotList" th:with="earlier=${@calendar.previousToBook(date)}, later=${@calendar.nextToBook(date)}">
-  <h1>空いている時間</h1>
+  <h1><span class="doctorName" th:text="${doctorName}">桜井先生</span>の空いている時間</h1>
+  <nav class="doctors">
+    <a th:each="doctor : ${doctors}" th:href="@{/slots(doctorId=${doctor.doctorId},date=${date})}" class="goSlotList" th:attr="aria-current=${doctor.doctorId == doctorId} ? 'true'" title="医師を選ぶ" th:text="${doctor.doctorName}">桜井先生</a>
+  </nav>
   <nav class="days">
-    <a th:if="${earlier}" th:href="@{/slots(date=${earlier})}" class="goSlotList" title="前の診療日">前の日</a>
+    <a th:if="${earlier}" th:href="@{/slots(doctorId=${doctorId},date=${earlier})}" class="goSlotList" title="前の診療日">前の日</a>
     <time class="date" th:datetime="${date}" th:text="${@calendar.label(date)}">2026-01-16 (金)</time>
-    <a th:if="${later}" th:href="@{/slots(date=${later})}" class="goSlotList" title="次の診療日">次の日</a>
+    <a th:if="${later}" th:href="@{/slots(doctorId=${doctorId},date=${later})}" class="goSlotList" title="次の診療日">次の日</a>
   </nav>
   <p th:if="${#lists.isEmpty(slots)}" class="notice">この日は休診です</p>
   <p th:unless="${#lists.isEmpty(slots) or #lists.contains(slots.![open], true)}" class="notice">この日に予約できる時間はありません</p>
   <form th:if="${#lists.contains(slots.![open], true)}" method="post" th:action="@{/bookings}" class="doBook">
+    <input type="hidden" name="doctorId" th:value="${doctorId}">
     <input type="hidden" name="date" th:value="${date}">
     <fieldset class="slots">
       <legend>時間</legend>

@@ -7,6 +7,7 @@
   <p th:if="${status == 'booked'}" class="notice">この画面のアドレスを控えておくと、あとで確かめたり取り消したりできます。</p>
   <dl>
     <div><dt>日時</dt><dd><span class="date" th:text="${@calendar.label(date)}">2026-01-16 (金)</span> <span class="time" th:text="${time}">09:00</span></dd></div>
+    <div><dt>医師</dt><dd class="doctorName" th:text="${doctorName}">桜井先生</dd></div>
     <div><dt>名前</dt><dd class="patientName" th:text="${patientName}">中村優</dd></div>
     <div><dt>電話番号</dt><dd class="phone" th:text="${phone}">090-2222-3333</dd></div>
     <div><dt>状態</dt><dd class="status" th:attr="data-status=${status}" th:text="${@labels.status(status)}">予約</dd></div>
@@ -15,7 +16,7 @@
     <input type="hidden" name="bookingId" th:value="${bookingId}">
     <button type="submit" title="予約を取り消す">予約を取り消す（元に戻せません）</button>
   </form>
-  <p><a th:href="@{/slots(date=${date})}" class="goSlotList" title="この日の空いている時間">この日の空いている時間</a></p>
+  <p><a th:href="@{/slots(doctorId=${doctorId},date=${date})}" class="goSlotList" title="この日の空いている時間">この日の空いている時間</a></p>
 </section></main>
 </body>
 </html>

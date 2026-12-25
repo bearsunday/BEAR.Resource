@@ -14,6 +14,10 @@ final class Problems {
         return Resource.notFound(Map.of("message", "その予約は見つかりません"));
     }
 
+    static <T> Resource<T> doctorNotFound() {
+        return Resource.notFound(Map.of("message", "その医師はいません"));
+    }
+
     static <T> Resource<T> outOfHours(LocalDate date, String time) {
         return Resource.refused(400, Map.of("message", "診療時間ではありません", "date", date, "time", time));
     }

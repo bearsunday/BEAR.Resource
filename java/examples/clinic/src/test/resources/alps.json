@@ -7,12 +7,16 @@
       {"id": "date", "title": "Date", "def": "https://schema.org/Date", "doc": {"value": "A day in Japan. The clinic is closed on Saturday and Sunday."}},
       {"id": "time", "title": "Time", "def": "https://schema.org/startTime", "doc": {"value": "The start of a slot of 30 minutes, as 09:30."}},
       {"id": "open", "title": "Open", "doc": {"value": "Whether the slot can be booked: free, not started and within 30 days."}},
+      {"id": "doctorId", "title": "Doctor ID", "def": "https://schema.org/identifier"},
+      {"id": "doctorName", "title": "Doctor Name", "def": "https://schema.org/name"},
       {"id": "bookingId", "title": "Booking ID", "def": "https://schema.org/identifier"},
       {"id": "patientName", "title": "Patient Name", "def": "https://schema.org/name", "doc": {"value": "Up to 50 characters."}},
       {"id": "phone", "title": "Phone", "def": "https://schema.org/telephone"},
       {"id": "status", "title": "Booking Status", "doc": {"value": "booked, arrived, finished or cancelled."}},
 
-      {"id": "SlotList", "title": "Slots of a Day", "doc": {"value": "Every slot of one day in order; none on a closed day."}, "descriptor": [
+      {"id": "SlotList", "title": "Slots of a Day", "doc": {"value": "Every slot of one doctor and one day in order, with the doctors to choose from; none on a closed day."}, "descriptor": [
+        {"href": "#doctorId"},
+        {"href": "#doctorName"},
         {"href": "#date"},
         {"href": "#time"},
         {"href": "#open"},
@@ -21,6 +25,8 @@
       ]},
       {"id": "Booking", "title": "Booking", "doc": {"value": "One booking, for whoever has its address."}, "descriptor": [
         {"href": "#bookingId"},
+        {"href": "#doctorId"},
+        {"href": "#doctorName"},
         {"href": "#date"},
         {"href": "#time"},
         {"href": "#patientName"},
@@ -32,6 +38,7 @@
       {"id": "Day", "title": "Day of the Reception", "doc": {"value": "The bookings of one day by time, without the cancelled ones."}, "descriptor": [
         {"href": "#date"},
         {"href": "#bookingId"},
+        {"href": "#doctorName"},
         {"href": "#time"},
         {"href": "#patientName"},
         {"href": "#phone"},
@@ -42,10 +49,10 @@
         {"href": "#doFinish"}
       ]},
 
-      {"id": "goSlotList", "type": "safe", "rt": "#SlotList", "title": "See the slots of a day", "descriptor": [{"href": "#date"}]},
+      {"id": "goSlotList", "type": "safe", "rt": "#SlotList", "title": "See the slots of a doctor on a day", "descriptor": [{"href": "#doctorId"}, {"href": "#date"}]},
       {"id": "goBooking", "type": "safe", "rt": "#Booking", "title": "See a booking", "descriptor": [{"href": "#bookingId"}]},
       {"id": "goDay", "type": "safe", "rt": "#Day", "title": "See the bookings of a day", "descriptor": [{"href": "#date"}]},
-      {"id": "doBook", "type": "unsafe", "rt": "#Booking", "title": "Book a slot", "doc": {"value": "Refused when the slot is taken, has started or is more than 30 days ahead."}, "descriptor": [{"href": "#date"}, {"href": "#time"}, {"href": "#patientName"}, {"href": "#phone"}]},
+      {"id": "doBook", "type": "unsafe", "rt": "#Booking", "title": "Book a slot", "doc": {"value": "Refused when the slot is taken, has started or is more than 30 days ahead."}, "descriptor": [{"href": "#doctorId"}, {"href": "#date"}, {"href": "#time"}, {"href": "#patientName"}, {"href": "#phone"}]},
       {"id": "doCancelBooking", "type": "idempotent", "rt": "#Booking", "title": "Cancel a booking", "doc": {"value": "Only while it is booked. The slot opens again."}, "descriptor": [{"href": "#bookingId"}]},
       {"id": "doArrive", "type": "idempotent", "rt": "#Day", "title": "Receive a patient", "doc": {"value": "Only a booking of today."}, "descriptor": [{"href": "#bookingId"}]},
       {"id": "doFinish", "type": "idempotent", "rt": "#Day", "title": "Finish an examination", "doc": {"value": "Only after the patient arrived."}, "descriptor": [{"href": "#bookingId"}]}

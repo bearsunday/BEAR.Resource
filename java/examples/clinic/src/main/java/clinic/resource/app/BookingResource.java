@@ -18,7 +18,7 @@ class BookingResource {
     }
 
     @Link(rel = "doCancelBooking", href = "app://self/booking-cancel{?bookingId}", method = PUT)
-    @Link(rel = "goSlotList", href = "app://self/slots{?date}")
+    @Link(rel = "goSlotList", href = "app://self/slots{?doctorId,date}")
     @JsonSchema(value = "booking.json", params = "booking_id.json")
     Resource<Booking> onGet(String bookingId) {
         return bookings.item(bookingId).map(Resource::ok).orElseGet(Problems::bookingNotFound);

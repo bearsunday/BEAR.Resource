@@ -1,3 +1,4 @@
-SELECT id AS booking_id, date, time, patient_name, phone, status
+SELECT bookings.id AS booking_id, doctor_id, doctors.name AS doctor_name, date, time, patient_name, phone, status
   FROM bookings
- WHERE id = :bookingId;
+  JOIN doctors ON doctors.id = doctor_id
+ WHERE bookings.id = :bookingId;

@@ -5,6 +5,7 @@ import bear.resource.Resource;
 import bear.resource.ResourceUri;
 import clinic.domain.BookingCommand;
 import clinic.domain.ClinicHours;
+import clinic.domain.DoctorQuery;
 import clinic.domain.IdGenerator;
 import java.time.LocalDate;
 
@@ -13,18 +14,24 @@ class BookingsResource {
     record BookingRef(String bookingId) {
     }
 
+    private final DoctorQuery doctors;
     private final BookingCommand command;
     private final ClinicHours hours;
     private final IdGenerator ids;
 
-    BookingsResource(BookingCommand command, ClinicHours hours, IdGenerator ids) {
+    BookingsResource(DoctorQuery doctors, BookingCommand command, ClinicHours hours, IdGenerator ids) {
+        this.doctors = doctors;
         this.command = command;
         this.hours = hours;
         this.ids = ids;
     }
 
     @JsonSchema(value = "bookingRef.json", params = "booking_create.json")
-    Resource<BookingRef> onPost(LocalDate date, String time, String patientName, String phone) {
+    Resource<BookingRef> onPost(int doctorId, LocalDate date, String time, String patientName, String phone) {
+        if (doctors.list().stream().noneMatch(doctor -> doctor.doctorId() == doctorId)) {
+            return Problems.doctorNotFound();
+        }
+
         if (!hours.slots(date).contains(time)) {
             return Problems.outOfHours(date, time);
         }
@@ -38,7 +45,7 @@ class BookingsResource {
         }
 
         var bookingId = ids.next();
-        if (command.add(bookingId, date, time, patientName.strip(), phone) == 0) {
+        if (command.add(bookingId, doctorId, date, time, patientName.strip(), phone) == 0) {
             return Problems.slot(date, time, "その時間は、もう埋まっています。ほかの時間を選んでください");
         }
 

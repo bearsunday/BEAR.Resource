@@ -86,7 +86,7 @@ abstract class AbstractStoryTest {
 
     Response book(String date, String time) {
         return client.request(Method.POST, "app://self/bookings", Map.of(
-                "date", date, "time", time, "patientName", "中村優", "phone", "090-2222-3333"));
+                "doctorId", 1, "date", date, "time", time, "patientName", "中村優", "phone", "090-2222-3333"));
     }
 
     /** 30 days ahead is a Saturday, so the last day is the Friday before it. */
@@ -112,7 +112,7 @@ abstract class AbstractStoryTest {
     void theOtherBookingsStayAsTheyWere() {
         client.request(Method.PUT, "app://self/booking-cancel", Map.of("bookingId", SATOS));
 
-        assertThat(value(client.get("app://self/day").content(), "bookings.#")).isEqualTo("2");
+        assertThat(value(client.get("app://self/day").content(), "bookings.#")).isEqualTo("3");
         assertThat(value(client.get("app://self/booking?bookingId=" + TAKAHASHIS).content(), "status")).isEqualTo("booked");
     }
 }

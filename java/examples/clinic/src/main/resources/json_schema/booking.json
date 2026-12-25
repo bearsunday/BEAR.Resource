@@ -5,6 +5,8 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "doctorId",
+    "doctorName",
     "bookingId",
     "date",
     "time",
@@ -13,6 +15,15 @@
     "status"
   ],
   "properties": {
+    "doctorId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "doctorName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+    },
     "bookingId": {
       "type": "string",
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"

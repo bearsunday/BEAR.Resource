@@ -4,12 +4,16 @@
   "description": "Input for POST app://self/bookings.",
   "type": "object",
   "required": [
+    "doctorId",
     "date",
     "time",
     "patientName",
     "phone"
   ],
   "properties": {
+    "doctorId": {
+      "type": "integer"
+    },
     "date": {
       "type": "string",
       "format": "date"

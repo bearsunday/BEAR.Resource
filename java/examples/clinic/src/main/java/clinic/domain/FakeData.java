@@ -5,6 +5,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
@@ -18,12 +19,19 @@ class FakeData {
         this.hours = hours;
     }
 
-    private record BookingLine(String bookingId, int day, String time, String patientName, String phone, BookingStatus status) {
+    private record BookingLine(String bookingId, int doctorId, int day, String time, String patientName, String phone, BookingStatus status) {
+    }
+
+    List<Doctor> doctors() {
+        return load("fake/doctor.jsonl", Doctor.class);
     }
 
     List<Booking> bookings() {
+        var names = doctors().stream().collect(Collectors.toMap(Doctor::doctorId, Doctor::doctorName));
+
         return load("fake/booking.jsonl", BookingLine.class).stream()
-                .map(line -> new Booking(line.bookingId(), day(line.day()), line.time(), line.patientName(), line.phone(), line.status()))
+                .map(line -> new Booking(
+                        line.bookingId(), line.doctorId(), names.get(line.doctorId()), day(line.day()), line.time(), line.patientName(), line.phone(), line.status()))
                 .toList();
     }
 

@@ -5,6 +5,9 @@
     "code": 200,
     "path": "/slots",
     "body": {
+      "doctorName": "桜井先生",
+      "doctors.#": 2,
+      "doctors.1.doctorName": "佐々木先生",
       "date": "2026-01-16",
       "slots.#": 12,
       "slots.0.time": "09:00",
@@ -25,6 +28,20 @@
       "time": "09:00",
       "patientName": "中村優",
       "phone": "090-2222-3333",
+      "status": "booked",
+      "doctorName": "桜井先生"
+    },
+    "apiOnly": false
+  },
+  {
+    "name": "患者がもう一人の医師を選んで予約する",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goSlotList?doctorId=2,self:doBook?time=09%3A30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "code": 200,
+    "path": "/booking",
+    "body": {
+      "doctorName": "佐々木先生",
+      "date": "2026-01-16",
+      "time": "09:30",
       "status": "booked"
     },
     "apiOnly": false
@@ -69,6 +86,7 @@
     "code": 200,
     "path": "/slots",
     "body": {
+      "doctorName": "桜井先生",
       "date": "2026-01-16",
       "slots.1.time": "09:30",
       "slots.1.open": true
@@ -83,6 +101,16 @@
     "body": {
       "message": "その時間は、もう埋まっています。ほかの時間を選んでください",
       "time": "09:30"
+    },
+    "apiOnly": false
+  },
+  {
+    "name": "患者がいない医師の枠を開いて断られる",
+    "uri": "app://self/slots?doctorId=9",
+    "code": 404,
+    "path": "/slots",
+    "body": {
+      "message": "その医師はいません"
     },
     "apiOnly": false
   },
@@ -154,12 +182,16 @@
     "path": "/day",
     "body": {
       "date": "2026-01-15",
-      "bookings.#": 3,
+      "bookings.#": 4,
       "bookings.0.patientName": "山田花子",
       "bookings.0.status": "finished",
       "bookings.1.status": "arrived",
       "bookings.2.time": "14:00",
-      "bookings.2.phone": "090-1111-0003"
+      "bookings.2.phone": "090-1111-0003",
+      "bookings.2.doctorName": "桜井先生",
+      "bookings.3.time": "14:00",
+      "bookings.3.doctorName": "佐々木先生",
+      "bookings.3.patientName": "渡辺結衣"
     },
     "apiOnly": false
   },

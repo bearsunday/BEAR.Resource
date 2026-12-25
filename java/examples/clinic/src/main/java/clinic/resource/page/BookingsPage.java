@@ -14,8 +14,9 @@ class BookingsPage {
         this.client = client;
     }
 
-    Resource<Object> onPost(@Nullable String date, @Nullable String time, @Nullable String patientName, @Nullable String phone) {
+    Resource<Object> onPost(
+            @Nullable String doctorId, @Nullable String date, @Nullable String time, @Nullable String patientName, @Nullable String phone) {
         return Answer.to(client, Method.POST, "app://self/bookings", Answer.form(
-                "date", date, "time", time, "patientName", patientName, "phone", phone));
+                "doctorId", doctorId, "date", date, "time", time, "patientName", patientName, "phone", phone));
     }
 }
