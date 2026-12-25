@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -63,6 +64,33 @@ class RowsTest {
         assertThat(post("{\"place\": \"hall\", \"guests\": [{\"name\": \"Ann\", \"age\": 7, \"allergies\": [\"egg\", \"nut\"]}, {\"name\": \"Bob\", \"age\": null}]}"))
                 .hasStatusOk().bodyJson()
                 .convertTo(Party.class).isEqualTo(new Party(List.of(new Guest("Ann", 7, List.of("egg", "nut")), new Guest("Bob", null, List.of())), "hall"));
+    }
+
+    /** The names are read before the resource is asked, also those it does not take. */
+    @ParameterizedTest
+    @ValueSource(strings = {"[]", "[0][a]"})
+    void aNameThatWouldKeepAProcessorBusyIsRefused(String part) {
+        var name = "other" + part.repeat(24_000 / part.length());
+
+        assertThat(http.post().uri("/party").contentType(MediaType.APPLICATION_FORM_URLENCODED).content(name + "=1")).hasStatus(400);
+        assertThat(post("{\"" + name + "\": 1}")).hasStatus(400);
+        assertThat(post("{\"guests\": " + "[{\"guests\": ".repeat(200) + "1" + "}]".repeat(200) + "}")).hasStatus(400);
+    }
+
+    /** The names of a form of Spring MVC, {@code th:field="*{guests[0].name}"}. */
+    @Test
+    void aFormAndJsonMayNameAColumnWithADot() {
+        var party = new Party(List.of(new Guest("Ann", 7, List.of("egg"))), "hall");
+        var form = "place=hall&guests[0].name=Ann&guests[0].age=7&guests[0].allergies=egg";
+
+        assertThat(http.post().uri("/party").contentType(MediaType.APPLICATION_FORM_URLENCODED).content(form)).hasStatusOk().bodyJson()
+                .convertTo(Party.class).isEqualTo(party);
+        assertThat(post("{\"place\": \"hall\", \"guests[0].name\": \"Ann\", \"guests[0].age\": 7, \"guests[0].allergies\": [\"egg\"]}")).hasStatusOk().bodyJson()
+                .convertTo(Party.class).isEqualTo(party);
+        assertThat(http.get().uri("/party?guests[0].name=Ann")).bodyJson()
+                .extractingPath("$._links.again.href").isEqualTo("/party?guests%5B0%5D%5Bname%5D=Ann");
+        assertThat(http.get().uri("/party?guests.0.name=Ann")).hasStatus(400).bodyJson()
+                .extractingPath("$.errors[0].message").asString().contains("guests[0][name]");
     }
 
     @Test

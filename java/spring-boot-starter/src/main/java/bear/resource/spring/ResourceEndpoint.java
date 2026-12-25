@@ -11,6 +11,7 @@ import bear.resource.UploadedFile;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.io.PushbackInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -32,6 +33,7 @@ import org.springframework.web.multipart.MultipartRequest;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import tools.jackson.core.JacksonException;
+import tools.jackson.core.exc.JacksonIOException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -231,10 +233,13 @@ final class ResourceEndpoint {
         }
 
         try {
-            var content = request.getInputStream().readAllBytes();
-            if (content.length == 0) {
+            var content = new PushbackInputStream(request.getInputStream());
+            var first = content.read();
+            if (first < 0) {
                 return query;
             }
+
+            content.unread(first);
 
             var body = json.reader().with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).readTree(content);
             if (!body.isObject()) {
@@ -247,12 +252,18 @@ final class ResourceEndpoint {
                             ? items(field.getValue()) : text(field.getValue()));
                 }
             }
+        } catch (JacksonIOException e) {
+            throw unreadable(e.getCause(), request);
         } catch (JacksonException e) {
             throw new ResourceException(400, "The body is not JSON", e);
         } catch (IOException e) {
-            throw new HttpMessageNotReadableException("The body cannot be read", e, new ServletServerHttpRequest(request));
+            throw unreadable(e, request);
         }
 
         return query;
+    }
+
+    private static HttpMessageNotReadableException unreadable(IOException e, HttpServletRequest request) {
+        return new HttpMessageNotReadableException("The body cannot be read", e, new ServletServerHttpRequest(request));
     }
 }

@@ -67,7 +67,7 @@ final class ReadingOptions implements BeanPostProcessor {
             }
 
             try {
-                reading.dependOn(cache.versions(cache.tagsOfState(uri.base(), uri.query())));
+                cache.dependOn(cache.tagsOfState(uri.base(), uri.query()), reading);
             } catch (RuntimeException e) {
                 // A value the resource does not take: the loader says what is wrong with it, if it is
                 reading.cannotShare();

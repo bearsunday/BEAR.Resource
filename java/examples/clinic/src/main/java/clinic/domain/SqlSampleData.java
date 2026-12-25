@@ -1,14 +1,16 @@
 package clinic.domain;
 
 import java.util.Locale;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Fills an empty database. */
+/** Fills an empty database, only when clinic.sample-data is true. */
 @Component
 @Profile("!fake")
+@ConditionalOnBooleanProperty("clinic.sample-data")
 class SqlSampleData implements SampleData {
     private final JdbcClient jdbc;
     private final FakeData data;

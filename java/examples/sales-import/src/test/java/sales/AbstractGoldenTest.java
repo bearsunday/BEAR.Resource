@@ -1,18 +1,15 @@
 package sales;
 
 import bear.resource.ResourceClient;
-import bear.resource.story.HttpStoryRunner;
 import bear.resource.story.Story;
 import bear.resource.story.StoryRunner;
 import java.io.IOException;
-import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -97,6 +94,6 @@ abstract class AbstractGoldenTest {
     }
 
     void followHttp(Story story, String accept) {
-        new HttpStoryRunner(URI.create("http://localhost:" + port + (accept.contains("hal") ? "/api" : "")), Map.of("Accept", accept)).run(story);
+        ApiUser.of(port, accept).run(story);
     }
 }

@@ -2,14 +2,16 @@ package approval.domain;
 
 import java.util.List;
 import java.util.Locale;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Makes the tables and fills an empty database. */
+/** Fills an empty database, only when approval.sample-data is true. */
 @Component
 @Profile("!fake")
+@ConditionalOnBooleanProperty("approval.sample-data")
 class SqlSampleData implements SampleData {
     private final JdbcClient jdbc;
     private final FakeData data;
@@ -24,12 +26,6 @@ class SqlSampleData implements SampleData {
         this.attachments = attachments;
         this.decisions = decisions;
         this.transaction = transaction;
-        for (var statement : FakeData.text("schema.sql").split(";")) {
-            if (!statement.isBlank()) {
-                jdbc.sql(statement).update();
-            }
-        }
-
         if (jdbc.sql("SELECT COUNT(*) FROM users").query(Integer.class).single() == 0) {
             reset();
         }

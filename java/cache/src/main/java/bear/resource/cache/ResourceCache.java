@@ -58,6 +58,9 @@ public final class ResourceCache {
     private final ResourceRegistry registry;
     /** The tag of every purge: of no state, but of the time a state is being read. */
     private static final String PURGES = "purges";
+    private static final String TAG = "tag:";
+    /** How the tags of all states of a resource begin: with no names. */
+    private static final String ALL = TAG + "[]";
 
     private final Cache cache;
     private final ParameterConverter converter;
@@ -278,7 +281,7 @@ public final class ResourceCache {
         var values = new TreeMap<>(query);
         values.keySet().retainAll(names);
 
-        return "tag:" + new TreeSet<>(names) + new AppUri(base, values, List.of());
+        return TAG + new TreeSet<>(names) + new AppUri(base, values, List.of());
     }
 
     /** Whether the cache is one that keeps nothing, which turns this off, as {@code spring.cache.type=none} does. */
@@ -378,29 +381,44 @@ public final class ResourceCache {
         cache.put(key.uri(), entry);
     }
 
-    /** The versions of the tags now, made for those that have none. To be taken before the state is read. */
-    Map<String, String> versions(Set<String> tags) {
-        var versions = new HashMap<String, String>();
-        tags.forEach(tag -> versions.put(tag, version(tag)));
+    /**
+     * Makes the reading depend on the versions the tags have now, made for those that have none. To be called before what
+     * they are of is read.
+     */
+    void dependOn(Set<String> tags, Reading reading) {
+        for (var tag : tags) {
+            reading.dependOn(tag, version(tag, () -> {
+                // There is one of all states for each resource, which every reader would miss
+                if (!tag.startsWith(ALL)) {
+                    reading.hasMade(tag);
+                }
+            }));
+        }
+    }
 
-        return versions;
+    /** Drops versions that no kept state needs. A state that has one of them all the same is not used, as after a purge. */
+    void forget(Set<String> tags) {
+        tags.forEach(cache::evictIfPresent);
     }
 
     /** Two calls that give the same had no purge between them. */
     String purges() {
-        return version(PURGES);
+        return version(PURGES, () -> { });
     }
 
-    private String version(String tag) {
+    private String version(String tag, Runnable made) {
         var version = cache.get(tag, String.class);
         if (version != null) {
             return version;
         }
 
         version = UUID.randomUUID().toString();
-        var made = cache.putIfAbsent(tag, version);
+        var other = cache.putIfAbsent(tag, version);
+        if (other == null) {
+            made.run();
+        }
 
-        return made != null && made.get() instanceof String other ? other : version;
+        return other != null && other.get() instanceof String there ? there : version;
     }
 
     /** The arguments by the names a request gives them. */

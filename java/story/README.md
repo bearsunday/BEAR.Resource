@@ -137,7 +137,8 @@ new HttpStoryRunner(base, headers, "/kata", Set.of("birthDate", "phone"))      /
 
 - 名前の一部が合えば伏せます。大文字と小文字、`_`、`-` は区別しません。
 - 木では `[FILTERED]` になり、その要求は `replayable: false` になります。HTTP の記録では、送った値、URL、JSON、画面の入力欄が `***` になります。
-- **画面に文として出た値、画像、`stories.json` に書いた値は、伏せません。** 見本データに、本物の値を使わないでください。
+- `token`、`csrf`、`password`、`secret`、`cookie`、`apiKey` のような名前は、書かなくても伏せます。JSON の応答、URL、応答ヘッダー、画面の入力欄と `<meta>`、失敗したストーリーの理由の文のどれでも同じです。
+- **画面に文として出た値、画像、`stories.json` に書いた値は、伏せません。** 画面の中の JavaScript に書いた値も同じです。見本データに、本物の値を使わないでください。
 
 ### 横にある情報を見るストーリー
 

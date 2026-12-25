@@ -28,7 +28,7 @@ class FakeData {
         return text(path).lines().map(line -> json.readValue(line, type)).toList();
     }
 
-    static String text(String path) {
+    private static String text(String path) {
         try {
             return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException e) {

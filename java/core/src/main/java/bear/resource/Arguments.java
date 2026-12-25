@@ -303,6 +303,13 @@ final class Arguments {
 
     private static @Nullable Object value(Parameter parameter, Map<String, Object> query, ParameterConverter converter, Refused refused) {
         var name = parameter.getName();
+        var mistaken = parameter.getType() == List.class ? Fields.mistakenFor(name, query.keySet()) : null;
+        if (mistaken != null) {
+            // Left out, as a name nobody knows is, it would be gone without a word
+            return refused.add(name, "invalid", "The field %s is not read; the names of the list are as %s[0]%s".formatted(
+                    refused.place(mistaken), name, elementType(parameter).isRecord() ? column(elementType(parameter)) : ""), null);
+        }
+
         var value = given(parameter, query);
         if (value == null) {
             var defaultValue = parameter.getAnnotation(Default.class);
@@ -331,6 +338,13 @@ final class Arguments {
         return value instanceof String text
                 ? convert(name, text, parameter.getType(), parameter, converter, refused)
                 : refused.add(name, "type", "The parameter " + refused.place(name) + " takes one value, not a list", null);
+    }
+
+    /** The first of a row, for an example of its names. */
+    private static String column(Class<?> row) {
+        var components = row.getRecordComponents();
+
+        return components.length == 0 ? "" : '[' + components[0].getName() + ']';
     }
 
     @SuppressWarnings("unchecked")

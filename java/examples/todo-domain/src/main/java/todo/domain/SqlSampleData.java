@@ -1,12 +1,14 @@
 package todo.domain;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
-/** Makes the tables and fills an empty database. */
+/** Fills an empty database, only when todo.sample-data is true. */
 @Component
 @Profile("!fake")
+@ConditionalOnBooleanProperty("todo.sample-data")
 class SqlSampleData implements SampleData {
     private final JdbcClient jdbc;
     private final FakeData data;
@@ -16,12 +18,6 @@ class SqlSampleData implements SampleData {
         this.jdbc = jdbc;
         this.data = data;
         this.todos = todos;
-        for (var statement : FakeData.text("schema.sql").split(";")) {
-            if (!statement.isBlank()) {
-                jdbc.sql(statement).update();
-            }
-        }
-
         if (jdbc.sql("SELECT COUNT(*) FROM lists").query(Integer.class).single() == 0) {
             reset();
         }

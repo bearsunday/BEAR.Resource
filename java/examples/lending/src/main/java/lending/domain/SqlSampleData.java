@@ -3,14 +3,16 @@ package lending.domain;
 import java.util.List;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Makes the tables and fills an empty database. For development and the tests. */
+/** Fills an empty database, only when lending.sample-data is true. */
 @Component
 @Profile("!fake")
+@ConditionalOnBooleanProperty("lending.sample-data")
 class SqlSampleData implements SampleData {
     private final JdbcClient jdbc;
     private final SampleRows rows;
@@ -20,12 +22,6 @@ class SqlSampleData implements SampleData {
         this.jdbc = jdbc;
         this.rows = rows;
         this.transaction = transaction;
-        for (var statement : SampleRows.read("schema.sql").split(";")) {
-            if (!statement.isBlank()) {
-                jdbc.sql(statement).update();
-            }
-        }
-
         if (jdbc.sql("SELECT COUNT(*) FROM users").query(Integer.class).single() == 0) {
             reset();
         }

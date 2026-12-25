@@ -2,12 +2,19 @@ package street;
 
 import bear.resource.cache.ResourceCache;
 import bear.resource.story.HttpStoryRunner;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.net.CookieManager;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.Objects;
+import org.jsoup.Jsoup;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -71,6 +78,28 @@ abstract class AbstractStreetTest {
     }
 
     HttpStoryRunner browser(String accept) {
-        return new HttpStoryRunner(URI.create("http://localhost:" + port + (accept.contains("hal") ? "/api" : "")), Map.of("Accept", accept));
+        return accept.contains("hal") ? api() : new HttpStoryRunner(URI.create("http://localhost:" + port), Map.of("Accept", accept));
+    }
+
+    /** A script on a page of the application, which sends the CSRF token of its session in a header. */
+    private HttpStoryRunner api() {
+        var cookies = new CookieManager();
+        try (var http = HttpClient.newBuilder().cookieHandler(cookies).build()) {
+            var page = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/office-notices")).build(), BodyHandlers.ofString());
+            var session = cookies.getCookieStore().getCookies().getFirst();
+
+            return new HttpStoryRunner(URI.create("http://localhost:" + port + "/api"), Map.of(
+                    "Accept", "application/hal+json",
+                    "Cookie", session.getName() + '=' + session.getValue(),
+                    "X-CSRF-TOKEN", Jsoup.parse(page.body()).select("[name=_csrf]").attr("value")));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    HttpStoryRunner withoutToken() {
+        return new HttpStoryRunner(URI.create("http://localhost:" + port + "/api"), Map.of("Accept", "application/hal+json"));
     }
 }

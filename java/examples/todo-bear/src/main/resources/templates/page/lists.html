@@ -11,7 +11,7 @@
       <span class="openCount" th:text="${list.openCount}">18</span>
     </li>
   </ul>
-  <form method="post" action="/lists" class="doCreateList">
+  <form method="post" th:action="@{/lists}" class="doCreateList">
     <label>List Name <input type="text" name="listName" class="listName" required maxlength="50"></label>
     <button type="submit" title="Create a list">Create a list</button>
   </form>

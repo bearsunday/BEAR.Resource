@@ -1,6 +1,7 @@
 package bear.resource.cache;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executor;
@@ -15,6 +16,8 @@ final class Reading {
     private static final ThreadLocal<@Nullable Reading> CURRENT = new ThreadLocal<>();
 
     private final Map<String, String> versions = new HashMap<>();
+    private final Set<String> made = new HashSet<>();
+    private final Set<String> needed = new HashSet<>();
     private final Set<String> declared;
     private boolean shareable = true;
     private boolean complete = true;
@@ -54,15 +57,47 @@ final class Reading {
         };
     }
 
-    synchronized void dependOn(Map<String, String> others) {
+    synchronized void dependOn(String tag, String version) {
         // The first version stays: when a tag was purged between two reads, the state is out of date
-        others.forEach(versions::putIfAbsent);
+        versions.putIfAbsent(tag, version);
     }
 
-    /** It has read a state that depends on these. */
-    synchronized void include(Map<String, String> others, boolean complete) {
-        dependOn(others);
-        this.complete &= complete;
+    /** The tag had no version before. When nothing is kept with it, it is to go again: anybody may ask for what is not there. */
+    synchronized void hasMade(String tag) {
+        made.add(tag);
+    }
+
+    /** It has read a state that is kept. */
+    synchronized void include(Entry kept) {
+        kept.versions().forEach(this::dependOn);
+        needed.addAll(kept.versions().keySet());
+        complete &= kept.complete();
+    }
+
+    /** It has read a state that is not kept: this one may be, with the versions that were made for that. */
+    void include(Reading other) {
+        var its = other.versions();
+        var itsMade = other.unneeded();
+        var itsNeeded = other.needed();
+        var itsComplete = other.isComplete();
+        synchronized (this) {
+            its.forEach(this::dependOn);
+            made.addAll(itsMade);
+            needed.addAll(itsNeeded);
+            complete &= itsComplete;
+        }
+    }
+
+    /** The versions made while this was read that no kept state has. */
+    synchronized Set<String> unneeded() {
+        var unneeded = new HashSet<>(made);
+        unneeded.removeAll(needed);
+
+        return unneeded;
+    }
+
+    private synchronized Set<String> needed() {
+        return Set.copyOf(needed);
     }
 
     synchronized void cannotShare() {

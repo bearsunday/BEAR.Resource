@@ -76,7 +76,7 @@ Spring の `@Cacheable` をリソースに付けると、起動時に断りま�
 
 ## 保存先
 
-キャッシュの名前は `bear-resource`。`CacheManager` が無ければ `ConcurrentMapCacheManager` を使います。これは件数も時間も限らないので、本番では `spring-boot-starter-cache`（`@EnableCaching`）と Caffeine や Redis などを使い、件数と有効期間を決めてください。複数台なら、共有の保存先が要ります。1 台ずつのキャッシュでは、ほかの台の書き込みで消えません。
+キャッシュの名前は `bear-resource`。`CacheManager` が無ければメモリーに置き、タグの版と合わせて 1 万件になるたびに空にします。大きさと時間は限らず、`@EnableCaching` だけを付けたときの Spring の `ConcurrentMapCacheManager` は件数も限らないので、本番では `spring-boot-starter-cache`（`@EnableCaching`）と Caffeine や Redis などを使い、件数と有効期間を決めてください。複数台なら、共有の保存先が要ります。1 台ずつのキャッシュでは、ほかの台の書き込みで消えません。
 
 - **Caffeine**: `spring-boot-starter-cache` と `com.github.ben-manes.caffeine:caffeine` を足し、`@EnableCaching` を付け、`spring.cache.caffeine.spec=maximumSize=10000,expireAfterWrite=1h` のように決める。同じテストが通る。
 - **Redis など、直列化する保存先**: 本文の record と、その中の record すべてに `implements Serializable` が要る。無いと、その GET が例外になる。Java の直列化で値を持つ保存先（`ConcurrentMapCacheManager.setStoreByValue(true)`）で同じテストが通ることまで確かめた。Redis そのものと、JSON の直列化では試していない。1 回読むのに依存の数だけ往復し、型や画面を変えて配るときは、前の版の中身と ETag が残るので、キーの接頭辞を変えるか消す。
@@ -86,7 +86,7 @@ Spring の `@Cacheable` をリソースに付けると、起動時に断りま�
 
 ## 古い状態が残らないしくみ
 
-Spring の `Cache` はタグで探せないので、タグごとに版（乱数）を置きます。状態は、**読む前に**取った版と一緒に保存し、すべての版が今と同じときだけ使います。消すとは、版を捨てることです。読んでいる間に書き込みがあると、あとから保存されても版が違うので使われません。`@Embed` や `@DependsOnResource` の相手は読み始めてから分かるので、読んでいる間にアプリのどこかで消す処理があれば、その状態は保存しません。
+Spring の `Cache` はタグで探せないので、タグごとに版（乱数）を置きます。状態は、**読む前に**取った版と一緒に保存し、すべての版が今と同じときだけ使います。消すとは、版を捨てることです。保存しなかった読み（404 など）のために作った版は、読み終わりに捨てます。読んでいる間に書き込みがあると、あとから保存されても版が違うので使われません。`@Embed` や `@DependsOnResource` の相手は読み始めてから分かるので、読んでいる間にアプリのどこかで消す処理があれば、その状態は保存しません。
 
 書き込みがトランザクションの中なら、コミットのあとに消します。ロールバックなら消しません。トランザクションの中の GET は、保存した状態を使わず、保存もしません。
 
@@ -95,6 +95,7 @@ Spring の `Cache` はタグで探せないので、タグごとに版（乱数�
 - コミットから消すまでのわずかな間は、前の状態が返る。その間にアプリが落ちるか保存先につながらなければ、有効期間が来るまで残る。
 - 遅れて追いつくデータベースの複製から読むと、消したあとに古い行を読んで保存する。
 - トランザクションなしで一部だけ書いて例外になった書き込み、SQL の直接の書き込みは、消すきっかけが無い。
+- 書いてコミットしてから 4xx で断るメソッド（`@Transactional` が無いか、`REQUIRES_NEW` で書いたもの）は、何も消さない。断った書き込みは、保存した状態を残す決まり（PHP 版と同じ）なので。書いたことを残して断るなら、`ResourceCache` の `purge` を呼ぶ。
 - `onGet` が自分で始めたスレッドで読んだ相手は、依存に入らない。`ResourceClient` を bean の `ResourceClient.Options` を使わずに作ったときは、その client が Executor のスレッドや `DataLoader` で読んだ相手も、`@CacheableResource` でない相手も分からず、保存される。
 - `Last-Modified` は秒までなので、`If-Modified-Since` だけを送るクライアントは、同じ秒の中の変更を見落とす。`If-None-Match` なら起きない。
 

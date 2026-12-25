@@ -61,6 +61,24 @@ class StoryRunnerTest {
                 .contains("params.partnerPhone: [FILTERED]", "replayable: false").doesNotContain("0123");
     }
 
+    @ResourceUri("app://self/host")
+    static class Host {
+        Resource<Map<String, Object>> onGet() {
+            return Resource.ok(Map.of("home", Map.of("phone", "0123", "token", "s3cret")));
+        }
+    }
+
+    @Test
+    void norIsItInTheReasonOfAFailure() {
+        var runner = new StoryRunner(ResourceClient.of(new Host()), Set.of("phone"));
+        for (var key : new String[] {"home", "home.phone", "home.token"}) {
+            var story = new Story("A secret", "app://self/host", 200, "/host", Map.of(key, 1), null, null, null, null, null, false);
+
+            assertThatThrownBy(() -> runner.run(story, "/kata/golden")).isInstanceOf(AssertionError.class)
+                    .hasMessageContaining(key).hasMessageNotContainingAny("0123", "s3cret");
+        }
+    }
+
     /** The file arrives and the download that ends the story is no JSON; the golden is what is missing here. */
     @Test
     void theFileOfARowIsSentAndADownloadCanBeTheEnd() {

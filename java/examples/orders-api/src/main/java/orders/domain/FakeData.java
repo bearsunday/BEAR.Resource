@@ -49,7 +49,7 @@ final class FakeData {
         return load("fake/order.jsonl", OrderRow.class);
     }
 
-    static String read(String path) {
+    private static String read(String path) {
         try {
             return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException e) {

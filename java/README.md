@@ -59,12 +59,12 @@ JDK 21、Maven、PHP 8.2 以上と Composer が要ります。PHP は golden の
 ```bash
 composer install -d tools/stree
 mvn verify
-java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.datasource.url=jdbc:sqlite:todo.sqlite3
+java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.datasource.url=jdbc:sqlite:todo.sqlite3 --todo.sample-data=true
 ```
 
 `mvn` の代わりに `./mvnw` が使えます。Maven を入れる必要はありません。開発への参加と版の出し方は [`CONTRIBUTING.md`](CONTRIBUTING.md) にあります。
 
-`http://localhost:8080/lists` で画面が開きます。`--bear.resource.http.app=/api` を付けると、画面と並べて、`/api` の下に HAL の API が出ます。
+`http://localhost:8080/lists` で画面が開きます。`--todo.sample-data=true` は、空のデータベースに見本データを入れます。`--bear.resource.http.app=/api` を付けると、画面と並べて、`/api` の下に HAL の API が出ます。
 
 日本語のファイル名を持つアプリをビルドするときは、`LC_ALL=C.UTF-8` のような UTF-8 のロケールが要ります。無いと、Maven がそのファイルを黙って写しません。
 
@@ -136,7 +136,7 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 - SQL ファイルに文が複数あっても、トランザクションにはならない。要るときは `@Transactional` を付ける。
 - 引数の整数は Spring の変換に従うので、`0x10` は 16、全角の `１２` は 12 になる。
 - JSON Schema の `\S` は、全角の空白を文字とみなす。
-- `approval` と ToDo は、空のデータベースに起動時に見本データを入れる。本番で使う作りではない。
+- 例のアプリは、`approval.sample-data=true` のように頼まれたときだけ、空のデータベースに見本データを入れる。頼まなければ表だけができる。プロファイル `dev-login`（だれでもだれかとしてログインできる）は、これも `true` にする。どちらも本番では使わない。
 - `StoryRunner` は、改行を含む値の続きの行の字下げを除いて golden と比べる。golden を描いた `stree` と `tools/stree` の版で、描き方が違うため。
 - `crawl` と `new` の相手が 404 か 410 なら、null か空のリストになる。403 などほかの断りは、全体の答えになる。断られた `@Embed` は、HAL と画面に出ない。PHP 版は、断りの本文がそのまま入る。
 - `@Pager` は `LIMIT` と `OFFSET` を持つデータベースだけで動く。

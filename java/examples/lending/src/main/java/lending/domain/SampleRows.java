@@ -51,7 +51,7 @@ class SampleRows {
         return read(path).lines().map(line -> json.readValue(line, type)).toList();
     }
 
-    static String read(String path) {
+    private static String read(String path) {
         try {
             return new ClassPathResource(path).getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException e) {

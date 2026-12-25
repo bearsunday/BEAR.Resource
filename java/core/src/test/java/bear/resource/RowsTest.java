@@ -2,6 +2,7 @@ package bear.resource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -92,6 +93,42 @@ class RowsTest {
         assertThat(client.get("page://self/party" + QUERY).content()).isEqualTo(PARTY);
         assertThat(client.get("app://self/party" + QUERY + "#link=self:again").content()).isEqualTo(PARTY);
         assertThat(client.follow(client.get("app://self/party" + QUERY), "invite").content()).isEqualTo(PARTY.guests());
+    }
+
+    /** As Spring MVC and Thymeleaf write the names of a form. */
+    @Test
+    void aDotNamesAColumnAsBracketsDo() {
+        var dotted = "?dishes[0]=soup&dishes[1]=rice&guests[0].name=Ann&guests[0].bornOn=2001-02-03"
+                + "&guests[0].allergies=egg&guests[0][allergies][1]=nut&guests[1].name=Bob+%26+Co";
+
+        assertThat(client.get("app://self/party" + dotted).content()).isEqualTo(PARTY);
+        assertThat(client.get("page://self/party" + dotted).content()).isEqualTo(PARTY);
+        assertThat(client.get("app://self/party" + dotted + "#link=self:again").content()).isEqualTo(PARTY);
+        assertThat(client.request(Method.GET, "app://self/party", Map.of("guests[0].name", "Ann", "dishes", "soup")).content())
+                .isEqualTo(new Party(List.of("soup"), List.of(new Guest("Ann", null, List.of()))));
+        assertThat(AppUri.parse("app://self/party?guests[0].name=Ann")).hasToString("app://self/party?guests%5B0%5D%5Bname%5D=Ann");
+        assertThat(AppUri.parse("app://self/tree?branches[0].branches[1].name=b"))
+                .isEqualTo(AppUri.parse("app://self/tree?branches[0][branches][1][name]=b"));
+    }
+
+    /** Or what was written would be gone, without a word. */
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "guests[0]name | guests | guests[0][name]", "guests[a][name] | guests | guests[0][name]", "guests[-1][name] | guests | guests[0][name]",
+            "guests.0.name | guests | guests[0][name]", "guests[0 | guests | guests[0][name]", "dishes[a] | dishes | dishes[0]",
+            "guests[0][allergies][x] | guests.0.allergies | allergies[0]"})
+    void aNameThatIsAlmostThatOfAListIsRefused(String name, String field, String right) {
+        assertThatThrownBy(() -> client.get("app://self/party?guests[0][name]=Ann&" + name + "=x")).isInstanceOfSatisfying(ResourceException.class, e -> {
+            assertThat(e.code()).isEqualTo(400);
+            assertThat(e.errors()).extracting(InputError::field, InputError::type).containsExactly(tuple(field, "invalid"));
+            assertThat(e).hasMessageContaining(right);
+        });
+    }
+
+    @Test
+    void theNamesNoParameterHasAreLeftOut() {
+        assertThat(client.get("app://self/party?dishes=soup&others[a][name]=x&guestsOf.0=x&guests.size=3&_guests=on&Guests[0]name=x").content())
+                .isEqualTo(new Party(List.of("soup"), List.of()));
     }
 
     @ParameterizedTest

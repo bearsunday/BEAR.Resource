@@ -27,12 +27,16 @@ final class HttpLog {
     private static final Set<String> UNTOLD = Set.of("date", "content-length", "transfer-encoding");
     private static final String HOST = "http://localhost:8080";
     private static final Pattern SECRET = Pattern.compile("auth|token|key|secret|cookie|session|passw|csrf", Pattern.CASE_INSENSITIVE);
-    private static final Pattern SECRET_INPUT = Pattern.compile(
-            "(<input[^>]*name=\"[^\"]*(?:token|csrf|secret|passw)[^\"]*\"[^>]*value=\")[^\"]*", Pattern.CASE_INSENSITIVE);
+    /** The same of what an application shows, where an author and a keyword are none. */
+    private static final Pattern SECRET_VALUE = Pattern.compile(
+            "token|csrf|secret(?!ar)|passw|cookie|credential|session[_-]?id|(?:api|access|private)[_-]?key|^auth(?:orization)?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern QUERY_VALUE = Pattern.compile("(?<=[?&;])([^=&?;#\"'\\s<>{}]+)=[^&#\"'\\s<>{}]*");
-    private static final Pattern FIELD = Pattern.compile("<input\\b[^>]*>|<(textarea|select)\\b[^>]*>.*?</\\1>", Pattern.DOTALL);
-    private static final Pattern NAME = Pattern.compile("\\sname=\"([^\"]*)\"");
-    private static final Pattern VALUE = Pattern.compile("\\svalue=\"[^\"]*\"");
+    private static final Pattern FIELD = Pattern.compile(
+            "<(?:input|meta)\\b(?:[^'\">]++|\"[^\"]*+\"|'[^']*+')*+>|<(textarea|select)\\b[^>]*>.*?</\\1>", Pattern.DOTALL | Pattern.CASE_INSENSITIVE);
+    private static final String ATTRIBUTE = "\\s*=\\s*(\"[^\"]*\"|'[^']*'|[^\\s\"'>]+)";
+    private static final Pattern NAME = Pattern.compile("\\sname" + ATTRIBUTE, Pattern.CASE_INSENSITIVE);
+    /** That of an input, or of a meta. */
+    private static final Pattern VALUE = Pattern.compile("(\\s(?:value|content))" + ATTRIBUTE, Pattern.CASE_INSENSITIVE);
     private static final Pattern SELECTED = Pattern.compile("\\sselected(=\"[^\"]*\")?(?=[\\s>])");
     private static final String HIDDEN = "***";
 
@@ -69,9 +73,13 @@ final class HttpLog {
         }
     }
 
-    void add(String method, String path, List<HttpStoryRunner.Field> fields, Map<String, UploadedFile> files, HttpResponse<String> response) {
+    /** @param own whether it went to the application, and with the headers */
+    void add(String method, String path, List<HttpStoryRunner.Field> fields, Map<String, UploadedFile> files, HttpResponse<String> response, boolean own) {
         text.append("curl -s -i");
-        headers.forEach((name, value) -> argument("-H", name + ": " + (isSecret(name) ? HIDDEN : value)));
+        if (own) {
+            headers.forEach((name, value) -> argument("-H", name + ": " + (isSecret(name) ? HIDDEN : value)));
+        }
+
         if (!method.equals("GET")) {
             argument("-X", method);
         }
@@ -84,7 +92,7 @@ final class HttpLog {
         }
 
         var rawQuery = response.request().uri().getRawQuery();
-        text.append(' ').append(quoted(urls(HOST + path + (inUrl && rawQuery != null ? '?' + rawQuery : "")))).append("\n\n");
+        text.append(' ').append(quoted(urls((own ? HOST : "") + path + (inUrl && rawQuery != null ? '?' + rawQuery : "")))).append("\n\n");
         text.append("HTTP/1.1 ").append(response.statusCode()).append('\n');
         response.headers().map().forEach((name, values) -> {
             // How the body was sent is not what the application does
@@ -92,7 +100,8 @@ final class HttpLog {
                 values.forEach(value -> text.append(name).append(": ").append(urls(header(name, value))).append('\n'));
             }
         });
-        text.append('\n').append(body(response)).append("\n\n");
+        text.append('\n').append(body(response.statusCode(), response.headers().firstValue("Content-Type").orElse("text/plain"),
+                response.headers().firstValue("Content-Length").map(length -> length + " bytes of ").orElse(""), response.body())).append("\n\n");
     }
 
     String text() {
@@ -107,19 +116,23 @@ final class HttpLog {
         return SECRET.matcher(name).find() || hidden.has(name);
     }
 
-    /** Without the hidden values of the URLs in the text. */
-    private String urls(String text) {
-        return QUERY_VALUE.matcher(text).replaceAll(pair -> Matcher.quoteReplacement(hidden.has(pair.group(1)) ? pair.group(1) + '=' + HIDDEN : pair.group()));
+    private boolean isSecretValue(String name) {
+        return SECRET_VALUE.matcher(name).find() || hidden.has(name);
     }
 
-    /** Without what the fields of a page are filled in with, where the name is hidden. */
+    /** Without the secret values of the URLs in the text. */
+    String urls(String text) {
+        return QUERY_VALUE.matcher(text).replaceAll(pair -> Matcher.quoteReplacement(isSecretValue(pair.group(1)) ? pair.group(1) + '=' + HIDDEN : pair.group()));
+    }
+
+    /** Without what the fields and the metadata of a page have, where the name is that of a secret. */
     private String fields(String html) {
         return FIELD.matcher(html).replaceAll(field -> {
             var name = NAME.matcher(field.group());
             var tag = field.group();
-            if (name.find() && hidden.has(name.group(1))) {
-                tag = tag.startsWith("<input") ? VALUE.matcher(tag).replaceFirst(" value=\"" + HIDDEN + '"')
-                        : tag.startsWith("<select") ? SELECTED.matcher(tag).replaceAll("")
+            if (name.find() && isSecretValue(name.group(1).replaceAll("^[\"']|[\"']$", ""))) {
+                tag = field.group(1) == null ? VALUE.matcher(tag).replaceAll("$1=\"" + HIDDEN + '"')
+                        : field.group(1).equalsIgnoreCase("select") ? SELECTED.matcher(tag).replaceAll("")
                         : tag.replaceFirst("(?s)>.*</", ">" + Matcher.quoteReplacement(HIDDEN) + "</");
             }
 
@@ -131,7 +144,7 @@ final class HttpLog {
     private void hide(JsonNode json) {
         if (json instanceof ObjectNode object) {
             object.propertyStream().filter(value -> !value.getKey().equals("_links")).toList().forEach(value -> {
-                if (hidden.has(value.getKey()) && !value.getValue().isNull()) {
+                if (isSecretValue(value.getKey()) && !value.getValue().isNull()) {
                     object.put(value.getKey(), HIDDEN);
                 } else {
                     hide(value.getValue());
@@ -146,37 +159,45 @@ final class HttpLog {
         return '\'' + value.replace("'", "'\\''") + '\'';
     }
 
-    private static String header(String name, String value) {
+    private String header(String name, String value) {
         if (name.equalsIgnoreCase("Set-Cookie")) {
             return value.replaceFirst("=[^;]*", "=" + HIDDEN);
+        }
+
+        // What it asks for is no secret
+        if (isSecret(name) && !name.equalsIgnoreCase("WWW-Authenticate")) {
+            return HIDDEN;
         }
 
         return name.equalsIgnoreCase("Location") ? value.replaceFirst("^http://localhost:\\d+(?=/)", HOST) : value;
     }
 
-    private String body(HttpResponse<String> response) {
-        var type = response.headers().firstValue("Content-Type").orElse("text/plain").toLowerCase(Locale.ROOT);
+    /** The body as the log has it, for one who reads why a story failed. */
+    String body(int code, String contentType, String body) {
+        return body(code, contentType, "", body);
+    }
+
+    private String body(int code, String contentType, String length, String body) {
+        var type = contentType.toLowerCase(Locale.ROOT);
         if (!type.startsWith("text/") && !type.contains("json") && !type.contains("xml")) {
-            return "(" + response.headers().firstValue("Content-Length").map(length -> length + " bytes of ").orElse("") + type + ")";
+            return "(" + length + type + ")";
         }
 
-        if (type.contains("json") && !response.body().isBlank()) {
+        if (type.contains("json") && !body.isBlank()) {
             // An item a line, so that a difference is the item and not the whole body
             var json = JsonMapper.shared();
             var writer = json.writerWithDefaultPrettyPrinter();
 
-            var tree = json.readTree(response.body());
+            var tree = json.readTree(body);
             hide(tree);
 
             // The items of a refusal are usually a Map.of, whose order is another one in every run
-            return urls(response.statusCode() < 400
+            return urls(code < 400
                     ? writer.writeValueAsString(tree)
                     : writer.with(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).writeValueAsString(json.treeToValue(tree, Object.class)));
         }
 
-        var html = SECRET_INPUT.matcher(response.body().replace("\r\n", "\n").stripTrailing()).replaceAll("$1" + HIDDEN);
-
-        return fields(urls(html));
+        return fields(urls(body.replace("\r\n", "\n").stripTrailing()));
     }
 
     static List<Exchange> read(String log) {
