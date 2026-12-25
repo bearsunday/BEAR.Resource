@@ -46,7 +46,8 @@ public final class StoryRunner {
         assertThat(response.code()).as("code").isEqualTo(story.code());
         assertThat(response.uri().path()).as("path").isEqualTo(story.path());
         if (!body.isEmpty()) {
-            BodyAssert.assertBody(body, story.body());
+            BodyAssert.assertBody(body, story.body(),
+                    json -> new HttpLog(Map.of(), hidden).body(response.code(), "application/json", json));
         }
 
         var tree = Stree.render(log.flush());

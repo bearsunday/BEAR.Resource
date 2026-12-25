@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test;
 class HttpStoryRunnerTest {
     private final List<String> requests = new ArrayList<>();
     private HttpServer server;
+    private String away = "";
     private HttpStoryRunner user;
 
     @BeforeEach
@@ -83,6 +84,24 @@ class HttpStoryRunnerTest {
                         <a class="goItem" href="/item">next</a>""");
                 case "/fail/500", "/fail/404", "/fail/405", "/fail/409" -> answer(
                         exchange, Integer.parseInt(exchange.getRequestURI().getPath().substring(6)), "text/html", "No");
+                case "/signed" -> {
+                    exchange.getResponseHeaders().add("X-Auth-Token", "s3cret");
+                    exchange.getResponseHeaders().add("X-Phone", "0123");
+                    answer(exchange, 200, "text/html", """
+                            <meta name="_csrf" content="s3cret"/><meta content='s3cret' name='csrf-token'><meta name="viewport" content="wide">
+                            <form class="doSave" method="post" action="/save"><input type="hidden" value="s3cret" name="_csrf"><input name='token' value='s3cret'>
+                            <input name=password value=s3cret><input value='0123' name='phone'><input value="a > b" name="title"></form>
+                            <a class="goItem" href="/item?token=s3cret&amp;tab=a">x</a>""");
+                }
+                case "/session" -> answer(exchange, 200, "application/hal+json", """
+                        {"author": "Ann", "keyword": "tent", "accessToken": "s3cret", "users": [{"password": "s3cret", "phone": "0123"}],
+                         "_links": {"goItem": {"href": "/item?token=s3cret&tab=a"}}}""");
+                case "/away" -> answer(exchange, 200, "text/html",
+                        "<a class=\"goAway\" href=\"" + away + "/there?id=1\">x</a><a class=\"goHome\" href=\"http://" + exchange.getRequestHeaders().getFirst("Host") + "/item\">x</a>");
+                case "/lost" -> {
+                    exchange.getResponseHeaders().add("Location", "https://example.com/?token=s3cret&phone=0123");
+                    answer(exchange, 303, "text/html", "");
+                }
                 case "/refused" -> answer(exchange, 403, "application/hal+json", "{\"message\": \"No\"}");
                 case "/api/hal" -> answer(exchange, 200, "application/hal+json", "{\"_links\": {\"goItem\": {\"href\": \"/api/item\"}}}");
                 case "/api/item" -> answer(exchange, 200, "application/hal+json", "{}");
@@ -234,6 +253,69 @@ class HttpStoryRunnerTest {
         var log = Files.readString(StoryOutput.DIR.resolve("http").resolve("hidden.log"));
         assertThat(log).contains("'guests[0][phone]=***'", "value=\"Kobe\"", "tab=a", "<option>home").doesNotContain("selected");
         assertThat(requests).as("they are sent").contains("GET /guest?partnerPhone=0123");
+    }
+
+    /** The rels, the attributes in any order, and what a program reads instead of a user. */
+    @Test
+    void whatIsSecretIsInNoRecord() throws IOException {
+        var hiding = new HttpStoryRunner(base(), Map.of("Authorization", "Bearer s3cret"), "/kata", Set.of("phone"));
+        var logs = new ArrayList<String>();
+        for (var path : List.of("/signed", "/session")) {
+            hiding.run(new Story("secret", "app://self" + path, 200, path, Map.of(), null, null, null, null, null, false));
+            logs.add(Files.readString(StoryOutput.DIR.resolve("http").resolve("secret.log")));
+        }
+
+        assertThat(logs).allSatisfy(log -> assertThat(log).doesNotContain("s3cret", "0123"));
+        assertThat(logs.get(0)).contains("content=\"wide\"", "value=\"a > b\"", "tab=a");
+        assertThat(logs.get(1)).contains("\"author\" : \"Ann\"", "\"keyword\" : \"tent\"", "tab=a");
+    }
+
+    /** A failed story is written down with the reason. */
+    @Test
+    void norIsItInTheReasonOfAFailure() {
+        var hiding = new HttpStoryRunner(base(), Map.of(), "/kata", Set.of("phone"));
+
+        for (var uri : List.of("app://self/signed#link=self:goNone", "app://self/session#link=self:goNone", "app://self/lost")) {
+            assertThatThrownBy(() -> hiding.follow(uri)).isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("***").hasMessageNotContainingAny("s3cret", "0123");
+        }
+
+        for (var key : List.of("users.0.phone", "users.0.none", "users.5", "users.0.password.x", "none")) {
+            var story = new Story("secret", "app://self/session", 200, "/session", Map.of(key, 1), null, null, null, null, null, false);
+            assertThatThrownBy(() -> hiding.run(story)).isInstanceOf(AssertionError.class)
+                    .hasMessageContaining(key).hasMessageNotContainingAny("s3cret", "0123");
+        }
+    }
+
+    /** A link may lead anywhere; the headers are for the application. */
+    @Test
+    void theHeadersOfTheUserDoNotGoToAnotherServer() throws IOException {
+        var headers = new ArrayList<String>();
+        var other = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        for (var each : List.of(server, other)) {
+            each.createContext(each == server ? "/item" : "/there", exchange -> {
+                headers.add(exchange.getRequestURI() + " " + exchange.getRequestHeaders().getFirst("X-Key"));
+                answer(exchange, 200, "text/html", "x");
+            });
+        }
+
+        other.start();
+        try {
+            away = "http://localhost:" + other.getAddress().getPort();
+            var signedIn = new HttpStoryRunner(base(), Map.of("X-Key", "s3cret", "Cookie", "id=s3cret"));
+            signedIn.run(new Story("away", "app://self/away#link=self:goAway", 200, away + "/there", Map.of(), null, null, null, null, null, false));
+            signedIn.follow("app://self/away#link=self:goHome");
+        } finally {
+            other.stop(0);
+        }
+
+        assertThat(headers).containsExactly("/there?id=1 null", "/item s3cret");
+        assertThat(HttpLog.read(Files.readString(StoryOutput.DIR.resolve("http").resolve("away.log")))).last()
+                .satisfies(exchange -> assertThat(exchange.uri()).hasPath("/there").hasQuery("id=1"));
+    }
+
+    private URI base() {
+        return URI.create("http://localhost:" + server.getAddress().getPort());
     }
 
     @Test

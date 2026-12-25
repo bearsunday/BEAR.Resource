@@ -42,6 +42,7 @@ public final class HttpStoryRunner {
     private final Map<String, String> headers;
     private final String fixtureDir;
     private final Set<String> hidden;
+    private final HttpLog records;
     private @Nullable HttpLog log;
 
     public HttpStoryRunner(URI base, Map<String, String> headers) {
@@ -50,7 +51,7 @@ public final class HttpStoryRunner {
 
     /**
      * @param base with a path when the resources are not at the root, as in {@code http://localhost:8080/api}
-     * @param headers sent with every request
+     * @param headers sent with every request to the scheme, host and port of the base
      * @param fixtureDir the classpath directory the files of a story are read from, as {@link StoryRunner} does
      */
     public HttpStoryRunner(URI base, Map<String, String> headers, String fixtureDir) {
@@ -67,6 +68,7 @@ public final class HttpStoryRunner {
         this.place = base.getRawPath().replaceFirst("/$", "");
         this.fixtureDir = fixtureDir;
         this.headers = Map.copyOf(headers);
+        this.records = new HttpLog(headers, hidden);
     }
 
     /** A response: what the user sees. The path is that of the application, without the path of the base. */
@@ -126,7 +128,7 @@ public final class HttpStoryRunner {
         assertThat(end.code()).as("code of " + end.path()).isEqualTo(story.code());
         assertThat(end.path()).as("path").isEqualTo(story.path());
         if (end.isJson()) {
-            BodyAssert.assertBody(end.view(), story.body());
+            BodyAssert.assertBody(end.view(), story.body(), body -> records.body(end.code(), end.contentType(), body));
         }
 
         return end;
@@ -186,8 +188,13 @@ public final class HttpStoryRunner {
         var fields = fields(query);
         var encoded = encoded(fields);
         var hasBody = !method.equals("GET") && !method.equals("DELETE");
-        var request = HttpRequest.newBuilder(base.resolve(hasBody || encoded.isEmpty() ? path : path + '?' + encoded));
-        headers.forEach(request::setHeader);
+        var uri = base.resolve(hasBody || encoded.isEmpty() ? path : path + '?' + encoded);
+        var own = isOwn(uri);
+        var request = HttpRequest.newBuilder(uri);
+        if (own) {
+            headers.forEach(request::setHeader);
+        }
+
         if (!hasBody) {
             request.method(method, HttpRequest.BodyPublishers.noBody());
         } else if (files.isEmpty()) {
@@ -201,7 +208,7 @@ public final class HttpStoryRunner {
         try {
             var response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
             if (log != null) {
-                log.add(method, path, fields, files, response);
+                log.add(method, path, fields, files, response, own);
             }
 
             return new Page(
@@ -218,11 +225,21 @@ public final class HttpStoryRunner {
         }
     }
 
+    /** Whether it is at the application: a link may lead to any server, and the headers may have what signs the user in. */
+    private boolean isOwn(URI uri) {
+        return base.getScheme().equalsIgnoreCase(uri.getScheme()) && base.getHost().equalsIgnoreCase(uri.getHost()) && port(base) == port(uri);
+    }
+
+    private static int port(URI uri) {
+        return uri.getPort() >= 0 ? uri.getPort() : uri.getScheme().equalsIgnoreCase("https") ? 443 : 80;
+    }
+
     /** The request the link of a step makes, with the query of the story over the fields of the page. */
-    private static Affordance request(LinkStep step, Page current) {
+    private Affordance request(LinkStep step, Page current) {
         var link = current.isJson() ? hal(step.rel(), current) : html(step.rel(), current);
         if (link == null) {
-            throw new AssertionError("%s offers no rel:%s:%n%s".formatted(current.path(), step.rel(), current.view()));
+            throw new AssertionError("%s offers no rel:%s:%n%s".formatted(current.path(), step.rel(),
+                    records.body(current.code(), current.contentType(), current.view())));
         }
 
         var href = Href.parse(link.href());
@@ -271,7 +288,7 @@ public final class HttpStoryRunner {
         }
 
         if (location == null || !location.startsWith("/") || location.startsWith("//")) {
-            throw new AssertionError("%s answered %d with the Location %s; a link follows only a path".formatted(page.path(), page.code(), location));
+            throw new AssertionError("%s answered %d with the Location %s; a link follows only a path".formatted(page.path(), page.code(), location == null ? null : records.urls(location)));
         }
 
         var href = Href.parse(location);
