@@ -123,6 +123,8 @@ abstract class AbstractStoryTest {
             assertThat(client.request(Method.PUT, "app://self/" + path, Map.of("bookingId", SATOS)).code()).as(path).isEqualTo(303);
         }
 
+        assertThat(value(client.get("app://self/booking?bookingId=" + SATOS).content(), "symptoms")).isEqualTo("昨日から喉が痛い");
+
         for (var i = 0; i < 2; i++) {
             assertThat(client.request(Method.PUT, "app://self/booking-cancel", Map.of("bookingId", TAKAHASHIS)).code()).isEqualTo(303);
         }
