@@ -12,11 +12,12 @@
       "slots.1.open": false,
       "slots.2.open": true,
       "slots.11.time": "16:30"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "患者が空いている時間を予約する",
-    "uri": "app://self/slots?date=2026-01-16#link=self:doBook?time=09:00&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "uri": "app://self/slots?date=2026-01-16#link=self:doBook?time=09%3A00&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
     "code": 200,
     "path": "/booking",
     "body": {
@@ -25,18 +26,20 @@
       "patientName": "中村優",
       "phone": "090-2222-3333",
       "status": "booked"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "患者が別の日に移って予約する",
-    "uri": "app://self/slots?date=2026-01-16#link=self:goSlotList?date=2026-01-19,self:doBook?time=14:00&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goSlotList?date=2026-01-19,self:doBook?time=14%3A00&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
     "code": 200,
     "path": "/booking",
     "body": {
       "date": "2026-01-19",
       "time": "14:00",
       "status": "booked"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "患者が休診日を開く",
@@ -46,7 +49,8 @@
     "body": {
       "date": "2026-01-17",
       "slots.#": 0
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "患者が予約を取り消す",
@@ -56,7 +60,8 @@
     "body": {
       "patientName": "高橋美咲",
       "status": "cancelled"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "患者が取り消した時間がまた空く",
@@ -67,53 +72,59 @@
       "date": "2026-01-16",
       "slots.1.time": "09:30",
       "slots.1.open": true
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "患者が埋まった時間を予約しようとして断られる",
-    "uri": "app://self/slots?date=2026-01-16#link=self:doBook?time=09:30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "uri": "app://self/slots?date=2026-01-16#link=self:doBook?time=09%3A30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
     "code": 409,
     "path": "/bookings",
     "body": {
       "message": "その時間は、もう埋まっています。ほかの時間を選んでください",
       "time": "09:30"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "患者が過ぎた時間を予約しようとして断られる",
-    "uri": "app://self/slots?date=2026-01-15#link=self:doBook?time=09:30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "uri": "app://self/slots?date=2026-01-15#link=self:doBook?time=09%3A30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
     "code": 409,
     "path": "/bookings",
     "body": {
       "message": "その時間は、もう過ぎています"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "患者が先すぎる日を予約しようとして断られる",
-    "uri": "app://self/slots?date=2026-02-16#link=self:doBook?time=09:30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "uri": "app://self/slots?date=2026-02-16#link=self:doBook?time=09%3A30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
     "code": 409,
     "path": "/bookings",
     "body": {
       "message": "予約は 30 日先まで受け付けています"
-    }
+    },
+    "apiOnly": true
   },
   {
     "name": "患者が診療時間の外を予約しようとして断られる",
-    "uri": "app://self/slots?date=2026-01-16#link=self:doBook?time=12:30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "uri": "app://self/slots?date=2026-01-16#link=self:doBook?time=12%3A30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
     "code": 400,
     "path": "/bookings",
     "body": {
       "message": "診療時間ではありません"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "患者が名前を書かずに断られる",
-    "uri": "app://self/slots?date=2026-01-16#link=self:doBook?time=09:00&patientName=&phone=090-2222-3333",
+    "uri": "app://self/slots?date=2026-01-16#link=self:doBook?time=09%3A00&patientName=&phone=090-2222-3333",
     "code": 400,
     "path": "/bookings",
     "body": {
       "errors.0.field": "patientName"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "患者が来院したあとの予約を取り消そうとして断られる",
@@ -123,7 +134,8 @@
     "body": {
       "message": "来院したあとの予約は、取り消せません",
       "status": "arrived"
-    }
+    },
+    "apiOnly": true
   },
   {
     "name": "患者が無い予約を開いて断られる",
@@ -132,7 +144,8 @@
     "path": "/booking",
     "body": {
       "message": "その予約は見つかりません"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "受付が今日の予約を時刻の順に見る",
@@ -147,7 +160,8 @@
       "bookings.1.status": "arrived",
       "bookings.2.time": "14:00",
       "bookings.2.phone": "090-1111-0003"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "受付が来た人を受け付けて診察を終える",
@@ -158,7 +172,8 @@
       "date": "2026-01-15",
       "bookings.2.patientName": "佐藤健",
       "bookings.2.status": "finished"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "受付が電話を受けて予約を取り消す",
@@ -168,7 +183,8 @@
     "body": {
       "patientName": "佐藤健",
       "status": "cancelled"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "受付が明日の予約を見る",
@@ -179,7 +195,8 @@
       "date": "2026-01-16",
       "bookings.#": 1,
       "bookings.0.patientName": "高橋美咲"
-    }
+    },
+    "apiOnly": false
   },
   {
     "name": "受付が明日の予約を来院にしようとして断られる",
@@ -189,7 +206,8 @@
     "body": {
       "message": "今日の予約ではありません",
       "status": "booked"
-    }
+    },
+    "apiOnly": true
   },
   {
     "name": "受付が来ていない人の診察を終えようとして断られる",
@@ -199,6 +217,7 @@
     "body": {
       "message": "まだ来院していません",
       "status": "booked"
-    }
+    },
+    "apiOnly": false
   }
 ]

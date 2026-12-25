@@ -1,0 +1,34 @@
+package clinic;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.ArrayList;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
+
+@TestPropertySource(properties = "spring.datasource.url="
+        + "jdbc:sqlite:target/story.sqlite3?foreign_keys=on&transaction_mode=IMMEDIATE&busy_timeout=5000")
+class StoryOnSqlTest extends AbstractStoryTest {
+    @Test
+    void oneOfManyAtOnceGetsTheSlot() throws Exception {
+        try (var pool = Executors.newFixedThreadPool(8)) {
+            var ready = new CountDownLatch(8);
+            var calls = IntStream.range(0, 8).mapToObj(i -> (Callable<Integer>) () -> {
+                ready.countDown();
+                ready.await();
+
+                return book("2026-01-16", "09:00").code();
+            }).toList();
+            var codes = new ArrayList<Integer>();
+            for (var answer : pool.invokeAll(calls)) {
+                codes.add(answer.get());
+            }
+
+            assertThat(codes).containsOnly(201, 409).containsOnlyOnce(201);
+        }
+    }
+}

@@ -1,0 +1,36 @@
+:root { --text: #1f1f1f; --muted: #6b6b6b; --border: #e2e2e2; --surface: #fafafa; --action: #1d5f5a; --danger: #b3261e; }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: var(--text); font: 15px/1.7 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+a { color: var(--action); }
+body > header { display: flex; gap: 1rem; justify-content: space-between; align-items: center; padding: 0.6rem 1.5rem; background: var(--surface); border-bottom: 1px solid var(--border); }
+body > header > a:first-child { font-weight: 700; font-size: 1.1rem; text-decoration: none; }
+main { max-width: 48rem; margin: 1.5rem auto 4rem; padding: 0 1.5rem; }
+h1 { font-size: 1.6rem; }
+.days { display: flex; gap: 1.5rem; align-items: baseline; margin: 1rem 0; }
+.days time { font-weight: 700; font-size: 1.15rem; }
+form { margin: 1.25rem 0; padding: 1rem; border: 1px solid var(--border); border-radius: 8px; }
+td form { margin: 0; padding: 0; border: 0; }
+label { display: block; margin-bottom: 0.75rem; font-weight: 600; font-size: 0.9rem; }
+input[type=text], input[type=tel], textarea { display: block; width: 100%; margin-top: 0.25rem; padding: 0.5rem; border: 1px solid #b5b5b5; border-radius: 6px; font: inherit; font-weight: 400; }
+fieldset { margin: 0 0 1rem; padding: 0; border: 0; }
+legend { margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }
+.slots legend { grid-column: 1 / -1; }
+.slot { display: flex; gap: 0.5rem; align-items: center; margin: 0; padding: 0.5rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; font-weight: 400; cursor: pointer; }
+.slot:has(:checked) { border-color: var(--action); background: #eef6f5; font-weight: 600; }
+.slot.taken { color: var(--muted); background: var(--surface); text-decoration: line-through; cursor: default; }
+button { padding: 0.5rem 1.1rem; border: 0; border-radius: 6px; background: var(--action); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.doCancelBooking button { background: var(--danger); }
+dl > div { display: grid; grid-template-columns: 9rem 1fr; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+dt { color: var(--muted); }
+dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+[data-status] { font-weight: 600; }
+[data-status=arrived] { color: var(--action); }
+[data-status=cancelled] { color: var(--danger); }
+[data-status=finished] { color: var(--muted); }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.5rem; text-align: left; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+th { color: var(--muted); font-weight: 400; white-space: nowrap; }
+[role=alert], .notice { margin: 1rem 0; padding: 0.75rem 1rem; border-left: 4px solid var(--danger); background: #fdf1f0; list-style: none; }
+.notice { border-color: var(--muted); background: var(--surface); }
+@media (max-width: 36rem) { dl > div { grid-template-columns: 1fr; } }

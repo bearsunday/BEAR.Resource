@@ -1,0 +1,21 @@
+package clinic.resource.page;
+
+import bear.resource.Method;
+import bear.resource.Resource;
+import bear.resource.ResourceClient;
+import bear.resource.ResourceUri;
+import org.jspecify.annotations.Nullable;
+
+@ResourceUri("page://self/bookings")
+class BookingsPage {
+    private final ResourceClient client;
+
+    BookingsPage(ResourceClient client) {
+        this.client = client;
+    }
+
+    Resource<Object> onPost(@Nullable String date, @Nullable String time, @Nullable String patientName, @Nullable String phone) {
+        return Answer.to(client, Method.POST, "app://self/bookings", Answer.form(
+                "date", date, "time", time, "patientName", patientName, "phone", phone));
+    }
+}

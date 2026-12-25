@@ -1,0 +1,23 @@
+package clinic.domain;
+
+import bear.mediaquery.DbQuery;
+import java.time.LocalDate;
+
+/** Every write names the state it starts from, and answers 0 when it was another. */
+public interface BookingCommand {
+    /** Nothing when the slot is taken. */
+    @DbQuery("booking_add")
+    int add(String bookingId, LocalDate date, String time, String patientName, String phone);
+
+    /** Only while it is booked. */
+    @DbQuery("booking_cancel")
+    int cancel(String bookingId);
+
+    /** Only a booking of today. */
+    @DbQuery("booking_arrive")
+    int arrive(String bookingId, LocalDate today);
+
+    /** Only after the patient arrived. */
+    @DbQuery("booking_finish")
+    int finish(String bookingId);
+}
