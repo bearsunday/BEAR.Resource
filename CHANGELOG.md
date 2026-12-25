@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- The HAL `self` link of a POST, PUT, PATCH or DELETE response has only the query `onGet` takes. It repeated every value the request was sent, a password included. A reverse linker still gets them all, to expand a route such as `/user/{id}`.
+
 ## [1.37.1] - 2026-12-16
 
 ### Fixed
