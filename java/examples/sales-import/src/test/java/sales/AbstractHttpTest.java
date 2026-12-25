@@ -3,7 +3,6 @@ package sales;
 import bear.resource.UploadedFile;
 import bear.resource.story.HttpStoryRunner;
 import bear.resource.story.HttpStoryRunner.Page;
-import java.net.URI;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -47,7 +46,7 @@ abstract class AbstractHttpTest {
         data.reset();
         clock.reset();
         ids.reset();
-        manager = new HttpStoryRunner(URI.create("http://localhost:" + port + (accept().contains("hal") ? "/api" : "")), Map.of("Accept", accept()));
+        manager = ApiUser.of(port, accept());
     }
 
     Page upload(UploadedFile file) {
