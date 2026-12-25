@@ -1,8 +1,11 @@
-# BEAR for Spring（試作）
+# BEAR.Resource-Java
 
-Spring の開発者が、Spring を離れずに BEAR の考え方で作れるかを確かめる試作です。BEAR.Resource の移植ではありません。
+Spring Boot の上で、BEAR の考え方でアプリを作るライブラリです。情報に URI の名前を付け、つながりを宣言します。人が合意したストーリーが、そのままテストになり、テストが見たことが、人の読む文書（Story Docs）になります。公開前の版です。
 
-題材は [BEAR.Kata](https://github.com/bearsunday/BEAR.Kata/tree/1.x/examples/apps) の 4 つのアプリと、[MyVendor.StreetNotices](https://github.com/bearsunday/MyVendor.StreetNotices)（`106ca99`）です。PHP 版のあるものは、そのストーリーの行（ToDo 17 件、稟議 60 件、売上の取り込み 20 件、商店街のお知らせ 31 件）を、PHP 版の golden と JSON Schema で判定します。
+- **できあがる物を見る:** [社内の稟議の Story Docs](examples/approval/docs/stories/index.md)
+- **なぜ作ったか、測った結果:** [`whitepaper.md`](whitepaper.md)
+- **始める:** [`tutorial.md`](tutorial.md)。今ある Spring の画面に Story Docs だけを足すなら[こちら](story/README.md#リソースを使わないアプリに足す)
+- **書き方:** [`kata.md`](kata.md)。作りながら分かったことは [`journal.md`](journal.md)
 
 ```java
 @ResourceUri("app://self/todo")
@@ -22,7 +25,7 @@ class TodoResource {
 }
 ```
 
-はじめての人は [`tutorial.md`](tutorial.md) から。書き方は [`kata.md`](kata.md) に、作りながら分かったことは [`journal.md`](journal.md) にあります。
+題材は [BEAR.Kata](https://github.com/bearsunday/BEAR.Kata/tree/1.x/examples/apps) の 4 つのアプリと、[MyVendor.StreetNotices](https://github.com/bearsunday/MyVendor.StreetNotices)（`106ca99`）です。PHP 版のあるものは、そのストーリーの行（ToDo 17 件、稟議 60 件、売上の取り込み 20 件、商店街のお知らせ 31 件）を、PHP 版の golden と JSON Schema で判定します。
 
 ## `@RestController` と何が違うか
 
@@ -36,7 +39,7 @@ class TodoResource {
 | 受け取る値と返す形 | 引数の型と Bean Validation。返す形は型から文書にする | 引数の型と JSON Schema。返す形も実行時に検査する |
 | テスト | URL を呼び、結果を比べる | リンクの名前をたどる。同じ 1 本を API でも画面でも使う |
 
-行数と正しさでは、差は付きませんでした（[比較](#ふつうの-spring-で書いたものとの比較)）。詳しい説明と測った結果は [`whitepaper.md`](whitepaper.md) にあります。
+行数と正しさでは、差は付きませんでした（[比較](#ふつうの-spring-で書いたものとの比較)）。
 
 **向かないもの:**
 

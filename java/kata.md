@@ -1,4 +1,4 @@
-# BEAR for Spring の型（Kata）
+# BEAR.Resource-Java の型（Kata）
 
 Spring Boot のアプリを、BEAR の考え方で書くときの型です。例は、動いているアプリのものです。ToDo（[`todo-bear`](examples/todo-bear) と [`todo-domain`](examples/todo-domain)）、稟議（[`approval`](examples/approval)）、売上の取り込み（[`sales-import`](examples/sales-import)）の 3 つがあり、どれも PHP 版と同じ golden を通ります。
 

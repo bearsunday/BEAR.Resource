@@ -1,8 +1,8 @@
 # チュートリアル: 終わった ToDo に印を付ける
 
-Spring Boot の空のプロジェクトから始めて、ストーリー 1 本を BEAR for Spring で作ります。終わりには、リソース、リンク、SQL、画面、ストーリーのテストが動きます。BEAR の知識は要りません。
+Spring Boot の空のプロジェクトから始めて、ストーリー 1 本を BEAR.Resource-Java で作ります。終わりには、リソース、リンク、SQL、画面、ストーリーのテストが動きます。BEAR の知識は要りません。
 
-JDK 21 と Maven を使います。BEAR for Spring はまだ公開リポジトリに無いので、最初にこのディレクトリ（`java/`）で手元に入れます。
+JDK 21 と Maven を使います。BEAR.Resource-Java はまだ公開リポジトリに無いので、最初にこのディレクトリ（`java/`）で手元に入れます。
 
 ```bash
 mvn install -DskipTests -pl core,spring-boot-starter,media-query,story -am
