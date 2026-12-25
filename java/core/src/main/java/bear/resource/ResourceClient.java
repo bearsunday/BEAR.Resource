@@ -154,7 +154,7 @@ public final class ResourceClient {
     }
 
     private Response crawl(String name, Response current) {
-        return new Crawler(name, registry, options.trees, options.converter, uri -> invoke(Method.GET, uri)).tree(current);
+        return new Crawler(name, registry, options, uri -> invoke(Method.GET, uri)).tree(current);
     }
 
     /** As in a tree: what is not there is null or an empty list, and any other refusal is the answer. */

@@ -16,12 +16,14 @@ import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.concurrent.Executor;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
 import org.jspecify.annotations.Nullable;
@@ -36,30 +38,12 @@ final class CacheInterceptor implements MethodInterceptor {
     private final ObjectProvider<ResourceCache> caches;
     private final ObjectProvider<ResourceRegistry> registry;
     private final ObjectProvider<ResourceClient.Options> options;
-    private final ThreadLocal<@Nullable Reading> current = new ThreadLocal<>();
 
     CacheInterceptor(
             ObjectProvider<ResourceCache> caches, ObjectProvider<ResourceRegistry> registry, ObjectProvider<ResourceClient.Options> options) {
         this.caches = caches;
         this.registry = registry;
         this.options = options;
-    }
-
-    /** A state that is being read, and what it has been found to depend on. */
-    private static final class Reading {
-        private final Map<String, String> versions = new HashMap<>();
-        private boolean shareable = true;
-        private boolean complete = true;
-
-        void dependOn(Map<String, String> others) {
-            // The first version stays: when a tag was purged between two reads, the state is out of date
-            others.forEach(versions::putIfAbsent);
-        }
-
-        void cannotShare() {
-            shareable = false;
-            complete = false;
-        }
     }
 
     @Override
@@ -118,7 +102,7 @@ final class CacheInterceptor implements MethodInterceptor {
             return invocation.proceed();
         }
 
-        var outer = current.get();
+        var outer = Reading.current();
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             // It may see its own writes, which nobody else may, or not see what has been committed since it began
             if (outer != null) {
@@ -133,8 +117,7 @@ final class CacheInterceptor implements MethodInterceptor {
         var kept = cache.find(key);
         if (kept != null) {
             if (outer != null) {
-                outer.dependOn(kept.versions());
-                outer.complete &= kept.complete();
+                outer.include(kept.versions(), kept.complete());
             }
 
             return kept.resource();
@@ -142,13 +125,14 @@ final class CacheInterceptor implements MethodInterceptor {
 
         var reading = new Reading();
         reading.dependOn(cache.versions(key.tags()));
-        var own = reading.versions.size();
+        var own = reading.versions().size();
         var purges = cache.purges();
-        current.set(reading);
+        var onlyEmbedsMayNotBeShared = false;
+        Reading.setCurrent(reading);
         try {
             var result = invocation.proceed();
             if (!(result instanceof Resource<?> resource) || resource.isError()) {
-                reading.complete = false;
+                reading.isIncomplete();
 
                 return result;
             }
@@ -157,33 +141,33 @@ final class CacheInterceptor implements MethodInterceptor {
                 reading.cannotShare();
             }
 
-            if (!reading.shareable) {
+            if (!reading.isShareable()) {
                 return result;
             }
 
             // What is embedded is not in this state, so it only decides about the ETag
             dependOnDeclared(cache, invocation.getMethod(), resource, arguments, reading);
             readEmbeds(cache, invocation.getMethod().getAnnotationsByType(Embed.class), resource, arguments, reading);
-            var entry = new Entry(resource.code(), headers(resource, reading.complete), resource.body(),
-                    Map.copyOf(reading.versions), reading.complete);
+            var versions = reading.versions();
+            var complete = reading.isComplete();
+            var entry = new Entry(resource.code(), headers(resource, complete), resource.body(), versions, complete);
             // What was found to depend on only while it was read may have been purged since: the version is then the new
             // one, and what was read before it the old state
-            if (reading.versions.size() == own || cache.purges().equals(purges)) {
+            if (versions.size() == own || cache.purges().equals(purges)) {
                 cache.keep(key, entry);
             }
 
-            reading.shareable = true;
+            onlyEmbedsMayNotBeShared = true;
 
             return entry.resource();
         } finally {
-            if (outer == null) {
-                current.remove();
-            } else {
-                current.set(outer);
+            Reading.setCurrent(outer);
+            if (outer != null) {
                 // Also of a refused request: a 404 that was embedded can become a 200
-                outer.dependOn(reading.versions);
-                outer.complete &= reading.complete;
-                outer.shareable &= reading.shareable;
+                outer.include(reading.versions(), reading.isComplete());
+                if (!onlyEmbedsMayNotBeShared && !reading.isShareable()) {
+                    outer.cannotShare();
+                }
             }
         }
     }
@@ -200,7 +184,8 @@ final class CacheInterceptor implements MethodInterceptor {
     }
 
     /**
-     * Requests the embeds before the client does, which then finds them kept: the ETag has to change when they do.
+     * Requests the embeds before the client does, which then finds them kept: the ETag has to change when they do. With an
+     * executor for the embeds, at once.
      *
      * <p>An observer is not told: the log of a request is the same with and without a cache.
      */
@@ -211,19 +196,43 @@ final class CacheInterceptor implements MethodInterceptor {
 
         var values = new HashMap<>(BodyValues.of(resource.content()));
         values.putAll(arguments);
+        var uris = new LinkedHashSet<AppUri>();
         for (var embed : embeds) {
             var template = LinkTemplate.parse(embed.src());
             if (cache.keeps(template.base())) {
-                new ResourceClient(registry.getObject(), unobserved(options.getObject()))
-                        .request(Method.GET, template.base(), template.expand(values).query());
+                uris.add(template.expand(values));
             } else {
-                reading.complete = false;
+                reading.isIncomplete();
             }
+        }
+
+        if (!uris.isEmpty()) {
+            var own = options.getObject();
+            var client = new ResourceClient(registry.getObject(), new ResourceClient.Options(
+                    own.policy(), own.converter(), ResourceObserver.NONE, own.trees(), STATE_IS_READ));
+            Read.all(uris.stream().map(uri -> (Runnable) () -> readState(client, uri)).toList(), own.embeds());
         }
     }
 
-    private static ResourceClient.Options unobserved(ResourceClient.Options options) {
-        return new ResourceClient.Options(options.policy(), options.converter(), ResourceObserver.NONE, options.trees(), Runnable::run);
+    /** Its own embeds have been read where its state was, so the client need not go on to them. */
+    private static void readState(ResourceClient client, AppUri uri) {
+        try {
+            client.request(Method.GET, uri.base(), uri.query());
+        } catch (StateIsRead e) {
+            // It is kept now
+        }
+    }
+
+    private static final Executor STATE_IS_READ = embed -> {
+        throw new StateIsRead();
+    };
+
+    private static final class StateIsRead extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        StateIsRead() {
+            super(null, null, false, false);
+        }
     }
 
     private static Map<String, String> headers(Resource<?> resource, boolean complete) {

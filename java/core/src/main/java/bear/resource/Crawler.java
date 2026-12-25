@@ -26,6 +26,7 @@ final class Crawler {
     private final ResourceRegistry registry;
     private final BodyTree trees;
     private final ParameterConverter converter;
+    private final ResourceObserver observer;
     private final Function<AppUri, Response> get;
     private final Map<Source, Node> nodes = new HashMap<>();
     private final Map<Source, @Nullable Object> grown = new HashMap<>();
@@ -60,11 +61,12 @@ final class Crawler {
         }
     }
 
-    Crawler(String name, ResourceRegistry registry, BodyTree trees, ParameterConverter converter, Function<AppUri, Response> get) {
+    Crawler(String name, ResourceRegistry registry, ResourceClient.Options options, Function<AppUri, Response> get) {
         this.name = name;
         this.registry = registry;
-        this.trees = trees;
-        this.converter = converter;
+        this.trees = options.trees();
+        this.converter = options.converter();
+        this.observer = options.observer();
         this.get = get;
     }
 
@@ -137,11 +139,14 @@ final class Crawler {
             level.add(node);
         }
 
-        batches.forEach((loader, uris) -> registry.loader(loader).load(uris, converter).forEach((uri, body) -> {
-            var node = new Node(trees.of(body), body, body == null ? List.of() : branches(uri, Method.GET));
-            nodes.put(new Source(loader, uri), node);
-            level.add(node);
-        }));
+        batches.forEach((loader, uris) -> {
+            observer.loaderRequest(List.copyOf(uris));
+            registry.loader(loader).load(uris, converter).forEach((uri, body) -> {
+                var node = new Node(trees.of(body), body, body == null ? List.of() : branches(uri, Method.GET));
+                nodes.put(new Source(loader, uri), node);
+                level.add(node);
+            });
+        });
 
         return level;
     }
