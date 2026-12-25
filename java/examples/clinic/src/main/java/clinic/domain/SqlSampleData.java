@@ -29,9 +29,9 @@ class SqlSampleData implements SampleData {
         transaction.executeWithoutResult(status -> {
             jdbc.sql("DELETE FROM bookings").update();
             for (var booking : data.bookings()) {
-                jdbc.sql("INSERT INTO bookings (id, doctor_id, date, time, patient_name, phone, status) VALUES (?, ?, ?, ?, ?, ?, ?)")
+                jdbc.sql("INSERT INTO bookings (id, doctor_id, date, time, patient_name, phone, symptoms, medicine, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
                         .params(booking.bookingId(), booking.doctorId(), booking.date().toString(), booking.time(), booking.patientName(),
-                                booking.phone(), booking.status().name().toLowerCase(Locale.ROOT))
+                                booking.phone(), booking.symptoms(), booking.medicine(), booking.status().name().toLowerCase(Locale.ROOT))
                         .update();
             }
         });

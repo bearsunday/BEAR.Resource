@@ -12,6 +12,8 @@
     "time",
     "patientName",
     "phone",
+    "symptoms",
+    "medicine",
     "status"
   ],
   "properties": {
@@ -45,6 +47,20 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 20
+    },
+    "symptoms": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
+    },
+    "medicine": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
     },
     "status": {
       "type": "string",

@@ -20,7 +20,7 @@
   },
   {
     "name": "患者が空いている時間を予約する",
-    "uri": "app://self/slots?date=2026-01-16#link=self:doBook?time=09%3A00&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=09%3A00,self:doBook?patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333&symptoms=%E7%86%B1%E3%81%8C%E3%81%82%E3%82%8B",
     "code": 200,
     "path": "/booking",
     "body": {
@@ -29,13 +29,15 @@
       "patientName": "中村優",
       "phone": "090-2222-3333",
       "status": "booked",
-      "doctorName": "桜井先生"
+      "doctorName": "桜井先生",
+      "symptoms": "熱がある",
+      "medicine": null
     },
     "apiOnly": false
   },
   {
     "name": "患者がもう一人の医師を選んで予約する",
-    "uri": "app://self/slots?date=2026-01-16#link=self:goSlotList?doctorId=2,self:doBook?time=09%3A30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goSlotList?doctorId=2,self:goQuestionnaire?time=09%3A30,self:doBook?patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333&symptoms=%E7%86%B1%E3%81%8C%E3%81%82%E3%82%8B",
     "code": 200,
     "path": "/booking",
     "body": {
@@ -48,7 +50,7 @@
   },
   {
     "name": "患者が別の日に移って予約する",
-    "uri": "app://self/slots?date=2026-01-16#link=self:goSlotList?date=2026-01-19,self:doBook?time=14%3A00&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goSlotList?date=2026-01-19,self:goQuestionnaire?time=14%3A00,self:doBook?patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333&symptoms=%E7%86%B1%E3%81%8C%E3%81%82%E3%82%8B",
     "code": 200,
     "path": "/booking",
     "body": {
@@ -94,8 +96,19 @@
     "apiOnly": false
   },
   {
-    "name": "患者が埋まった時間を予約しようとして断られる",
-    "uri": "app://self/slots?date=2026-01-16#link=self:doBook?time=09%3A30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "name": "患者が埋まった時間を選んで断られる",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=09%3A30",
+    "code": 409,
+    "path": "/questionnaire",
+    "body": {
+      "message": "その時間は、もう埋まっています。ほかの時間を選んでください",
+      "time": "09:30"
+    },
+    "apiOnly": false
+  },
+  {
+    "name": "患者が問診票を書いている間に時間を取られて断られる",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=09%3A00,self:doBook?time=09%3A30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333&symptoms=%E7%86%B1%E3%81%8C%E3%81%82%E3%82%8B",
     "code": 409,
     "path": "/bookings",
     "body": {
@@ -115,30 +128,30 @@
     "apiOnly": false
   },
   {
-    "name": "患者が過ぎた時間を予約しようとして断られる",
-    "uri": "app://self/slots?date=2026-01-15#link=self:doBook?time=09%3A30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "name": "患者が過ぎた時間を選んで断られる",
+    "uri": "app://self/slots?date=2026-01-15#link=self:goQuestionnaire?time=09%3A30",
     "code": 409,
-    "path": "/bookings",
+    "path": "/questionnaire",
     "body": {
       "message": "その時間は、もう過ぎています"
     },
     "apiOnly": false
   },
   {
-    "name": "患者が先すぎる日を予約しようとして断られる",
-    "uri": "app://self/slots?date=2026-02-16#link=self:doBook?time=09%3A30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "name": "患者が先すぎる日を選んで断られる",
+    "uri": "app://self/slots?date=2026-02-16#link=self:goQuestionnaire?time=09%3A30",
     "code": 409,
-    "path": "/bookings",
+    "path": "/questionnaire",
     "body": {
       "message": "予約は 30 日先まで受け付けています"
     },
     "apiOnly": true
   },
   {
-    "name": "患者が診療時間の外を予約しようとして断られる",
-    "uri": "app://self/slots?date=2026-01-16#link=self:doBook?time=12%3A30&patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333",
+    "name": "患者が診療時間の外を選んで断られる",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=12%3A30",
     "code": 400,
-    "path": "/bookings",
+    "path": "/questionnaire",
     "body": {
       "message": "診療時間ではありません"
     },
@@ -146,11 +159,21 @@
   },
   {
     "name": "患者が名前を書かずに断られる",
-    "uri": "app://self/slots?date=2026-01-16#link=self:doBook?time=09%3A00&patientName=&phone=090-2222-3333",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=09%3A00,self:doBook?patientName=&phone=090-2222-3333&symptoms=%E7%86%B1%E3%81%8C%E3%81%82%E3%82%8B",
     "code": 400,
     "path": "/bookings",
     "body": {
       "errors.0.field": "patientName"
+    },
+    "apiOnly": false
+  },
+  {
+    "name": "患者が症状を書かずに断られる",
+    "uri": "app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=09%3A00,self:doBook?patientName=%E4%B8%AD%E6%9D%91%E5%84%AA&phone=090-2222-3333&symptoms=",
+    "code": 400,
+    "path": "/bookings",
+    "body": {
+      "errors.0.field": "symptoms"
     },
     "apiOnly": false
   },
@@ -204,6 +227,29 @@
       "date": "2026-01-15",
       "bookings.2.patientName": "佐藤健",
       "bookings.2.status": "finished"
+    },
+    "apiOnly": false
+  },
+  {
+    "name": "受付が来た人の問診票を読む",
+    "uri": "app://self/day#link=self:goBooking?bookingId=b0c00003-3c1f-4d52-8a90-5b7e1f2a0003",
+    "code": 200,
+    "path": "/booking",
+    "body": {
+      "patientName": "佐藤健",
+      "symptoms": "昨日から喉が痛い",
+      "medicine": "花粉症の薬"
+    },
+    "apiOnly": false
+  },
+  {
+    "name": "受付が問診票の無い予約を開く",
+    "uri": "app://self/day#link=self:goBooking?bookingId=b0c00002-3c1f-4d52-8a90-5b7e1f2a0002",
+    "code": 200,
+    "path": "/booking",
+    "body": {
+      "patientName": "鈴木一郎",
+      "symptoms": null
     },
     "apiOnly": false
   },

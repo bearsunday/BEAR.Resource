@@ -71,9 +71,27 @@ abstract class AbstractPageTest {
 
     @Test
     void theCopyShowsWhatWasWritten() {
-        var page = html(browser().follow("app://self/slots?date=2026-01-16#link=self:doBook?time=09%3A00&patientName=%3Cb%3E&phone=090-2222-3333"));
+        var page = html(browser().follow("app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=09%3A00,self:doBook?patientName=%3Cb%3E&phone=090-2222-3333&symptoms=%E7%86%B1%0D%0A%3Ci%3E&medicine=%E3%80%80"));
 
-        assertThat(page.select("dd").eachText()).containsExactly("2026-01-16 (金) 09:00", "桜井先生", "<b>", "090-2222-3333", "予約");
+        assertThat(page.select("dd").eachText()).containsExactly("2026-01-16 (金) 09:00", "桜井先生", "<b>", "090-2222-3333", "熱 <i>", "予約");
+    }
+
+    /** The links of a page are written by hand, so nothing but this notices one that forgets the doctor. */
+    @Test
+    void everyPageLeadsBackToTheSameDoctor() {
+        var chosen = Map.of("doctorId", "2", "date", "2026-01-16", "time", "09:30");
+        assertThat(html(browser().send("GET", "/slots", chosen)).select(".days a.goSlotList").eachAttr("href")).allMatch(href -> href.contains("doctorId=2"));
+        assertThat(html(browser().send("GET", "/questionnaire", chosen)).select("main a.goSlotList").attr("href")).contains("doctorId=2");
+        assertThat(html(browser().send("GET", "/booking", Map.of("bookingId", AbstractStoryTest.WATANABES))).select("main a.goSlotList").attr("href"))
+                .contains("doctorId=2");
+    }
+
+    @Test
+    void theQuestionnaireIsReadWithTheBooking() {
+        assertThat(html(browser().send("GET", "/booking", Map.of("bookingId", AbstractStoryTest.SATOS))).select(".symptoms, .medicine").eachText())
+                .containsExactly("昨日から喉が痛い", "花粉症の薬");
+        assertThat(html(browser().send("GET", "/booking", Map.of("bookingId", AbstractStoryTest.TAKAHASHIS))).select(".symptoms, .medicine").eachText())
+                .containsExactly("問診票はありません");
     }
 
     @Test
@@ -89,10 +107,13 @@ abstract class AbstractPageTest {
 
     @Test
     void whatIsMissingIsTold() {
-        var page = browser().follow("app://self/slots?date=2026-01-16#link=self:doBook?patientName=%E3%80%80&phone=x");
+        var page = browser().follow("app://self/slots?date=2026-01-16#link=self:goQuestionnaire?time=09%3A00,self:doBook?patientName=%E3%80%80&phone=x&symptoms=");
 
         assertThat(page.code()).isEqualTo(400);
-        assertThat(html(page).select("[role=alert] li").eachText()).contains("時間を選んでください");
+        assertThat(html(page).select("[role=alert] li").eachText()).containsExactlyInAnyOrder(
+                "名前を入れてください（50 文字まで）", "電話番号を入れてください（例: 090-1234-5678）", "今の症状を入れてください（500 文字まで）");
+        assertThat(html(browser().follow("app://self/slots?date=2026-01-16#link=self:goQuestionnaire")).select("[role=alert]").text())
+                .isEqualTo("時間を選んでください");
     }
 
     @Test

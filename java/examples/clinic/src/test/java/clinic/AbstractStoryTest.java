@@ -29,6 +29,9 @@ abstract class AbstractStoryTest {
     static final String SATOS = "b0c00003-3c1f-4d52-8a90-5b7e1f2a0003";
     static final String TAKAHASHIS = "b0c00005-3c1f-4d52-8a90-5b7e1f2a0005";
 
+    /** With the second doctor. */
+    static final String WATANABES = "b0c00007-3c1f-4d52-8a90-5b7e1f2a0007";
+
     @Autowired
     private ResourceRegistry registry;
 
@@ -65,7 +68,7 @@ abstract class AbstractStoryTest {
     }
 
     static void assertBody(Object body, Story story) {
-        story.body().forEach((path, expected) -> assertThat(value(body, path)).as(path).isEqualTo(String.valueOf(expected)));
+        story.body().forEach((path, expected) -> assertThat(value(body, path)).as(path).isEqualTo(expected == null ? "" : String.valueOf(expected)));
     }
 
     /** "slots.0.time" and, for how many there are, "slots.#". */
@@ -86,7 +89,7 @@ abstract class AbstractStoryTest {
 
     Response book(String date, String time) {
         return client.request(Method.POST, "app://self/bookings", Map.of(
-                "doctorId", 1, "date", date, "time", time, "patientName", "中村優", "phone", "090-2222-3333"));
+                "doctorId", 1, "date", date, "time", time, "patientName", "中村優", "phone", "090-2222-3333", "symptoms", "熱"));
     }
 
     /** 30 days ahead is a Saturday, so the last day is the Friday before it. */
@@ -95,6 +98,14 @@ abstract class AbstractStoryTest {
         assertThat(book("2026-02-13", "16:30").code()).isEqualTo(201);
         assertThat(book("2026-02-14", "16:30").code()).isEqualTo(400);
         assertThat(book("2026-02-16", "16:30").code()).isEqualTo(409);
+    }
+
+    @Test
+    void theSlotsAreThoseOfOneDoctor() {
+        assertThat(value(client.get("app://self/slots?date=2026-01-16&doctorId=2").content(), "slots.1.open")).isEqualTo("true");
+        var back = client.get("app://self/booking?bookingId=" + WATANABES + "#link=self:goSlotList").content();
+        assertThat(value(back, "doctorName")).isEqualTo("佐々木先生");
+        assertThat(value(back, "slots.6.open")).isEqualTo("false");
     }
 
     @Test

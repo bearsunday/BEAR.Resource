@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Questionnaire",
+  "description": "The slot a patient answers the questionnaire for.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "doctorId",
+    "doctorName",
+    "date",
+    "time"
+  ],
+  "properties": {
+    "doctorId": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "doctorName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    }
+  }
+}

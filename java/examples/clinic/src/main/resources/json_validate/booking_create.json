@@ -8,7 +8,8 @@
     "date",
     "time",
     "patientName",
-    "phone"
+    "phone",
+    "symptoms"
   ],
   "properties": {
     "doctorId": {
@@ -31,6 +32,18 @@
     "phone": {
       "type": "string",
       "pattern": "^0[0-9]{1,4}-?[0-9]{1,4}-?[0-9]{3,4}$"
+    },
+    "symptoms": {
+      "type": "string",
+      "maxLength": 500,
+      "pattern": "[^\\s\\u3000]"
+    },
+    "medicine": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 500
     }
   }
 }

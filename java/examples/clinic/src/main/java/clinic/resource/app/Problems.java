@@ -22,6 +22,10 @@ final class Problems {
         return Resource.refused(400, Map.of("message", "診療時間ではありません", "date", date, "time", time));
     }
 
+    static <T> Resource<T> taken(LocalDate date, String time) {
+        return slot(date, time, "その時間は、もう埋まっています。ほかの時間を選んでください");
+    }
+
     static <T> Resource<T> slot(LocalDate date, String time, String message) {
         return Resource.conflict(Map.of("message", message, "date", date, "time", time));
     }

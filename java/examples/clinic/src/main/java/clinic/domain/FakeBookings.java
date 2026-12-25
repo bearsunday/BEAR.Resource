@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
@@ -42,13 +43,22 @@ class FakeBookings implements BookingQuery, BookingCommand, SampleData {
     }
 
     @Override
-    public int add(String bookingId, int doctorId, LocalDate date, String time, String patientName, String phone) {
+    public int add(
+            String bookingId,
+            int doctorId,
+            LocalDate date,
+            String time,
+            String patientName,
+            String phone,
+            String symptoms,
+            @Nullable String medicine) {
         if (day(date).stream().anyMatch(booking -> booking.doctorId() == doctorId && booking.time().equals(time))) {
             return 0;
         }
 
         var doctorName = data.doctors().stream().filter(doctor -> doctor.doctorId() == doctorId).findFirst().orElseThrow().doctorName();
-        bookings.put(bookingId, new Booking(bookingId, doctorId, doctorName, date, time, patientName, phone, BookingStatus.BOOKED));
+        bookings.put(bookingId, new Booking(
+                bookingId, doctorId, doctorName, date, time, patientName, phone, symptoms, medicine, BookingStatus.BOOKED));
 
         return 1;
     }
@@ -72,7 +82,8 @@ class FakeBookings implements BookingQuery, BookingCommand, SampleData {
     private int change(String bookingId, Predicate<Booking> condition, BookingStatus status) {
         var found = item(bookingId).filter(condition);
         found.ifPresent(booking -> bookings.put(bookingId, new Booking(
-                bookingId, booking.doctorId(), booking.doctorName(), booking.date(), booking.time(), booking.patientName(), booking.phone(), status)));
+                bookingId, booking.doctorId(), booking.doctorName(), booking.date(), booking.time(), booking.patientName(), booking.phone(),
+                booking.symptoms(), booking.medicine(), status)));
 
         return found.isPresent() ? 1 : 0;
     }

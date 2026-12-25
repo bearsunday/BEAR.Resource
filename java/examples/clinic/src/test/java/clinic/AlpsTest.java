@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,6 +27,7 @@ import tools.jackson.databind.json.JsonMapper;
 class AlpsTest {
     private static final Map<String, String> STATES = Map.of(
             "SlotList", "app://self/slots",
+            "Questionnaire", "app://self/questionnaire",
             "Booking", "app://self/booking",
             "Day", "app://self/day");
 
@@ -35,6 +37,7 @@ class AlpsTest {
     @Test
     void theLinksAreTheTransitions() throws IOException {
         var descriptors = descriptors();
+        assertThat(STATES.keySet()).isEqualTo(descriptors.keySet().stream().filter(id -> id.matches("[A-Z].*")).collect(Collectors.toSet()));
         STATES.forEach((state, uri) -> {
             var transitions = new TreeSet<String>();
             for (var child : descriptors.get(state).path("descriptor")) {
