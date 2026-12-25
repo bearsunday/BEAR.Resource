@@ -56,14 +56,15 @@ class RequestResource {
     @Link(rel = "goMyRequestList", href = "app://self/requests")
     @JsonSchema(value = "request.json", params = "request_id.json")
     Resource<RequestBody> onGet(String requestId) {
-        var found = requests.item(requestId).filter(request -> request.isOpenTo(currentUser.get()));
+        var user = currentUser.get();
+        var found = requests.item(requestId).filter(request -> request.isOpenTo(user));
         if (found.isEmpty()) {
             return Problems.requestNotFound(requestId);
         }
 
         var request = found.get();
 
-        return Resource.ok(new RequestBody(
+        var state = Resource.ok(new RequestBody(
                 requestId,
                 request.title(),
                 request.body(),
@@ -73,5 +74,9 @@ class RequestResource {
                 request.submittedAt(),
                 decisions.last(requestId).map(Decision::comment).orElse(null),
                 AttachmentItem.of(attachments.list(requestId))));
+
+        // What the status refuses stays a link: the stories follow it, to see the refusal
+        return request.isOf(user) ? state
+                : state.withhold("doUpdateRequest", "doAttachFile", "doSubmitRequest", "doWithdrawRequest", "doDeleteRequest");
     }
 }

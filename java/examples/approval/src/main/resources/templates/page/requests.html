@@ -4,7 +4,7 @@
 <body>
 <main><section class="MyRequestList">
   <h1>自分の稟議</h1>
-  <nav th:if="${@viewer.approver}"><a href="/inbox" class="goApprovalInbox" title="判断待ちの一覧">判断待ちの一覧</a></nav>
+  <nav th:if="${_links.goApprovalInbox}"><a th:href="${_links.goApprovalInbox.href}" class="goApprovalInbox" title="判断待ちの一覧">判断待ちの一覧</a></nav>
 
   <p th:if="${#lists.isEmpty(requests)}" class="empty">まだ稟議はありません</p>
   <ul th:unless="${#lists.isEmpty(requests)}">

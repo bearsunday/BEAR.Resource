@@ -6,7 +6,7 @@ import bear.resource.ResourceException;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
-/** Who looks at the page. A template shows an approver more links; the resources do the refusing. */
+/** Who looks at the page. A template sees it on every page. */
 @Component
 public class Viewer {
     private final CurrentUser currentUser;
@@ -20,12 +20,6 @@ public class Viewer {
         var user = user();
 
         return user == null ? null : user.name();
-    }
-
-    public boolean isApprover() {
-        var user = user();
-
-        return user != null && user.isApprover();
     }
 
     private @Nullable User user() {

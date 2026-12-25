@@ -41,10 +41,13 @@ class RequestHistoryResource {
     @JsonSchema(value = "history.json", params = "request_id.json")
     Resource<History> onGet(String requestId) {
         var user = currentUser.get();
-        if (requests.item(requestId).filter(request -> request.isOpenTo(user)).isEmpty()) {
+        var found = requests.item(requestId).filter(request -> request.isOpenTo(user));
+        if (found.isEmpty()) {
             return Problems.requestNotFound(requestId);
         }
 
-        return Resource.ok(new History(requestId, decisions.list(requestId).stream().map(Item::of).toList()));
+        var history = Resource.ok(new History(requestId, decisions.list(requestId).stream().map(Item::of).toList()));
+
+        return history.withhold(found.get().isOf(user) ? "goReview" : "goRequest");
     }
 }

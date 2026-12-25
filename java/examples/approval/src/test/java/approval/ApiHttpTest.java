@@ -46,6 +46,17 @@ class ApiHttpTest {
         assertThat(runner.send("GET", "/request", Map.of("requestId", "none")).view()).contains("その稟議は見つかりません");
     }
 
+    @Test
+    void theLinksAreThoseOfTheReader() throws Exception {
+        assertThat(signedIn("hanako@example.com").send("GET", "/requests", Map.of()).view()).doesNotContain("goApprovalInbox");
+        var taro = signedIn("taro@example.com");
+        assertThat(taro.send("GET", "/requests", Map.of()).view()).contains("goApprovalInbox");
+        assertThat(taro.send("GET", "/request", Map.of("requestId", AbstractStoryTest.SUBMITTED)).view())
+                .contains("goHistory").doesNotContain("doUpdateRequest", "doWithdrawRequest");
+        assertThat(taro.send("GET", "/request-history", Map.of("requestId", AbstractStoryTest.SUBMITTED)).view())
+                .contains("goReview").doesNotContain("goRequest");
+    }
+
     private HttpStoryRunner signedIn(String email) throws IOException, InterruptedException {
         var cookies = new CookieManager();
         var http = HttpClient.newBuilder().cookieHandler(cookies).build();

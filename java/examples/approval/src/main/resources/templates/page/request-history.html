@@ -4,8 +4,8 @@
 <body>
 <main><section class="History">
   <nav>
-    <a th:if="${@ownership.isMine(requestId)}" th:href="@{/request(requestId=${requestId})}" class="goRequest" title="稟議を開く">稟議に戻る</a>
-    <a th:unless="${@ownership.isMine(requestId)}" th:href="@{/review(requestId=${requestId})}" class="goReview" title="内容を確かめる">稟議に戻る</a>
+    <a th:if="${_links.goRequest}" th:href="${_links.goRequest.href}" class="goRequest" title="稟議を開く">稟議に戻る</a>
+    <a th:if="${_links.goReview}" th:href="${_links.goReview.href}" class="goReview" title="内容を確かめる">稟議に戻る</a>
   </nav>
   <span class="requestId" hidden th:text="${requestId}">dc663db3</span>
   <h1>判断の履歴</h1>

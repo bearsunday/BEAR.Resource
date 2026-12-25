@@ -46,9 +46,11 @@ class RequestListResource {
     @Link(rel = "goApprovalInbox", href = "app://self/inbox")
     @JsonSchema("requestList.json")
     Resource<RequestList> onGet(@Default("1") int page) {
-        var found = requests.mine(currentUser.get().id()).page(page);
+        var user = currentUser.get();
+        var found = requests.mine(user.id()).page(page);
+        var list = Resource.ok(new RequestList(found.number(), found.last(), found.items()));
 
-        return Resource.ok(new RequestList(found.number(), found.last(), found.items()));
+        return user.isApprover() ? list : list.withhold("goApprovalInbox");
     }
 
     @SignedIn
