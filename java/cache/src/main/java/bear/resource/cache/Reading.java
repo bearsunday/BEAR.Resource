@@ -2,6 +2,7 @@ package bear.resource.cache;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import org.jspecify.annotations.Nullable;
 
@@ -14,8 +15,15 @@ final class Reading {
     private static final ThreadLocal<@Nullable Reading> CURRENT = new ThreadLocal<>();
 
     private final Map<String, String> versions = new HashMap<>();
+    private final Set<String> declared;
     private boolean shareable = true;
     private boolean complete = true;
+    private @Nullable String unpurged;
+
+    /** @param declared the resources its {@link DependsOnResource} name */
+    Reading(Set<String> declared) {
+        this.declared = declared;
+    }
 
     /** What the thread is reading, or null when no state that is kept. */
     static @Nullable Reading current() {
@@ -60,6 +68,20 @@ final class Reading {
     synchronized void cannotShare() {
         shareable = false;
         complete = false;
+    }
+
+    /** It has read a resource that is not kept and not declared, so nobody would tell that it is out of date. */
+    synchronized void hasReadUnpurged(String base) {
+        unpurged = unpurged == null ? base : unpurged;
+        cannotShare();
+    }
+
+    synchronized @Nullable String unpurged() {
+        return unpurged;
+    }
+
+    boolean declares(String base) {
+        return declared.contains(base);
     }
 
     synchronized void isIncomplete() {

@@ -20,10 +20,14 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
@@ -34,6 +38,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @SpringBootTest(properties = "bear.resource.http=app")
 @AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension.class)
 class ResourceCacheTest {
     private static final String ALICE = "app://self/author?id=1";
 
@@ -206,12 +211,47 @@ class ResourceCacheTest {
         assertThat(get(uri).body()).as("one that was not there").asString().contains("Ivan");
     }
 
-    @Test
-    void aStateIsNotKeptWhenALoaderReadWhatNoWritePurges() {
-        var uri = "app://self/roster?crawl=people";
+    @ParameterizedTest
+    @ValueSource(strings = {"app://self/roster?crawl=people", "app://self/roster?crawl=eachPerson"})
+    void aStateIsNotKeptWhenATreeReadWhatNoWritePurges(String uri) {
         assertThat(get(uri).headers()).isEmpty();
         store.names.put("1", "Alicia");
         assertThat(get(uri).body()).asString().contains("Alicia");
+    }
+
+    @Test
+    void aStateIsNotKeptWhenItReadWhatIsNotKeptAndTheLogSaysWhyOnce(CapturedOutput output) {
+        for (var name : List.of("Carol", "Caroline", "Carola")) {
+            store.names.put("me", name);
+            for (var uri : List.of("app://self/visitor", "app://self/guide")) {
+                assertThat(get(uri).body()).as(uri).isEqualTo(new Title(name));
+                assertThat(get(uri).headers()).as(uri).isEmpty();
+            }
+        }
+
+        for (var uri : List.of("app://self/visitor", "app://self/guide")) {
+            assertThat(output.getAll().lines().filter(line -> line.contains(uri + " is not kept"))).as(uri).singleElement()
+                    .asString().contains("WARN").contains("app://self/me");
+        }
+    }
+
+    @Test
+    void norWhenItIsPurgedAndTheStateDoesNotSayItDependsOnIt() {
+        get("app://self/pocket?id=1");
+        assertThat(get("app://self/pocket?id=1").headers()).isEmpty();
+        assertThat(store.reads("badge")).isEqualTo(2);
+    }
+
+    @Test
+    void aStateThatDeclaresWhatIsNotKeptAndPurgedIsKeptUntilThen() {
+        var one = etag("app://self/lanyard?id=1");
+        var two = etag("app://self/lanyard?id=2");
+        assertThat(etag("app://self/lanyard?id=1")).isNotNull().isEqualTo(one);
+        rename("1", "Alicia");
+        assertThat(get("app://self/lanyard?id=1").body()).isEqualTo(new Title("Alicia"));
+        assertThat(etag("app://self/lanyard?id=1")).isNotEqualTo(one);
+        assertThat(etag("app://self/lanyard?id=2")).isEqualTo(two);
+        assertThat(client.get("app://self/badge?id=1").resource().headers()).as("still not kept itself").isEmpty();
     }
 
     @Test
@@ -267,7 +307,7 @@ class ResourceCacheTest {
     /** The state is read, then written and purged, then kept. */
     @ParameterizedTest
     @CsvSource({"app://self/author?id=1", "app://self/post?authorId=1", "app://self/byline?id=1", "app://self/shelf",
-            "app://self/roster?crawl=authors"})
+            "app://self/roster?crawl=authors", "app://self/lanyard?id=1"})
     void aStateThatWasReadBeforeAWriteIsNotUsedAfterIt(String uri) throws Exception {
         var read = new CountDownLatch(1);
         var written = new CountDownLatch(1);
@@ -334,9 +374,11 @@ class ResourceCacheTest {
         assertThat(http.get().uri("/author?id=1").header("If-None-Match", etag)).hasStatusOk();
     }
 
-    private static ResourceCache started(Class<?> resource) {
+    private static ResourceCache started(Class<?>... resources) {
         var registry = new ResourceRegistry();
-        registry.register(resource, () -> null);
+        for (var resource : resources) {
+            registry.register(resource, () -> null);
+        }
 
         return new ResourceCache(registry, (value, type, parameter) -> value, new ConcurrentMapCache("c"));
     }
@@ -382,6 +424,52 @@ class ResourceCacheTest {
         for (var type : List.of(NotKept.class, NoSuchParameter.class)) {
             assertThatThrownBy(() -> started(type)).isInstanceOf(LinkException.class);
         }
+    }
+
+    /** What is declared and not purged would stay old. */
+    @Test
+    void aDependencyOnWhatNoWritePurgesIsFoundAtTheStart() {
+        @ResourceUri("app://self/parent")
+        @CacheableResource
+        class Parent {
+            @DependsOnResource(uri = "app://self/child")
+            Resource<Void> onGet() {
+                return Resource.empty();
+            }
+        }
+        @ResourceUri("app://self/child")
+        class Unwritten {
+            Resource<Void> onGet() {
+                return Resource.empty();
+            }
+        }
+        @ResourceUri("app://self/child")
+        class PurgedByOneOfTwo {
+            Resource<Void> onGet() {
+                return Resource.empty();
+            }
+
+            @Purge(uri = "app://self/child")
+            Resource<Void> onPut() {
+                return Resource.empty();
+            }
+
+            Resource<Void> onDelete() {
+                return Resource.empty();
+            }
+        }
+        @ResourceUri("app://self/other")
+        class Other {
+            @Purge(uri = "app://self/child")
+            Resource<Void> onPost() {
+                return Resource.empty();
+            }
+        }
+        assertThatThrownBy(() -> started(Parent.class, Unwritten.class))
+                .isInstanceOf(LinkException.class).hasMessageContaining("app://self/child").hasMessageContaining("@Purge");
+        assertThatThrownBy(() -> started(Parent.class, PurgedByOneOfTwo.class, Other.class))
+                .isInstanceOf(LinkException.class).hasMessageContaining("DELETE app://self/child");
+        assertThat(started(Parent.class, Unwritten.class, Other.class)).isNotNull();
     }
 
     @Test

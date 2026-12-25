@@ -118,6 +118,7 @@ public class CacheApplication {
         }
 
         @Purge(uri = "app://self/authors")
+        @Purge(uri = "app://self/badge{?id}")
         @Transactional
         Resource<Author> onPut(AuthorInput author) {
             if (author.name().equals("taken")) {
@@ -207,6 +208,11 @@ public class CacheApplication {
         Resource<Title> onGet() {
             return Resource.ok(new Title("A stage"));
         }
+
+        @Purge(uri = "app://self/stage")
+        Resource<Void> onPut() {
+            return Resource.empty();
+        }
     }
 
     /** Makes its body of what another resource embeds. */
@@ -219,6 +225,7 @@ public class CacheApplication {
             this.client = client;
         }
 
+        @DependsOnResource(uri = "app://self/stage")
         Resource<Title> onGet() {
             var stage = client.get("app://self/stage").embedded();
 
@@ -240,9 +247,11 @@ public class CacheApplication {
     }
 
     @ResourceUri("app://self/rows")
+    @CacheableResource
     static class RowsResource {
         @Link(rel = "author", href = "app://self/author{?id}", crawl = "authors", loader = AuthorLoader.class)
         @Link(rel = "me", href = "app://self/person{?id}", crawl = "people", loader = PersonLoader.class)
+        @Link(rel = "one", href = "app://self/person{?id}", crawl = "eachPerson")
         Resource<List<Row>> onGet() {
             return Resource.ok(List.of(new Row("1"), new Row("9")));
         }
@@ -409,6 +418,85 @@ public class CacheApplication {
             store.read("greeting");
 
             return new Resource<>(200, Map.of(header, value), new Title("Hello"), null);
+        }
+    }
+
+    /** Reads for its body a resource that is not kept. */
+    @ResourceUri("app://self/visitor")
+    @CacheableResource
+    static class VisitorResource {
+        private final ResourceClient client;
+
+        VisitorResource(ResourceClient client) {
+            this.client = client;
+        }
+
+        Resource<Title> onGet() {
+            return Resource.ok((Title) client.get("app://self/me").content());
+        }
+    }
+
+    /** Reads one that does. */
+    @ResourceUri("app://self/guide")
+    @CacheableResource
+    static class GuideResource {
+        private final ResourceClient client;
+
+        GuideResource(ResourceClient client) {
+            this.client = client;
+        }
+
+        Resource<Title> onGet() {
+            return Resource.ok((Title) client.get("app://self/visitor").content());
+        }
+    }
+
+    /** Is not kept itself, and the one that writes it says so. */
+    @ResourceUri("app://self/badge")
+    static class BadgeResource {
+        private final Store store;
+
+        BadgeResource(Store store) {
+            this.store = store;
+        }
+
+        Resource<Title> onGet(String id) {
+            store.read("badge");
+            var badge = new Title(store.name(id));
+            store.afterRead.run();
+
+            return Resource.ok(badge);
+        }
+    }
+
+    /** Says that it shows a badge. */
+    @ResourceUri("app://self/lanyard")
+    @CacheableResource
+    static class LanyardResource {
+        private final ResourceClient client;
+
+        LanyardResource(ResourceClient client) {
+            this.client = client;
+        }
+
+        @DependsOnResource(uri = "app://self/badge{?id}")
+        Resource<Title> onGet(String id) {
+            return Resource.ok((Title) client.get("app://self/badge?id=" + id).content());
+        }
+    }
+
+    /** Shows a badge, and does not say it. */
+    @ResourceUri("app://self/pocket")
+    @CacheableResource
+    static class PocketResource {
+        private final ResourceClient client;
+
+        PocketResource(ResourceClient client) {
+            this.client = client;
+        }
+
+        Resource<Title> onGet(String id) {
+            return Resource.ok((Title) client.get("app://self/badge?id=" + id).content());
         }
     }
 

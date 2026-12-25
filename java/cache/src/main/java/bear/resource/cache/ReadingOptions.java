@@ -26,7 +26,7 @@ final class ReadingOptions implements BeanPostProcessor {
                 : bean;
     }
 
-    /** A loader does not call the resource, so nothing else tells what it reads. */
+    /** Tells what is not a kept resource, which would tell by itself: one that is requested, or stood in for by a loader. */
     private record Loads(ResourceObserver observer, ObjectProvider<ResourceCache> caches) implements ResourceObserver {
         @Override
         public Scope linkRequest(Method method, AppUri uri, List<LinkStep> links) {
@@ -35,6 +35,11 @@ final class ReadingOptions implements BeanPostProcessor {
 
         @Override
         public Scope resourceRequest(Method method, AppUri uri) {
+            var reading = Reading.current();
+            if (reading != null && method == Method.GET && !caches.getObject().keeps(uri.base())) {
+                dependOn(uri, reading);
+            }
+
             return observer.resourceRequest(method, uri);
         }
 
@@ -49,8 +54,14 @@ final class ReadingOptions implements BeanPostProcessor {
 
         private void dependOn(AppUri uri, Reading reading) {
             var cache = caches.getObject();
-            // As when the resource itself is read in a transaction; and a write to what is not kept purges nothing
-            if (TransactionSynchronizationManager.isActualTransactionActive() || !cache.keeps(uri.base())) {
+            if (!cache.keeps(uri.base()) && !reading.declares(uri.base())) {
+                reading.hasReadUnpurged(uri.base());
+
+                return;
+            }
+
+            // As when a kept resource is read in a transaction
+            if (TransactionSynchronizationManager.isActualTransactionActive()) {
                 reading.cannotShare();
 
                 return;
