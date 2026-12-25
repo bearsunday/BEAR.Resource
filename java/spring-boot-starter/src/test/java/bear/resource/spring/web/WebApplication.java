@@ -60,7 +60,10 @@ public class WebApplication {
         @Link(rel = "edit", href = "page://self/event{?title}")
         @JsonSchema("event.json")
         Resource<Map<String, Object>> onGet(String title) {
-            return title.equals("missing") ? Resource.notFound(Map.of("message", "none")) : Resource.ok(Map.of("title", title));
+            var event = Map.<String, Object>of("title", title);
+
+            return title.equals("missing") ? Resource.notFound(Map.of("message", "none"))
+                    : title.equals("over") ? Resource.ok(event).withhold("rename") : Resource.ok(event);
         }
 
         @JsonSchema(value = "event.json", params = "event_create.json")

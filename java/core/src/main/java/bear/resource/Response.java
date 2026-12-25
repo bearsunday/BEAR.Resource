@@ -2,6 +2,7 @@ package bear.resource;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
@@ -11,19 +12,22 @@ public final class Response {
     private final Method method;
     private final AppUri uri;
     private final Resource<?> resource;
+    private final List<Link> declared;
     private final Map<String, Response> embedded;
     private final @Nullable Object origin;
 
-    private Response(Method method, AppUri uri, Resource<?> resource, Map<String, Response> embedded, @Nullable Object origin) {
+    private Response(
+            Method method, AppUri uri, Resource<?> resource, List<Link> declared, Map<String, Response> embedded, @Nullable Object origin) {
         this.method = method;
         this.uri = uri;
         this.resource = resource;
+        this.declared = List.copyOf(declared);
         this.embedded = Collections.unmodifiableMap(new LinkedHashMap<>(embedded));
         this.origin = origin;
     }
 
-    Response(Method method, AppUri uri, Resource<?> resource, Map<String, Response> embedded) {
-        this(method, uri, resource, embedded, resource.content());
+    Response(Method method, AppUri uri, Resource<?> resource, List<Link> declared, Map<String, Response> embedded) {
+        this(method, uri, resource, declared, embedded, resource.content());
     }
 
     public Method method() {
@@ -36,6 +40,19 @@ public final class Response {
 
     public Resource<?> resource() {
         return resource;
+    }
+
+    /**
+     * The links that can follow this state: those the method declares, and those of the resource it shows as
+     * {@link Embed#SELF}, without what the state withholds. A refused request has none.
+     */
+    public List<Link> links() {
+        return resource.isError() ? List.of() : declared.stream().filter(link -> !resource.withheld().contains(link.rel())).toList();
+    }
+
+    /** With those the state withholds. */
+    List<Link> declared() {
+        return declared;
     }
 
     /** The responses of the {@link Embed}s, by rel. */
@@ -79,13 +96,13 @@ public final class Response {
 
     /**
      * What a page answers a form with: 303 to the {@code Location} the resource gave, whatever its code, and otherwise
-     * the state or the refusal as it is.
+     * the state or the refusal as it is. What the state withholds stays behind: the page has links of its own.
      */
     @SuppressWarnings("unchecked")
     public Resource<Object> forward() {
         var location = resource.location();
 
-        return location != null && !resource.isError() ? Resource.seeOther(location) : (Resource<Object>) resource;
+        return location != null && !resource.isError() ? Resource.seeOther(location) : (Resource<Object>) resource.withoutWithheld();
     }
 
     /** Whether there is no such thing to show in a tree, as a {@link DataLoader} that has nothing for a key says. */
@@ -94,7 +111,7 @@ public final class Response {
     }
 
     Response withBody(Object body) {
-        return new Response(method, uri, resource.withBody(body), embedded, origin);
+        return new Response(method, uri, resource.withBody(body), declared, embedded, origin);
     }
 
     @Override

@@ -2,6 +2,7 @@ package bear.resource.cache;
 
 import bear.resource.Default;
 import bear.resource.Embed;
+import bear.resource.Link;
 import bear.resource.Resource;
 import bear.resource.ResourceClient;
 import bear.resource.ResourceUri;
@@ -254,8 +255,9 @@ public class CacheApplication {
     @Cacheable
     static class DraftResource {
         @Embed(rel = "author", src = "app://self/author?id={authorId}")
+        @Link(rel = "author", href = "app://self/author?id={authorId}")
         Resource<Draft> onGet(@Default("") String by) {
-            return Resource.ok(new Draft(by.isEmpty() ? null : by));
+            return by.isEmpty() ? Resource.ok(new Draft(null)).withhold("author") : Resource.ok(new Draft(by));
         }
     }
 }

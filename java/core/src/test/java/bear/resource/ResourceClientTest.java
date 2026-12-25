@@ -146,4 +146,90 @@ class ResourceClientTest {
             return e.code();
         }
     }
+
+    record Order(int id, String state) {
+    }
+
+    @ResourceUri("app://self/order")
+    static class OrderResource {
+        @Link(rel = "pay", href = "app://self/order{?id}", method = Method.PUT)
+        @Link(rel = "again", href = "app://self/order{?id}")
+        Resource<Order> onGet(int id) {
+            return id > 9 ? Resource.notFound(Map.of("id", id))
+                    : id == 1 ? Resource.ok(new Order(id, "open")) : Resource.ok(new Order(id, "paid")).withhold("pay").withHeader("X-Paid", "yes");
+        }
+
+        Resource<Map<String, Object>> onPut(int id, @Nullable String by) {
+            return Resource.ok(Map.of("id", id, "by", String.valueOf(by)));
+        }
+
+        /** Its author misspelled the rel. */
+        @Link(rel = "pay", href = "app://self/order{?id}")
+        Resource<Void> onPost() {
+            return Resource.<Void>empty().withhold("pya");
+        }
+    }
+
+    @ResourceUri("page://self/order")
+    static class OrderPage {
+        @Link(rel = "print", href = "page://self/order{?id}")
+        @Link(rel = "again", href = "page://self/order{?id}")
+        @Embed(rel = Embed.SELF, src = "app://self/order{?id}")
+        Resource<Void> onGet(int id) {
+            return id == 1 ? Resource.empty() : Resource.<Void>empty().withhold("print");
+        }
+    }
+
+    private ResourceClient orders() {
+        return ResourceClient.of(new OrderResource(), new OrderPage());
+    }
+
+    private static List<String> rels(Response response) {
+        return response.links().stream().map(Link::rel).toList();
+    }
+
+    @Test
+    void aStateOffersTheLinksItDoesNotWithhold() {
+        assertThat(rels(orders().get("app://self/order?id=1"))).containsExactly("pay", "again");
+        assertThat(rels(orders().get("app://self/order?id=2"))).containsExactly("again");
+        assertThat(rels(orders().get("app://self/order?id=10"))).as("a refusal leads nowhere").isEmpty();
+        assertThatThrownBy(() -> orders().followingWrites().get("app://self/order?id=2#link=self:pay"))
+                .isInstanceOf(LinkException.class).hasMessageContaining("withholds rel:pay");
+    }
+
+    @Test
+    void aPageOffersTheLinksOfItsSelfToo() {
+        var page = orders().get("page://self/order?id=1");
+
+        assertThat(rels(page)).containsExactly("print", "again", "pay");
+        assertThat(page.links().get(1).href()).as("its own before the other").startsWith("page:");
+        assertThat(rels(orders().get("page://self/order?id=2"))).containsExactly("again");
+    }
+
+    @Test
+    void onlyADeclaredLinkCanBeWithheld() {
+        assertThatThrownBy(() -> orders().request(Method.POST, "app://self/order"))
+                .isInstanceOf(LinkException.class).hasMessageContaining("withholds rel:pya").hasMessageContaining("[pay]");
+    }
+
+    /** The page that forwards it has links of its own. */
+    @Test
+    void aForwardedStateLeavesBehindWhatItWithheld() {
+        assertThat(orders().get("app://self/order?id=2").forward())
+                .isEqualTo(Resource.ok(new Order(2, "paid")).withHeader("X-Paid", "yes"));
+    }
+
+    /** What is written in the program may write; what comes in a URI may not. */
+    @Test
+    void aProgramFollowsALinkOfAResponseByItsName() {
+        var client = orders();
+        var page = client.get("page://self/order?id=1");
+
+        assertThat(client.follow(page, "pay", Map.of("by", "card")).content()).isEqualTo(Map.of("id", 1, "by", "card"));
+        assertThat(client.follow(page, "again").uri()).hasToString("page://self/order?id=1");
+        assertThatThrownBy(() -> client.follow(client.get("app://self/order?id=2"), "pay"))
+                .isInstanceOf(LinkException.class).hasMessageContaining("withholds");
+        assertThatThrownBy(() -> client.follow(page, "erase")).isInstanceOf(LinkException.class).hasMessageContaining("[print, again, pay]");
+        assertThatThrownBy(() -> client.get("page://self/order?id=1#link=self:pay")).isInstanceOf(LinkException.class).hasMessageContaining("PUT");
+    }
 }

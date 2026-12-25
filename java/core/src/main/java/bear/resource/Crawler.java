@@ -70,7 +70,7 @@ final class Crawler {
 
     /** The response with the resources its links lead to in each row of its body, and so on from there. */
     Response tree(Response response) {
-        var root = new Node(trees.of(response.content()), response.origin(), branches(response.uri(), response.method()));
+        var root = new Node(trees.of(response.content()), response.origin(), branches(response.links()));
         var level = List.of(root);
         while (!level.isEmpty()) {
             level = read(unread(level));
@@ -85,8 +85,8 @@ final class Crawler {
         return tree == null ? response : response.withBody(tree);
     }
 
-    private List<Branch> branches(AppUri uri, Method method) {
-        return registry.get(uri.base()).links(method).stream()
+    private List<Branch> branches(List<Link> links) {
+        return links.stream()
                 .filter(link -> link.crawl().equals(name))
                 .map(link -> new Branch(link.rel(), link.loader(), LinkTemplate.parse(link.href())))
                 .toList();
@@ -132,13 +132,13 @@ final class Crawler {
 
             var node = response.isAbsent()
                     ? new Node(registry.get(source.uri().base()).none(), null, List.of())
-                    : new Node(trees.of(response.content()), response.origin(), branches(source.uri(), Method.GET));
+                    : new Node(trees.of(response.content()), response.origin(), branches(response.links()));
             nodes.put(source, node);
             level.add(node);
         }
 
         batches.forEach((loader, uris) -> registry.loader(loader).load(uris, converter).forEach((uri, body) -> {
-            var node = new Node(trees.of(body), body, body == null ? List.of() : branches(uri, Method.GET));
+            var node = new Node(trees.of(body), body, body == null ? List.of() : branches(registry.get(uri.base()).links(Method.GET)));
             nodes.put(new Source(loader, uri), node);
             level.add(node);
         }));

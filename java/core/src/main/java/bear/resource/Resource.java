@@ -2,9 +2,12 @@ package bear.resource;
 
 import java.io.Serializable;
 import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
 
@@ -23,12 +26,14 @@ public final class Resource<T> implements Serializable {
     private final Map<String, String> headers;
     private final @Nullable T body;
     private final @Nullable Object problem;
+    private final Set<String> withheld;
 
-    private Resource(int code, Map<String, String> headers, @Nullable T body, @Nullable Object problem) {
+    private Resource(int code, Map<String, String> headers, @Nullable T body, @Nullable Object problem, Set<String> withheld) {
         this.code = code;
         this.headers = Collections.unmodifiableMap(byName(headers));
         this.body = body;
         this.problem = problem;
+        this.withheld = Collections.unmodifiableSet(new LinkedHashSet<>(withheld));
     }
 
     public static <T> Resource<T> ok(T body) {
@@ -58,17 +63,17 @@ public final class Resource<T> implements Serializable {
             throw new IllegalArgumentException(code + " has no body");
         }
 
-        return new Resource<>(code, Map.of(), body, null);
+        return new Resource<>(code, Map.of(), body, null, Set.of());
     }
 
     /** @param location the path of the resource that was made, such as {@code /todo?todoId=1} */
     public static <T> Resource<T> created(String location, T body) {
-        return new Resource<>(201, Map.of(LOCATION, location), body, null);
+        return new Resource<>(201, Map.of(LOCATION, location), body, null, Set.of());
     }
 
     /** The answer is another resource: a path on the same host, such as {@code /todo?todoId=1}. */
     public static <T> Resource<T> seeOther(String location) {
-        return new Resource<>(303, Map.of(LOCATION, location), null, null);
+        return new Resource<>(303, Map.of(LOCATION, location), null, null, Set.of());
     }
 
     public static <T> Resource<T> notFound(Object problem) {
@@ -86,7 +91,7 @@ public final class Resource<T> implements Serializable {
             throw new IllegalArgumentException(code + " does not refuse; the code of a refusal is 400 to 599");
         }
 
-        return new Resource<>(code, Map.of(), null, Objects.requireNonNull(problem, "A refusal needs its problem"));
+        return new Resource<>(code, Map.of(), null, Objects.requireNonNull(problem, "A refusal needs its problem"), Set.of());
     }
 
     private static Map<String, String> byName(Map<String, String> headers) {
@@ -103,15 +108,28 @@ public final class Resource<T> implements Serializable {
         added.remove(name);
         added.put(name, value);
 
-        return new Resource<>(code, added, body, problem);
+        return new Resource<>(code, added, body, problem, withheld);
     }
 
     /**
-     * This state for a page that shows it: with the headers of the page, which win. Only a {@code no-store} stays in any
-     * case: a page of what must not be kept must not be kept.
+     * Leaves out links the method declares, because this state does not allow them. A client, or a page, then sees what
+     * can be done without knowing what the state means. It is no guard: a request can still come, and is refused with a 409.
+     *
+     * @param rels each that of a {@link Link} of the method, or of the resource it shows as {@link Embed#SELF}
      */
-    Resource<T> withHeadersOf(Resource<?> page) {
-        var laid = this;
+    public Resource<T> withhold(String... rels) {
+        var all = new LinkedHashSet<>(withheld);
+        all.addAll(List.of(rels));
+
+        return new Resource<>(code, headers, body, problem, all);
+    }
+
+    /**
+     * This state for a page that shows it: with the headers of the page, which win, and without what either withholds.
+     * Only a {@code no-store} stays in any case: a page of what must not be kept must not be kept.
+     */
+    Resource<T> shownBy(Resource<?> page) {
+        var laid = withhold(page.withheld.toArray(String[]::new));
         for (var header : page.headers.entrySet()) {
             var kept = header.getKey().equalsIgnoreCase(CACHE_CONTROL) ? headers.get(CACHE_CONTROL) : null;
             if (kept == null || !kept.toLowerCase(Locale.ROOT).contains("no-store")) {
@@ -124,7 +142,7 @@ public final class Resource<T> implements Serializable {
 
     /** The same state after something was added to its body. */
     Resource<Object> withBody(Object body) {
-        return new Resource<>(code, headers, body, null);
+        return new Resource<>(code, headers, body, null, withheld);
     }
 
     public int code() {
@@ -144,6 +162,15 @@ public final class Resource<T> implements Serializable {
         return problem;
     }
 
+    Resource<T> withoutWithheld() {
+        return withheld.isEmpty() ? this : new Resource<>(code, headers, body, problem, Set.of());
+    }
+
+    /** The rels of the links that cannot follow this state. {@link Response#links()} has those that can. */
+    public Set<String> withheld() {
+        return withheld;
+    }
+
     /** The path of the resource that was made or that has the answer. */
     public @Nullable String location() {
         return headers.get(LOCATION);
@@ -161,7 +188,7 @@ public final class Resource<T> implements Serializable {
     @Override
     public boolean equals(@Nullable Object other) {
         return other instanceof Resource<?> resource && code == resource.code && headers.equals(resource.headers)
-                && Objects.equals(body, resource.body) && Objects.equals(problem, resource.problem);
+                && Objects.equals(body, resource.body) && Objects.equals(problem, resource.problem) && withheld.equals(resource.withheld);
     }
 
     @Override
@@ -172,6 +199,7 @@ public final class Resource<T> implements Serializable {
 
     @Override
     public String toString() {
-        return "Resource[code=" + code + ", headers=" + headers + ", " + (isError() ? "problem=" : "body=") + content() + "]";
+        return "Resource[code=" + code + ", headers=" + headers + ", " + (isError() ? "problem=" : "body=") + content()
+                + (withheld.isEmpty() ? "" : ", withheld=" + withheld) + "]";
     }
 }

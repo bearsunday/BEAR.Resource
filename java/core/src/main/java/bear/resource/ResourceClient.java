@@ -1,6 +1,7 @@
 package bear.resource;
 
 import java.lang.reflect.InvocationTargetException;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -156,6 +157,25 @@ public final class ResourceClient {
         }
     }
 
+    /** Follows a link of the response as {@link #follow(Response, String, Map)} does, with the values of the response alone. */
+    public Response follow(Response response, String rel) {
+        return follow(response, rel, Map.of());
+    }
+
+    /**
+     * Requests what a link of the response leads to, with the method it declares, also when that writes: the rel is
+     * written in the program, unlike one in a URI. The answer is that of the resource, as of {@link #request}.
+     *
+     * @param values added to those the link takes from the response, or in their place
+     *
+     * @throws LinkException when the response has no such link, or its state withholds it
+     */
+    public Response follow(Response response, String rel, Map<String, ? extends @Nullable Object> values) {
+        var link = link(response, rel);
+
+        return locate(invoke(link.method(), target(link, response).withQuery(values)));
+    }
+
     /** Files a user has chosen, which go with one request. */
     private static final class Upload {
         private Map<String, UploadedFile> files;
@@ -214,23 +234,29 @@ public final class ResourceClient {
     }
 
     private Response follow(LinkStep step, Response current, Upload upload) {
-        var links = registry.get(current.uri().base()).links(current.method());
-        for (var link : links) {
-            if (!link.rel().equals(step.rel())) {
-                continue;
-            }
-
-            if (!writes && link.method() != Method.GET) {
-                throw new LinkException("rel:%s is a %s link; this client follows only GET links".formatted(link.rel(), link.method()));
-            }
-
-            var uri = LinkTemplate.parse(link.href()).expand(BodyValues.of(current.origin())).withQuery(step.query());
-
-            return invoke(link.method(), uri, upload.takeFor(link.method()));
+        var link = link(current, step.rel());
+        if (!writes && link.method() != Method.GET) {
+            throw new LinkException("rel:%s is a %s link; this client follows only GET links".formatted(link.rel(), link.method()));
         }
 
-        throw new LinkException("%s %s has no link rel:%s. It has %s".formatted(
-                current.method(), current.uri(), step.rel(), links.stream().map(Link::rel).toList()));
+        return invoke(link.method(), target(link, current).withQuery(step.query()), upload.takeFor(link.method()));
+    }
+
+    private static Link link(Response current, String rel) {
+        for (var link : current.links()) {
+            if (link.rel().equals(rel)) {
+                return link;
+            }
+        }
+
+        throw new LinkException(current.resource().withheld().contains(rel)
+                ? "%s %s withholds rel:%s in this state".formatted(current.method(), current.uri(), rel)
+                : "%s %s has no link rel:%s. It has %s".formatted(
+                        current.method(), current.uri(), rel, current.links().stream().map(Link::rel).toList()));
+    }
+
+    private static AppUri target(Link link, Response current) {
+        return LinkTemplate.parse(link.href()).expand(BodyValues.of(current.origin()));
     }
 
     /** The response itself, or the resource the Location of a 201 or a 303 names. */
@@ -264,7 +290,8 @@ public final class ResourceClient {
         var scope = options.observer.resourceRequest(method, uri);
         try {
             var entry = registry.get(uri.base());
-            var response = embed(new Response(method, uri, call(entry, entry.handler(method), uri.query(), files), Map.of()), entry);
+            var resource = call(entry, entry.handler(method), uri.query(), files);
+            var response = checked(embed(new Response(method, uri, resource, entry.links(method), Map.of()), entry));
             scope.close(response.code());
 
             return response;
@@ -273,6 +300,19 @@ public final class ResourceClient {
 
             throw e;
         }
+    }
+
+    /** A misspelled rel would offer what the state does not allow. */
+    private static Response checked(Response response) {
+        var rels = response.declared().stream().map(Link::rel).toList();
+        for (var rel : response.resource().withheld()) {
+            if (!response.resource().isError() && !rels.contains(rel)) {
+                throw new LinkException("%s %s withholds rel:%s, which it does not declare. It has %s"
+                        .formatted(response.method(), response.uri(), rel, rels));
+            }
+        }
+
+        return response;
     }
 
     private Response embed(Response response, ResourceRegistry.Entry entry) {
@@ -301,12 +341,16 @@ public final class ResourceClient {
         uris.keySet().forEach(rel -> embedded.put(rel, requests.next()));
         var self = embedded.remove(Embed.SELF);
         if (self == null) {
-            return new Response(response.method(), response.uri(), response.resource(), embedded);
+            return new Response(response.method(), response.uri(), response.resource(), response.declared(), embedded);
         }
 
         self.embedded().forEach(embedded::putIfAbsent);
 
-        return new Response(response.method(), response.uri(), self.resource().withHeadersOf(response.resource()), embedded);
+        var links = new ArrayList<>(response.declared());
+        var own = links.stream().map(Link::rel).toList();
+        self.declared().stream().filter(link -> !own.contains(link.rel())).forEach(links::add);
+
+        return new Response(response.method(), response.uri(), self.resource().shownBy(response.resource()), links, embedded);
     }
 
     private List<Response> request(Collection<AppUri> uris) {

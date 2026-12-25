@@ -43,7 +43,7 @@ public final class HalRenderer {
 
         var links = new LinkedHashMap<String, Object>();
         links.put("self", Map.of("href", self(response)));
-        for (var link : registry.get(response.uri().base()).links(response.method())) {
+        for (var link : response.links()) {
             links.put(link.rel(), link(link, BodyValues.of(response.origin())));
         }
 

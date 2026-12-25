@@ -39,6 +39,14 @@ class PlacesTest {
     }
 
     @Test
+    void aPageHasTheSameLinksAsTheApi() throws Exception {
+        assertThat(send("GET", "/event?title=a", "*/*").body())
+                .contains("<form action=\"/shop/event?title=a\" method=\"post\" class=\"rename\">put</form>").contains("<a href=\"/shop/event?title=a\">edit</a>");
+        assertThat(send("GET", "/event?title=over", "*/*").body()).contains("<h1>over</h1>").doesNotContain("rename").contains("edit");
+        assertThat(send("GET", "/api/event?title=over", "*/*").body()).doesNotContain("rename").contains("\"edit\"");
+    }
+
+    @Test
     void aLocationIsAtThePlaceOfWhoAnswers() throws Exception {
         assertThat(send("PUT", "/api/event?title=a", "*/*").headers().firstValue("Location")).hasValue("/shop/api/event?title=a");
         assertThat(send("POST", "/event?title=a", "*/*").headers().firstValue("Location")).hasValue("/shop/event?title=a");

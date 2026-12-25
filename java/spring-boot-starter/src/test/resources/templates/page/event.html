@@ -2,5 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <h1 th:text="${title}"></h1>
+<form th:if="${_links.rename}" th:action="${_links.rename.href}" method="post" class="rename" th:text="${_links.rename.method}"></form>
+<a th:href="${_links.edit.href}">edit</a>
 </body>
 </html>

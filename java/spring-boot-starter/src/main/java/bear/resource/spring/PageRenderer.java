@@ -1,10 +1,13 @@
 package bear.resource.spring;
 
 import bear.resource.BodyTree;
+import bear.resource.BodyValues;
+import bear.resource.LinkTemplate;
 import bear.resource.Resource;
 import bear.resource.Response;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatusCode;
@@ -18,6 +21,11 @@ import org.springframework.web.servlet.ModelAndView;
  *
  * <p>The template sees the names of the body as the API gives them, and an embedded resource under its rel. One that was
  * refused is not there, so that {@code th:if="${author}"} tells it from an author.
+ *
+ * <p>{@code ${_links.doSubmitRequest}} is null when the state withholds it, and otherwise has the {@code href} and the {@code method} it
+ * declares. An app link leads to the page of the same path, as a page passes a form on to the app resource:
+ * {@code <form th:if="${_links.doSubmitRequest}" th:action="${_links.doSubmitRequest.href}" method="post">}. What the body
+ * does not fill is not in the {@code href}: a form has a field for it.
  */
 final class PageRenderer {
     private final BodyTree trees;
@@ -73,7 +81,22 @@ final class PageRenderer {
                 model.put(rel, model(resource));
             }
         });
+        model.put("_links", links(response));
 
         return model;
+    }
+
+    private Map<String, @Nullable Map<String, String>> links(Response response) {
+        var values = BodyValues.of(response.origin());
+        var links = new LinkedHashMap<String, @Nullable Map<String, String>>();
+        // Null, and not absent: a template that names a rel nobody declares fails, as with any other name
+        response.resource().withheld().forEach(rel -> links.put(rel, null));
+        for (var link : response.links()) {
+            links.put(link.rel(), Map.of(
+                    "href", places.at("page", LinkTemplate.parse(link.href()).expand(values).pathAndQuery()),
+                    "method", link.method().name().toLowerCase(Locale.ROOT)));
+        }
+
+        return links;
     }
 }

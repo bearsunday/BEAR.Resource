@@ -193,6 +193,7 @@ class ResourceCacheTest {
     void anEmbedThatHasNothingToNameItDoesNotCount() {
         assertThat(get("app://self/draft").headers()).containsKey("ETag");
         assertThat(client.get("app://self/draft").embedded()).isEmpty();
+        assertThat(client.get("app://self/draft").links()).as("what a kept state withholds").isEmpty();
         assertThat(client.get("app://self/draft?by=1").embedded()).containsOnlyKeys("author");
     }
 
