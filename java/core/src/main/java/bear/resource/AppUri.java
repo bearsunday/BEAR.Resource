@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
  * @param query the parameters of the request, in the order they were written. Each is a text, or a list: a name that is
  *     there twice, {@code tags=a&tags=b}, or that has brackets, {@code tags[]=a} or {@code tags[0]=a}, is one list
  *     {@code tags}, in the order of its values, whatever the numbers say. An item of a list is a text or a row, a map of
- *     the same: {@code guests[0][name]=Ann} is the first of {@code guests}
+ *     the same: {@code guests[0][name]=Ann}, or {@code guests[0].name=Ann}, is the first of {@code guests}
  * @param links the links to follow, in order
  */
 public record AppUri(String base, Map<String, Object> query, List<LinkStep> links) {

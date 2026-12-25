@@ -77,6 +77,22 @@ class RowsTest {
         assertThat(post("{\"guests\": " + "[{\"guests\": ".repeat(200) + "1" + "}]".repeat(200) + "}")).hasStatus(400);
     }
 
+    /** The names of a form of Spring MVC, {@code th:field="*{guests[0].name}"}. */
+    @Test
+    void aFormAndJsonMayNameAColumnWithADot() {
+        var party = new Party(List.of(new Guest("Ann", 7, List.of("egg"))), "hall");
+        var form = "place=hall&guests[0].name=Ann&guests[0].age=7&guests[0].allergies=egg";
+
+        assertThat(http.post().uri("/party").contentType(MediaType.APPLICATION_FORM_URLENCODED).content(form)).hasStatusOk().bodyJson()
+                .convertTo(Party.class).isEqualTo(party);
+        assertThat(post("{\"place\": \"hall\", \"guests[0].name\": \"Ann\", \"guests[0].age\": 7, \"guests[0].allergies\": [\"egg\"]}")).hasStatusOk().bodyJson()
+                .convertTo(Party.class).isEqualTo(party);
+        assertThat(http.get().uri("/party?guests[0].name=Ann")).bodyJson()
+                .extractingPath("$._links.again.href").isEqualTo("/party?guests%5B0%5D%5Bname%5D=Ann");
+        assertThat(http.get().uri("/party?guests.0.name=Ann")).hasStatus(400).bodyJson()
+                .extractingPath("$.errors[0].message").asString().contains("guests[0][name]");
+    }
+
     @Test
     void theLinksOfHalHaveTheRows() {
         var query = "guests%5B0%5D%5Bname%5D=Ann&guests%5B0%5D%5Ballergies%5D=egg";

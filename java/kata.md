@@ -60,6 +60,7 @@ class TodoResource {
 - 複数の値は `List<Integer> ids`。`?ids=1&ids=2`、JSON の配列、同じ `name` のチェックボックスを受ける。何も選ばないフォームは名前ごと届かないので `@Default({})` を付ける。リンクは `{?ids*}`。
 - **表のように行を並べる入力**は、record の `List` で受ける（`List<Guest> guests`）。フォームの欄は `guests[0][name]`、`guests[0][phone]` と書き、JSON は `{"guests": [{"name": …}]}` で送る。
   - 番号は、どの欄が同じ行かを示すだけで、続いていなくてよい。`guests[][name]` は、行が決まらないので 400 になる。
+  - Spring MVC と Thymeleaf の `guests[0].name` も、同じ行として受ける。`guests[a][name]` や `guests.0.name` のように、並びの名前に似た書き間違いは 400 になる。
   - リンク、`@Embed`、`client`、HAL の `self` でも、同じ `{?guests*}` で運べる。フォームの値の代わりにストーリーで書くときは、並び全部を書く。
   - 行に置けるのは、1 つの値と `List` だけ。record やファイルを置くと、起動時に断られる。
   - 合わない欄は `guests.0.phone` の誤りになる。

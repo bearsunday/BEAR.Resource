@@ -7,19 +7,21 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Collects the names and values of a request by parameter. {@code tags=a&tags=b}, {@code tags[]=a} and {@code tags[0]=a}
- * are a list; {@code guests[0][name]=Ann} is a list of rows, and the names of a row are read as those of a request.
+ * are a list; {@code guests[0][name]=Ann}, or {@code guests[0].name=Ann} as Spring MVC writes it, is a list of rows, and
+ * the names of a row are read as those of a request.
  *
  * <p>A request may have any names, so a name and the rows inside rows have a limit: the time to read them is that of their
  * number, whatever is in them.
  */
 final class Fields {
     private static final Pattern ITEM = Pattern.compile("(.+?)\\[(\\d*)](.*)");
-    private static final Pattern COLUMN = Pattern.compile("\\[(?!\\d*])([^\\[\\]]+)](.*)");
+    private static final Pattern COLUMN = Pattern.compile("(?:\\[(?!\\d*])([^\\[\\]]+)]|\\.([^.\\[\\]]+))(.*)");
 
     private static final int LONGEST_NAME = 256;
     private static final int DEEPEST_ROW = 16;
@@ -77,7 +79,7 @@ final class Fields {
                 throw new ResourceException(400, "The field " + name + " needs the number of its row, as in " + list + "[0]" + rest);
             }
 
-            row(list, item.group(2)).add(column.group(1) + column.group(2), value);
+            row(list, item.group(2)).add((column.group(1) == null ? column.group(2) : column.group(1)) + column.group(3), value);
         } else if (rest.isEmpty()) {
             put(list, items(list, value instanceof Collection<?> several ? several : List.of(value)));
         } else if (rest.startsWith("[")) {
@@ -126,6 +128,18 @@ final class Fields {
                 ? list.stream().map(item -> item instanceof Fields row ? row.read() : (Object) item).toList() : value));
 
         return Collections.unmodifiableMap(read);
+    }
+
+    /** A name that has been read as no list, and looks like one of this list: {@code guests[a][name]}, {@code guests.0.name}. */
+    static @Nullable String mistakenFor(String list, Set<String> names) {
+        for (var name : names) {
+            if (name.startsWith(list) && name.length() > list.length() + 1
+                    && (name.charAt(list.length()) == '[' || name.charAt(list.length()) == '.' && Character.isDigit(name.charAt(list.length() + 1)))) {
+                return name;
+            }
+        }
+
+        return null;
     }
 
     /** The values of a parameter: those of a list, or the one text. */
