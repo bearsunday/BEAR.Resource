@@ -64,7 +64,7 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 
 `mvn` の代わりに `./mvnw` が使えます。Maven を入れる必要はありません。開発への参加と版の出し方は [`CONTRIBUTING.md`](CONTRIBUTING.md) にあります。
 
-`http://localhost:8080/lists` で画面が開きます。`--todo.sample-data=true` は、空のデータベースに見本データを入れます。`--bear.resource.http.app=/api` を付けると、画面と並べて、`/api` の下に HAL の API が出ます。
+`http://localhost:8080/lists` で画面が開きます。`--todo.sample-data=true` は、空のデータベースに見本データを入れます。`--bear.resource.http.app=/api` を付けると、画面と並べて、`/api` の下に HAL の API が出ます。例の API への書き込みには、画面と同じセッションの Cookie と、画面の `_csrf` の値を入れた `X-CSRF-TOKEN` ヘッダーが要ります（無ければ 403）。
 
 日本語のファイル名を持つアプリをビルドするときは、`LC_ALL=C.UTF-8` のような UTF-8 のロケールが要ります。無いと、Maven がそのファイルを黙って写しません。
 
