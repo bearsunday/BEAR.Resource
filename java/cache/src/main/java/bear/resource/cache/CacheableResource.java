@@ -24,12 +24,16 @@ import java.lang.annotation.Target;
  * may embed a resource that does depend on the user. With such an embed, one that is not {@code @Cacheable}, the
  * answer has neither ETag nor Last-Modified: they would not change with the embedded state.
  *
- * <p>A method that is protected with the annotations of Spring Security is still checked on every request. An aspect
- * of your own is not, unless its {@code @Order} puts it before {@link ResourceCache#ORDER}.
+ * <p>On a page it says the same of the view: not for one with a form, whose CSRF token is of one session. A page
+ * without it has no ETag, also when the resource it shows has one.
  *
- * <p>Not {@link org.springframework.cache.annotation.Cacheable}, which knows neither URIs nor dependencies.
+ * <p>A method that is protected with the annotations of Spring Security is still checked on every request. An aspect
+ * of your own is not, unless its {@code @Order} puts it before {@link ResourceCache#ORDER}. Do not declare it on a
+ * resource that reads a protected one through the client: what one reader was given, or refused, would be kept for all.
+ *
+ * <p>The {@code @Cacheable} of Spring knows neither URIs nor dependencies; on a resource it is refused at the start.
  */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-public @interface Cacheable {
+public @interface CacheableResource {
 }

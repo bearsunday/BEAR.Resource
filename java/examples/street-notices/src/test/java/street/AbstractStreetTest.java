@@ -1,16 +1,19 @@
 package street;
 
+import bear.resource.cache.ResourceCache;
 import bear.resource.story.HttpStoryRunner;
 import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
+import java.util.Objects;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
@@ -53,12 +56,17 @@ abstract class AbstractStreetTest {
     @Autowired
     private SequentialIds ids;
 
+    @Autowired
+    private CacheManager caches;
+
     @LocalServerPort
     private int port;
 
     @BeforeEach
     void startAgain() {
         data.reset();
+        // The sample data is not written by a resource, so nothing purges what the test before has read
+        Objects.requireNonNull(caches.getCache(ResourceCache.CACHE)).clear();
         ids.count = 0;
     }
 

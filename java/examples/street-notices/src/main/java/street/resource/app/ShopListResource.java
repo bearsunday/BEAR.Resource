@@ -4,11 +4,13 @@ import bear.resource.JsonSchema;
 import bear.resource.Link;
 import bear.resource.Resource;
 import bear.resource.ResourceUri;
+import bear.resource.cache.CacheableResource;
 import java.util.List;
 import street.domain.Shop;
 import street.domain.ShopQuery;
 
 @ResourceUri("app://self/shops")
+@CacheableResource
 class ShopListResource {
     record ShopListBody(List<Shop> shops) {
     }

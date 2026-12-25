@@ -6,12 +6,14 @@ import bear.resource.JsonSchema;
 import bear.resource.Link;
 import bear.resource.Resource;
 import bear.resource.ResourceUri;
+import bear.resource.cache.CacheableResource;
 import java.time.Instant;
 import java.util.List;
 import street.domain.NoticeQuery;
 import street.domain.ShopQuery;
 
 @ResourceUri("app://self/shop")
+@CacheableResource
 class ShopResource {
     record Row(String noticeId, String title, Instant postedAt) {
     }
@@ -27,7 +29,7 @@ class ShopResource {
         this.notices = notices;
     }
 
-    /** A cached page of a shop has to go with any of its notices, on whichever page; the embed names them all. */
+    /** A kept page of a shop is out of date with any of its notices, on whichever page; the embed names them all. */
     @Link(rel = "goNotice", href = "app://self/notice{?noticeId}")
     @Link(rel = "goShop", href = "app://self/shop{?shopId,page}")
     @Link(rel = "goShopList", href = "app://self/shops")

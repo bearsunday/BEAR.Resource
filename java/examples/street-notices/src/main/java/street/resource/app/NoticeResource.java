@@ -4,12 +4,14 @@ import bear.resource.JsonSchema;
 import bear.resource.Link;
 import bear.resource.Resource;
 import bear.resource.ResourceUri;
+import bear.resource.cache.CacheableResource;
 import java.time.Instant;
 import java.util.List;
 import street.domain.NoticeQuery;
 import street.domain.NoticeShopQuery;
 
 @ResourceUri("app://self/notice")
+@CacheableResource
 class NoticeResource {
     record NoticeBody(String noticeId, String title, String body, Instant postedAt, List<ShopRef> shops) {
     }

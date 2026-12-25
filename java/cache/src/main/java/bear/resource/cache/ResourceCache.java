@@ -2,16 +2,19 @@ package bear.resource.cache;
 
 import bear.resource.AppUri;
 import bear.resource.BodyValues;
-import bear.resource.Embed;
+import bear.resource.Default;
 import bear.resource.LinkException;
 import bear.resource.LinkTemplate;
 import bear.resource.Method;
 import bear.resource.ParameterConverter;
 import bear.resource.ResourceRegistry;
 import bear.resource.UploadedFile;
+import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.RecordComponent;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
@@ -23,15 +26,20 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.BeanUtils;
 import org.springframework.cache.Cache;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.support.NoOpCache;
 import org.springframework.core.Ordered;
+import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * The states of the {@link Cacheable} resources, in a {@link Cache} of Spring.
+ * The states of the {@link CacheableResource} resources, in a {@link Cache} of Spring.
  *
  * <p>A cache of Spring cannot find entries by tag, so each tag has a version, a random text in the same cache. A state
  * is kept with the versions its tags had <em>before</em> it was read, and is used only while they are the same. To
@@ -46,12 +54,12 @@ public final class ResourceCache {
     /** Inside the checks of Spring Security, outside the transaction of the method. */
     public static final int ORDER = Ordered.LOWEST_PRECEDENCE - 100;
 
+    /** The tag of every purge: of no state, but of the time a state is being read. */
+    private static final String PURGES = "purges";
+
     private final Cache cache;
     private final ParameterConverter converter;
     private final Map<String, Target> targets = new HashMap<>();
-
-    /** The resources whose headers become those of an answer that has other embeds, which their ETag does not cover. */
-    private final Set<String> withoutEtag;
 
     /**
      * A resource that is kept.
@@ -82,45 +90,38 @@ public final class ResourceCache {
                 if (method != Method.GET) {
                     addPurges(entry.uri(), handler);
                 }
+
+                for (var depends : handler.getAnnotationsByType(DependsOnResource.class)) {
+                    if (method != Method.GET || !targets.containsKey(entry.uri())) {
+                        throw new LinkException(handler + " is not the onGet of a @CacheableResource, and has a @DependsOnResource");
+                    }
+
+                    target(handler, LinkTemplate.parse(depends.uri()));
+                }
             });
         }
-
-        withoutEtag = selfOfMore(registry);
-    }
-
-    private static Set<String> selfOfMore(ResourceRegistry registry) {
-        var found = new HashSet<String>();
-        for (var entry : registry.entries()) {
-            if (entry.handlers().containsKey(Method.GET) && entry.embeds(Method.GET).size() > 1) {
-                var self = self(entry);
-                while (self != null && found.add(self)) {
-                    self = self(registry.get(self));
-                }
-            }
-        }
-
-        return found;
-    }
-
-    private static @Nullable String self(ResourceRegistry.Entry entry) {
-        return entry.embeds(Method.GET).stream()
-                .filter(embed -> embed.rel().equals(Embed.SELF))
-                .map(embed -> LinkTemplate.parse(embed.src()).base())
-                .findFirst().orElse(null);
     }
 
     private static boolean isCacheable(ResourceRegistry.Entry entry) {
         // A resource has a method, and all of them are of one class
         var type = entry.handlers().values().stream().findFirst().map(java.lang.reflect.Method::getDeclaringClass);
-        if (type.isEmpty() || !type.get().isAnnotationPresent(Cacheable.class)) {
+        if (Stream.concat(type.stream(), entry.handlers().values().stream()).anyMatch(ResourceCache::isCacheableOfSpring)) {
+            throw new LinkException(entry.uri() + " has the @Cacheable of Spring, which no write purges. Use @CacheableResource");
+        }
+
+        if (type.isEmpty() || !type.get().isAnnotationPresent(CacheableResource.class)) {
             return false;
         }
 
         if (!entry.handlers().containsKey(Method.GET)) {
-            throw new LinkException(entry.uri() + " is @Cacheable and has no onGet");
+            throw new LinkException(entry.uri() + " is @CacheableResource and has no onGet");
         }
 
         return true;
+    }
+
+    private static boolean isCacheableOfSpring(AnnotatedElement element) {
+        return AnnotatedElementUtils.hasAnnotation(element, Cacheable.class);
     }
 
     private void addPurges(String uri, java.lang.reflect.Method handler) {
@@ -133,18 +134,22 @@ public final class ResourceCache {
 
         for (var purge : handler.getAnnotationsByType(Purge.class)) {
             var template = LinkTemplate.parse(purge.uri());
-            var target = targets.get(template.base());
-            if (target == null || !target.parameters.keySet().containsAll(template.names())) {
-                throw new LinkException("%s purges %s: %s".formatted(handler, purge.uri(),
-                        target == null ? "no such @Cacheable resource" : "it has only the parameters " + target.parameters.keySet()));
-            }
-
-            target.purgedBy.add(new TreeSet<>(template.names()));
+            target(handler, template).purgedBy.add(new TreeSet<>(template.names()));
         }
     }
 
+    private Target target(java.lang.reflect.Method handler, LinkTemplate template) {
+        var target = targets.get(template.base());
+        if (target == null || !target.parameters.keySet().containsAll(template.names())) {
+            throw new LinkException("%s names %s %s: %s".formatted(handler, template.base(), template.names(),
+                    target == null ? "no such @CacheableResource" : "it has only the parameters " + target.parameters.keySet()));
+        }
+
+        return target;
+    }
+
     /**
-     * Drops the states of a {@link Cacheable} resource, and those that depend on them, for a write that is not a
+     * Drops the states of a {@link CacheableResource} resource, and those that depend on them, for a write that is not a
      * resource method or that knows only as it runs what it changes. In a transaction, after it commits.
      *
      * @param uri a parameter that is not named is any value
@@ -177,7 +182,9 @@ public final class ResourceCache {
     }
 
     private void drop(Set<String> tags) {
+        // First, so that who sees the version of a tag that was made after this also sees that there was a purge.
         // Unlike evict(), at once
+        cache.evictIfPresent(PURGES);
         tags.forEach(cache::evictIfPresent);
     }
 
@@ -185,7 +192,7 @@ public final class ResourceCache {
     String tag(String base, Map<String, ?> values) {
         var target = targets.get(base);
         if (target == null) {
-            throw new LinkException("No @Cacheable resource " + base);
+            throw new LinkException("No @CacheableResource " + base);
         }
 
         var query = new TreeMap<String, String>();
@@ -213,23 +220,38 @@ public final class ResourceCache {
         return "tag:" + new TreeSet<>(names) + new AppUri(base, values, List.of());
     }
 
+    /** Whether the cache is one that keeps nothing, which turns this off, as {@code spring.cache.type=none} does. */
+    boolean isOff() {
+        return cache instanceof NoOpCache;
+    }
+
     boolean keeps(String base) {
         return targets.containsKey(base);
     }
 
-    boolean hasEtag(String base) {
-        return !withoutEtag.contains(base);
+    /** The tags of the state that a request with these values gives. */
+    Set<String> tagsOfState(String base, Map<String, String> query) {
+        var arguments = new HashMap<String, Object>();
+        targets.get(base).parameters.forEach((name, parameter) -> {
+            var otherwise = parameter.getAnnotation(Default.class);
+            var value = query.getOrDefault(name, otherwise == null ? null : otherwise.value());
+            if (value != null) {
+                arguments.put(name, converter.convert(value, parameter));
+            }
+        });
+
+        return key(base, arguments).tags();
     }
 
     Key key(String base, Map<String, Object> arguments) {
         var query = new TreeMap<String, String>();
         arguments.forEach((name, value) -> {
             if (!BeanUtils.isSimpleValueType(value.getClass()) && !(value instanceof Collection<?>)) {
-                throw new IllegalStateException("%s is @Cacheable, but its parameter %s is a %s, which is not a value of a URI"
+                throw new IllegalStateException("%s is @CacheableResource, but its parameter %s is a %s, which is not a value of a URI"
                         .formatted(base, name, value.getClass().getName()));
             }
 
-            query.put(name, value.toString());
+            query.put(name, value instanceof Collection<?> list ? text(list) : value.toString());
         });
         var tags = new TreeSet<String>();
         for (var names : targets.get(base).purgedBy) {
@@ -237,6 +259,11 @@ public final class ResourceCache {
         }
 
         return new Key("state:" + new AppUri(base, query, List.of()), tags);
+    }
+
+    /** The one value {@code "a, b"} is not the two values {@code a} and {@code b}. */
+    private static String text(Collection<?> list) {
+        return list.stream().map(value -> URLEncoder.encode(String.valueOf(value), StandardCharsets.UTF_8)).collect(Collectors.joining(",", "[", "]"));
     }
 
     @Nullable Entry find(Key key) {
@@ -259,22 +286,28 @@ public final class ResourceCache {
     }
 
     /** The versions of the tags now, made for those that have none. To be taken before the state is read. */
-    Map<String, String> versions(Key key) {
+    Map<String, String> versions(Set<String> tags) {
         var versions = new HashMap<String, String>();
-        for (var tag : key.tags()) {
-            var version = cache.get(tag, String.class);
-            if (version == null) {
-                version = UUID.randomUUID().toString();
-                var made = cache.putIfAbsent(tag, version);
-                if (made != null && made.get() instanceof String other) {
-                    version = other;
-                }
-            }
-
-            versions.put(tag, version);
-        }
+        tags.forEach(tag -> versions.put(tag, version(tag)));
 
         return versions;
+    }
+
+    /** Two calls that give the same had no purge between them. */
+    String purges() {
+        return version(PURGES);
+    }
+
+    private String version(String tag) {
+        var version = cache.get(tag, String.class);
+        if (version != null) {
+            return version;
+        }
+
+        version = UUID.randomUUID().toString();
+        var made = cache.putIfAbsent(tag, version);
+
+        return made != null && made.get() instanceof String other ? other : version;
     }
 
     /** The arguments by the names a request gives them. */

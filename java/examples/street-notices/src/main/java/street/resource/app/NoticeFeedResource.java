@@ -4,11 +4,13 @@ import bear.resource.JsonSchema;
 import bear.resource.Link;
 import bear.resource.Resource;
 import bear.resource.ResourceUri;
+import bear.resource.cache.CacheableResource;
 import java.util.List;
 import street.domain.NoticeQuery;
 
 /** The newest notices for the homepage of the shopping street. */
 @ResourceUri("app://self/notice-feed")
+@CacheableResource
 class NoticeFeedResource {
     private static final int SIZE = 10;
 
