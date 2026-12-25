@@ -17,6 +17,9 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>It first reads what the tree needs, level by level, so that a {@link DataLoader} gets the rows of a whole level at
  * once, however many resources they came from. Then it joins what it has read.
+ *
+ * <p>What is not there (404, 410) is null or an empty list in the tree, as with a {@link DataLoader}. Any other refusal
+ * is the answer in place of the tree: a tree that leaves it out would say there is nothing.
  */
 final class Crawler {
     private final String name;
@@ -26,6 +29,7 @@ final class Crawler {
     private final Function<AppUri, Response> get;
     private final Map<Source, Node> nodes = new HashMap<>();
     private final Map<Source, @Nullable Object> grown = new HashMap<>();
+    private @Nullable Response refused;
 
     /** Where a body is read: from the resource, when the loader is {@code DataLoader} itself, or from a loader. */
     private record Source(Class<?> loader, AppUri uri) {
@@ -37,9 +41,21 @@ final class Crawler {
         }
     }
 
-    /** A body before anything is added to it, and the links to follow from each of its rows. */
-    private record Node(@Nullable Object body, List<Branch> branches) {
+    /**
+     * A body before anything is added to it, and the links to follow from each of its rows.
+     *
+     * @param origin the body as the resource gave it, whose names fill the links, as they do outside of a tree
+     */
+    private record Node(@Nullable Object body, @Nullable Object origin, List<Branch> branches) {
         List<?> rows() {
+            return rows(body);
+        }
+
+        Map<String, Object> values(int row) {
+            return BodyValues.of(rows(origin).get(row));
+        }
+
+        private static List<?> rows(@Nullable Object body) {
             return body instanceof List<?> rows ? rows : Collections.singletonList(body);
         }
     }
@@ -52,15 +68,21 @@ final class Crawler {
         this.get = get;
     }
 
-    /** The body of the response with the resources its links lead to in each row, and so on from there. */
-    @Nullable Object tree(Response response) {
-        var root = new Node(trees.of(response.content()), branches(response.uri(), response.method()));
+    /** The response with the resources its links lead to in each row of its body, and so on from there. */
+    Response tree(Response response) {
+        var root = new Node(trees.of(response.content()), response.origin(), branches(response.uri(), response.method()));
         var level = List.of(root);
         while (!level.isEmpty()) {
             level = read(unread(level));
         }
 
-        return grow(root);
+        if (refused != null) {
+            return refused;
+        }
+
+        var tree = grow(root);
+
+        return tree == null ? response : response.withBody(tree);
     }
 
     private List<Branch> branches(AppUri uri, Method method) {
@@ -77,12 +99,13 @@ final class Crawler {
                 continue;
             }
 
-            for (var row : node.rows()) {
-                if (!(row instanceof Map<?, ?>)) {
-                    throw new LinkException("crawl:" + name + " needs rows of names and values, not " + row);
+            var rows = node.rows();
+            for (var i = 0; i < rows.size(); i++) {
+                if (!(rows.get(i) instanceof Map<?, ?>)) {
+                    throw new LinkException("crawl:" + name + " needs rows of names and values, not " + rows.get(i));
                 }
 
-                var values = BodyValues.of(row);
+                var values = node.values(i);
                 node.branches().stream().map(branch -> branch.source(values)).filter(source -> !nodes.containsKey(source)).forEach(sources::add);
             }
         }
@@ -101,15 +124,21 @@ final class Crawler {
             }
 
             var response = get.apply(source.uri());
-            var node = response.resource().isError()
-                    ? new Node(response.content(), List.of())
-                    : new Node(trees.of(response.content()), branches(source.uri(), Method.GET));
+            if (response.resource().isError() && !response.isAbsent()) {
+                refused = response;
+
+                return List.of();
+            }
+
+            var node = response.isAbsent()
+                    ? new Node(registry.get(source.uri().base()).none(), null, List.of())
+                    : new Node(trees.of(response.content()), response.origin(), branches(source.uri(), Method.GET));
             nodes.put(source, node);
             level.add(node);
         }
 
         batches.forEach((loader, uris) -> registry.loader(loader).load(uris, converter).forEach((uri, body) -> {
-            var node = new Node(trees.of(body), body == null ? List.of() : branches(uri, Method.GET));
+            var node = new Node(trees.of(body), body, body == null ? List.of() : branches(uri, Method.GET));
             nodes.put(new Source(loader, uri), node);
             level.add(node);
         }));
@@ -122,13 +151,15 @@ final class Crawler {
             return node.body();
         }
 
-        var rows = node.rows().stream().map(row -> grow((Map<?, ?>) row, node.branches())).toList();
+        var rows = new ArrayList<Object>();
+        for (var row : node.rows()) {
+            rows.add(grow((Map<?, ?>) row, node.values(rows.size()), node.branches()));
+        }
 
         return node.body() instanceof List<?> ? rows : rows.getFirst();
     }
 
-    private Object grow(Map<?, ?> row, List<Branch> branches) {
-        var values = BodyValues.of(row);
+    private Object grow(Map<?, ?> row, Map<String, Object> values, List<Branch> branches) {
         var tree = new LinkedHashMap<Object, @Nullable Object>(row);
         for (var branch : branches) {
             tree.put(branch.rel(), grow(branch.source(values)));

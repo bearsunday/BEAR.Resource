@@ -7,7 +7,7 @@ import bear.resource.Resource;
 import bear.resource.ResourceClient;
 import bear.resource.ResourceUri;
 import java.util.List;
-import street.web.ListParameters;
+import java.util.Map;
 
 @ResourceUri("page://self/office-notices")
 class OfficeNoticeListPage {
@@ -22,11 +22,8 @@ class OfficeNoticeListPage {
         return Resource.empty();
     }
 
-    Resource<Object> onPost(String title, String body, @Default("") List<Integer> shopIds) {
-        var query = ListParameters.of("shopIds", shopIds);
-        query.put("title", title);
-        query.put("body", body);
-
-        return Answer.of(client.request(Method.POST, "app://self/office-notices", query));
+    Resource<Object> onPost(String title, String body, @Default({}) List<Integer> shopIds) {
+        return Answer.of(client.request(Method.POST, "app://self/office-notices",
+                Map.of("title", title, "body", body, "shopIds", shopIds)));
     }
 }

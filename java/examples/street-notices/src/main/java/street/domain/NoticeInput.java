@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /** The fields of the form that posts or edits a notice. No shop makes a notice to the whole street. */
-public record NoticeInput(String title, String body, @Default("") List<Integer> shopIds) {
+public record NoticeInput(String title, String body, @Default({}) List<Integer> shopIds) {
     /** The {@code \S} of json_validate as PHP reads it; to the one of Java a full-width space is a character. */
     private static final Pattern VISIBLE = Pattern.compile("\\S", Pattern.UNICODE_CHARACTER_CLASS);
 

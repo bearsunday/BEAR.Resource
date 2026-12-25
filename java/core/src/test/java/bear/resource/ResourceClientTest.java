@@ -45,7 +45,7 @@ class ResourceClientTest {
     }
 
     private ResourceClient client(ResourceClient.LinkPolicy policy) {
-        ParameterConverter converter = (value, parameter) -> parameter.getType() == int.class ? (Object) Integer.valueOf(value) : value;
+        ParameterConverter converter = (value, type, parameter) -> type == int.class || type == Integer.class ? (Object) Integer.valueOf(value) : value;
 
         var options = ResourceClient.Options.of(converter);
 

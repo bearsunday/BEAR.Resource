@@ -4,7 +4,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /** One link to follow, written {@code self:rel?query} in the {@code #link=} fragment of a URI. */
-public record LinkStep(Type type, String rel, Map<String, String> query) {
+public record LinkStep(Type type, String rel, Map<String, Object> query) {
     /** What becomes of the linked resource. */
     public enum Type {
         /** It is the answer. */

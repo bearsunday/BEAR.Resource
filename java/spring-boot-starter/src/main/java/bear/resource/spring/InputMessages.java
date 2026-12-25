@@ -15,6 +15,7 @@ import org.springframework.context.support.DefaultMessageSourceResolvable;
  * <p>For the {@code comment} of {@code app://self/request-reject} that is too long, the first of these:
  * {@code input.request-reject.comment.maxLength}, {@code input.request-reject.comment}, {@code input.comment.maxLength},
  * {@code input.comment}, {@code input.*.maxLength}, {@code input}. Without any, the error keeps its own message.
+ * The number of a value in a list is not part of the names: {@code tags.0} is {@code input.tags}.
  */
 final class InputMessages {
     private final MessageSource messages;
@@ -38,15 +39,16 @@ final class InputMessages {
 
     private static String[] codes(String resource, InputError error) {
         var codes = new ArrayList<String>();
-        if (!error.field().isEmpty()) {
+        var field = error.field().replaceAll("\\.\\d+(?=\\.|$)", "");
+        if (!field.isEmpty()) {
             if (!resource.isEmpty()) {
                 var path = AppUri.parse(resource).path().substring(1).replace('/', '.');
-                codes.add("input." + path + "." + error.field() + "." + error.type());
-                codes.add("input." + path + "." + error.field());
+                codes.add("input." + path + "." + field + "." + error.type());
+                codes.add("input." + path + "." + field);
             }
 
-            codes.add("input." + error.field() + "." + error.type());
-            codes.add("input." + error.field());
+            codes.add("input." + field + "." + error.type());
+            codes.add("input." + field);
         }
 
         codes.add("input.*." + error.type());

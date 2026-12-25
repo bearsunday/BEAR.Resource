@@ -294,7 +294,7 @@ class ResourceCacheTest {
         }
         var registry = new ResourceRegistry();
         registry.register(Broken.class, () -> null);
-        assertThatThrownBy(() -> new ResourceCache(registry, (value, parameter) -> value, new ConcurrentMapCache("c")))
+        assertThatThrownBy(() -> new ResourceCache(registry, (value, type, parameter) -> value, new ConcurrentMapCache("c")))
                 .isInstanceOf(LinkException.class).hasMessageContaining("no such @Cacheable resource");
     }
 }

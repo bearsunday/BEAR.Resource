@@ -14,7 +14,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import street.web.ListParameters;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -34,7 +33,7 @@ abstract class AbstractRuleTest extends AbstractStreetTest {
     }
 
     static Map<String, Object> input(String title, String body, Integer... shopIds) {
-        var input = new LinkedHashMap<String, Object>(ListParameters.of("shopIds", List.of(shopIds)));
+        var input = new LinkedHashMap<String, Object>(Map.of("shopIds", List.of(shopIds)));
         input.put("title", title);
         input.put("body", body);
 

@@ -1,9 +1,13 @@
 package bear.resource.spring.web;
 
+import bear.resource.Default;
 import bear.resource.Embed;
 import bear.resource.JsonSchema;
+import bear.resource.Link;
 import bear.resource.Resource;
 import bear.resource.ResourceUri;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -59,6 +63,52 @@ public class WebApplication {
         @Transactional
         Resource<Stored> onPost(Event event, int seats) {
             return Resource.created("/event", new Stored(event.title(), TransactionSynchronizationManager.isActualTransactionActive()));
+        }
+    }
+
+    record Tagged(@JsonProperty("tag_ids") List<Integer> tagIds, String text) {
+    }
+
+    @ResourceUri("app://self/tagged")
+    static class TaggedResource {
+        @Link(rel = "again", href = "app://self/tagged{?tagIds*}")
+        @Link(rel = "tags", href = "app://self/tags{?tagIds*}", crawl = "tree")
+        Resource<Tagged> onGet(List<Integer> tagIds) {
+            return Resource.ok(new Tagged(tagIds, ""));
+        }
+
+        @JsonSchema(params = "tagged.json")
+        Resource<Tagged> onPost(Tagged input) {
+            return Resource.ok(input);
+        }
+    }
+
+    record Tag(@JsonProperty("tag_id") int tagId) {
+    }
+
+    /** Rows whose names in JSON are not those of Java, below another such row. */
+    @ResourceUri("app://self/tags")
+    static class TagsResource {
+        @Link(rel = "name", href = "app://self/tag-name{?tagId}", crawl = "tree")
+        @Link(rel = "secret", href = "app://self/tag-name?tagId={tagId}&secret=true", crawl = "secret")
+        Resource<List<Tag>> onGet(List<Integer> tagIds) {
+            return Resource.ok(tagIds.stream().map(Tag::new).toList());
+        }
+    }
+
+    @ResourceUri("app://self/tag-name")
+    static class TagNameResource {
+        Resource<Map<String, String>> onGet(int tagId, @Default("false") boolean secret) {
+            return secret ? Resource.refused(403, Map.of("message", "secret"))
+                    : tagId == 9 ? Resource.notFound(Map.of("message", "none")) : Resource.ok(Map.of("name", "tag " + tagId));
+        }
+    }
+
+    @ResourceUri("app://self/named")
+    static class NamedResource {
+        @Embed(rel = "tagName", src = "app://self/tag-name{?tagId}")
+        Resource<Void> onGet(int tagId) {
+            return Resource.empty();
         }
     }
 

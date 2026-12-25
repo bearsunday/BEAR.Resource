@@ -5,17 +5,22 @@ import java.lang.reflect.Executable;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-/** Fills the parameters of a resource method from a request. A record takes one value for each component. */
+/** Fills the parameters of a resource method from a request. A record takes a parameter for each component. */
 final class Arguments {
     private Arguments() {
     }
@@ -48,15 +53,55 @@ final class Arguments {
         return names;
     }
 
+    /** The names of the parameters that take a list. */
+    static Set<String> lists(Executable handler) {
+        var names = new HashSet<String>();
+        for (var parameter : handler.getParameters()) {
+            if (parameter.getType().isRecord() && parameter.getType() != UploadedFile.class) {
+                names.addAll(lists(constructor(parameter.getType())));
+            } else if (parameter.getType() == List.class) {
+                names.add(parameter.getName());
+            }
+        }
+
+        return names;
+    }
+
+    /** What no request could fill, or nothing. */
+    static String reasonBroken(Executable handler) {
+        for (var parameter : handler.getParameters()) {
+            var type = parameter.getType();
+            var name = parameter.getName();
+            var defaultValue = parameter.getAnnotation(Default.class);
+            if (type.isRecord() && type != UploadedFile.class) {
+                var reason = reasonBroken(constructor(type));
+                if (!reason.isEmpty()) {
+                    return reason;
+                }
+            } else if (type == List.class) {
+                var element = elementTypeOrNull(parameter);
+                if (element == null || element == UploadedFile.class) {
+                    return "the list " + name + " needs a class of values, such as List<String>";
+                }
+            } else if (type.isArray() || Collection.class.isAssignableFrom(type)) {
+                return name + " is a " + type.getSimpleName() + "; several values are a List";
+            } else if (defaultValue != null && defaultValue.value().length != 1) {
+                return name + " takes one value, and its @Default has " + defaultValue.value().length;
+            }
+        }
+
+        return "";
+    }
+
     /** The values of the parameters that have a {@link Default}. */
-    static Map<String, String> defaults(Executable handler) {
-        var defaults = new HashMap<String, String>();
+    static Map<String, Object> defaults(Executable handler) {
+        var defaults = new HashMap<String, Object>();
         for (var parameter : handler.getParameters()) {
             var value = parameter.getAnnotation(Default.class);
             if (parameter.getType().isRecord() && parameter.getType() != UploadedFile.class) {
                 defaults.putAll(defaults(constructor(parameter.getType())));
             } else if (value != null) {
-                defaults.put(parameter.getName(), value.value());
+                defaults.put(parameter.getName(), value(parameter, value));
             }
         }
 
@@ -64,7 +109,7 @@ final class Arguments {
     }
 
     /** @throws ResourceException with everything that does not fit, not only the first */
-    static @Nullable Object[] of(Method handler, Map<String, String> query, Map<String, UploadedFile> files, ParameterConverter converter) {
+    static @Nullable Object[] of(Method handler, Map<String, Object> query, Map<String, UploadedFile> files, ParameterConverter converter) {
         var refused = new Refused();
         var arguments = of(handler, query, files, converter, refused);
         refused.raise(handler.getDeclaringClass());
@@ -73,7 +118,7 @@ final class Arguments {
     }
 
     /** One record, as {@link #of} fills it. */
-    static Object input(Class<?> type, Map<String, String> query, Map<String, UploadedFile> files, ParameterConverter converter) {
+    static Object input(Class<?> type, Map<String, Object> query, Map<String, UploadedFile> files, ParameterConverter converter) {
         var refused = new Refused();
         var input = input(type, query, files, converter, refused);
         refused.raise(type);
@@ -104,7 +149,7 @@ final class Arguments {
     }
 
     private static @Nullable Object[] of(
-            Executable handler, Map<String, String> query, Map<String, UploadedFile> files, ParameterConverter converter, Refused refused) {
+            Executable handler, Map<String, Object> query, Map<String, UploadedFile> files, ParameterConverter converter, Refused refused) {
         var parameters = handler.getParameters();
         var arguments = new @Nullable Object[parameters.length];
         for (var i = 0; i < parameters.length; i++) {
@@ -122,7 +167,7 @@ final class Arguments {
     }
 
     private static @Nullable Object input(
-            Class<?> type, Map<String, String> query, Map<String, UploadedFile> files, ParameterConverter converter, Refused refused) {
+            Class<?> type, Map<String, Object> query, Map<String, UploadedFile> files, ParameterConverter converter, Refused refused) {
         var constructor = constructor(type);
         var before = refused.errors.size();
         var components = of(constructor, query, files, converter, refused);
@@ -169,8 +214,9 @@ final class Arguments {
         }
     }
 
-    private static @Nullable Object value(Parameter parameter, Map<String, String> query, ParameterConverter converter, Refused refused) {
-        var value = query.get(parameter.getName());
+    private static @Nullable Object value(Parameter parameter, Map<String, Object> query, ParameterConverter converter, Refused refused) {
+        var name = parameter.getName();
+        var value = query.get(name);
         if (value == null) {
             var defaultValue = parameter.getAnnotation(Default.class);
             if (defaultValue == null) {
@@ -178,17 +224,50 @@ final class Arguments {
                     return null;
                 }
 
-                return refused.add(parameter.getName(), "required", "The parameter " + parameter.getName() + " is required", null);
+                return refused.add(name, "required", "The parameter " + name + " is required", null);
             }
 
-            value = defaultValue.value();
+            value = value(parameter, defaultValue);
         }
 
-        try {
-            return converter.convert(value, parameter);
-        } catch (RuntimeException e) {
-            return refused.add(
-                    parameter.getName(), "type", "The parameter " + parameter.getName() + " is not a " + parameter.getType().getSimpleName(), e);
+        if (parameter.getType() == List.class) {
+            var type = elementType(parameter);
+            var texts = AppUri.list(value);
+            var elements = new ArrayList<@Nullable Object>();
+            for (var i = 0; i < texts.size(); i++) {
+                elements.add(convert(name + '.' + i, texts.get(i), type, parameter, converter, refused));
+            }
+
+            return Collections.unmodifiableList(elements);
         }
+
+        return value instanceof String text
+                ? convert(name, text, parameter.getType(), parameter, converter, refused)
+                : refused.add(name, "type", "The parameter " + name + " takes one value, not a list", null);
+    }
+
+    private static @Nullable Object convert(
+            String field, String value, Class<?> type, Parameter parameter, ParameterConverter converter, Refused refused) {
+        try {
+            return converter.convert(value, type, parameter);
+        } catch (RuntimeException e) {
+            return refused.add(field, "type", "The parameter " + field + " is not a " + type.getSimpleName(), e);
+        }
+    }
+
+    /** As a request would give it: a text, or a list of them. */
+    private static Object value(Parameter parameter, Default value) {
+        return parameter.getType() == List.class ? List.of(value.value()) : value.value()[0];
+    }
+
+    /** What a list holds; null for a type that is not a class, as in {@code List<?>}. */
+    private static @Nullable Class<?> elementTypeOrNull(Parameter parameter) {
+        var element = parameter.getParameterizedType() instanceof ParameterizedType list ? list.getActualTypeArguments()[0] : null;
+
+        return (element instanceof ParameterizedType generic ? generic.getRawType() : element) instanceof Class<?> type ? type : null;
+    }
+
+    private static Class<?> elementType(Parameter parameter) {
+        return Objects.requireNonNull(elementTypeOrNull(parameter));
     }
 }

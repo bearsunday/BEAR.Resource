@@ -53,7 +53,7 @@ class PageTest extends AbstractStreetTest {
                 Arguments.of("/notice-edit", Map.of("noticeId", YEAR_END, "title", "題名", "body", "本".repeat(1001)), 400, BAD_INPUT),
                 Arguments.of("/office-notices", Map.of(), 400, BAD_INPUT),
                 Arguments.of("/office-notices", Map.of("title", "題名", "body", "本文", "shopIds", "abc"), 400, BAD_INPUT),
-                Arguments.of("/office-notices", Map.of("title", "題名", "body", "本文", "shopIds[]", "1"), 400, BAD_INPUT),
+                Arguments.of("/office-notices", Map.of("title", "題名", "body", "本文", "shopIds[]", "99"), 400, NO_SHOP),
                 Arguments.of("/office-notices", Map.of("title", "題名", "body", "本文", "shopIds[0]", "99"), 400, NO_SHOP),
                 Arguments.of("/notice-edit", Map.of("noticeId", "no-such-notice", "title", "題名", "body", "本文"), 404, NO_NOTICE));
     }
@@ -128,6 +128,17 @@ class PageTest extends AbstractStreetTest {
         assertThat(form.select("textarea").text()).startsWith("12月31日（木）から");
         assertThat(form.select("[type=checkbox]")).hasSize(8);
         assertThat(form.select("[type=checkbox][checked]").eachAttr("value")).containsExactly("1", "2", "3");
-        assertThat(form.select("[type=checkbox]").eachAttr("name")).doesNotHaveDuplicates();
+        assertThat(form.select("[type=checkbox]").eachAttr("name")).containsOnly("shopIds");
+    }
+
+    @Test
+    void everyCheckedShopIsSent() {
+        var edited = browser.send("POST", "/notice-edit", Map.of(
+                "noticeId", YEAR_END, "title", "題名", "body", "本文", "shopIds", List.of(4, 7),
+                "_csrf", Jsoup.parse(browser.follow("app://self/office-notices").view()).select("[name=_csrf]").attr("value")));
+
+        assertThat(edited.code()).isEqualTo(303);
+        var form = Jsoup.parse(browser.send("GET", "/office-notice", Map.of("noticeId", YEAR_END)).view());
+        assertThat(form.select("[type=checkbox][checked]").eachAttr("value")).containsExactly("4", "7");
     }
 }

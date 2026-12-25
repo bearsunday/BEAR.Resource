@@ -1,27 +1,31 @@
 package bear.resource;
 
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
  * A resource and the parameters it takes: {@code app://self/todos{?listId,page}} or {@code app://self/posts?authorId={id}}.
+ * A parameter that is a list has a star, {@code {?tags*}}, and expands to {@code tags=a&tags=b}, as in RFC 6570.
  *
  * @param variables the parameters filled from a value, each with the name of the value
  * @param constants the parameters that are the same for every request
+ * @param lists the names of the variables with a star
  */
-public record LinkTemplate(String base, Map<String, String> variables, Map<String, String> constants) {
-    private static final Pattern HREF = Pattern.compile("([^{}?#]+)(?:\\?([^{}?#]+(?:\\{\\w+}[^{}?#]*)*))?(?:\\{([?&])(\\w+(?:,\\w+)*)})?");
+public record LinkTemplate(String base, Map<String, String> variables, Map<String, Object> constants, Set<String> lists) {
+    private static final Pattern HREF = Pattern.compile("([^{}?#]+)(?:\\?([^{}?#]+(?:\\{\\w+}[^{}?#]*)*))?(?:\\{([?&])(\\w+\\*?(?:,\\w+\\*?)*)})?");
     private static final Pattern VARIABLE = Pattern.compile("\\{(\\w+)}");
 
     public LinkTemplate {
         variables = Collections.unmodifiableMap(new LinkedHashMap<>(variables));
         constants = Collections.unmodifiableMap(new LinkedHashMap<>(constants));
+        lists = Set.copyOf(lists);
     }
 
     public static LinkTemplate parse(String href) {
@@ -31,7 +35,8 @@ public record LinkTemplate(String base, Map<String, String> variables, Map<Strin
         }
 
         var variables = new LinkedHashMap<String, String>();
-        var constants = new LinkedHashMap<String, String>();
+        var constants = new ArrayList<String>();
+        var lists = new HashSet<String>();
         for (var pair : matcher.group(2) == null ? new String[0] : matcher.group(2).split("&")) {
             var nameAndValue = pair.split("=", 2);
             var value = nameAndValue.length == 2 ? nameAndValue[1] : "";
@@ -41,15 +46,21 @@ public record LinkTemplate(String base, Map<String, String> variables, Map<Strin
             } else if (value.contains("{")) {
                 throw new LinkException("A parameter is one value or a constant: " + href);
             } else {
-                constants.put(nameAndValue[0], URLDecoder.decode(value, StandardCharsets.UTF_8));
+                constants.add(pair);
             }
         }
 
         for (var name : matcher.group(4) == null ? new String[0] : matcher.group(4).split(",")) {
-            variables.put(name, name);
+            var plain = name.replace("*", "");
+            variables.put(plain, plain);
+            if (!plain.equals(name)) {
+                lists.add(plain);
+            }
         }
 
-        return new LinkTemplate(matcher.group(1), variables, constants);
+        var fixed = constants.isEmpty() ? Map.<String, Object>of() : AppUri.parse("app://self/?" + String.join("&", constants)).query();
+
+        return new LinkTemplate(matcher.group(1), variables, fixed, lists);
     }
 
     /** The names of the parameters the resource is requested with. */
@@ -65,8 +76,12 @@ public record LinkTemplate(String base, Map<String, String> variables, Map<Strin
         var query = new LinkedHashMap<>(constants);
         variables.forEach((name, variable) -> {
             var value = values.get(variable);
+            if (value instanceof Collection<?> && !lists.contains(name)) {
+                throw new LinkException("%s of %s is a list, which only {?%s*} takes".formatted(variable, base, variable));
+            }
+
             if (value != null) {
-                query.put(name, value.toString());
+                query.put(name, value);
             }
         });
 
