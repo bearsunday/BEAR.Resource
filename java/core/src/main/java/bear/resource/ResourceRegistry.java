@@ -46,7 +46,7 @@ public final class ResourceRegistry {
 
         /** Whether the request gives every parameter the method requires. An embed that does not is not requested. */
         public boolean isFilled(Method method, AppUri uri) {
-            return uri.query().keySet().containsAll(Arguments.required(handler(method)));
+            return Arguments.given(handler(method), uri.query()).keySet().containsAll(Arguments.required(handler(method)));
         }
 
         /** The body of a GET that has nothing: an empty list when it is a List. */

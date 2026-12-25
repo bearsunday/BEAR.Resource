@@ -3,6 +3,7 @@ package bear.resource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -126,5 +127,54 @@ class ListTest {
     void aParameterNoRequestCouldFillIsRefusedAtOnce() {
         assertThatThrownBy(() -> registry().register(SetResource.class, SetResource::new)).hasMessageContaining("several values are a List");
         assertThatThrownBy(() -> registry().register(DefaultResource.class, DefaultResource::new)).hasMessageContaining("its @Default has 0");
+    }
+
+    enum Status {
+        OPEN
+    }
+
+    record Filter(@Nullable LocalDate from, @Default("1") int page, @Nullable Status status, @Default({}) List<Integer> ids,
+            @Nullable String word, @Nullable List<String> tags) {
+    }
+
+    @ResourceUri("app://self/filter")
+    static class FilterResource {
+        @Embed(rel = "page", src = "app://self/number?n={page}")
+        @Embed(rel = "from", src = "app://self/number?n={from}")
+        Resource<Filter> onGet(Filter filter) {
+            return Resource.ok(filter);
+        }
+    }
+
+    @ResourceUri("app://self/number")
+    static class NumberResource {
+        Resource<String> onGet(Object n) {
+            return Resource.ok("n" + n);
+        }
+
+        Resource<Integer> onPut(int n) {
+            return Resource.ok(n);
+        }
+    }
+
+    /** A form sends the fields its user left empty, too. */
+    @Test
+    void anEmptyTextIsNothingWhereATextIsNotTaken() {
+        var registry = new ResourceRegistry();
+        registry.register(FilterResource.class, FilterResource::new);
+        registry.register(NumberResource.class, NumberResource::new);
+        registry.verifyLinks();
+        var client = new ResourceClient(registry, ResourceClient.Options.of((value, type, parameter) ->
+                type == Object.class ? value : new JdkConverter().convert(value, type, parameter)));
+
+        var empty = client.get("app://self/filter?from=&page=&status=&ids=&word=&tags=");
+        assertThat(empty.content()).isEqualTo(new Filter(null, 1, null, List.of(), "", List.of("")));
+        assertThat(empty.embedded()).as("the default, and nothing").containsOnlyKeys("page");
+        assertThat(empty.embedded().get("page").content()).isEqualTo("n1");
+        assertThat(((Filter) client.get("app://self/filter?ids=&ids=2&ids=").content()).ids()).containsExactly(2);
+        assertThatThrownBy(() -> client.request(Method.PUT, "app://self/number?n=")).isInstanceOfSatisfying(ResourceException.class, e -> {
+            assertThat(e.code()).isEqualTo(400);
+            assertThat(e.errors()).extracting(InputError::type).containsExactly("required");
+        });
     }
 }

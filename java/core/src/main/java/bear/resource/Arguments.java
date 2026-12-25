@@ -93,6 +93,36 @@ final class Arguments {
         return "";
     }
 
+    /** What the request gives the parameters, by name: nothing else that it sent. */
+    static Map<String, Object> given(Executable handler, Map<String, Object> query) {
+        var given = new HashMap<String, Object>();
+        for (var parameter : handler.getParameters()) {
+            if (parameter.getType().isRecord() && parameter.getType() != UploadedFile.class) {
+                given.putAll(given(constructor(parameter.getType()), query));
+            } else {
+                var value = given(parameter, query);
+                if (value != null) {
+                    given.put(parameter.getName(), value);
+                }
+            }
+        }
+
+        return given;
+    }
+
+    /** A text or a list of them. A form sends a field its user left empty too, which is nothing unless a text is asked for. */
+    private static @Nullable Object given(Parameter parameter, Map<String, Object> query) {
+        var value = query.get(parameter.getName());
+        var type = parameter.getType() == List.class ? elementTypeOrNull(parameter) : parameter.getType();
+        if (value == null || type == String.class || !AppUri.list(value).contains("")) {
+            return value;
+        }
+
+        var texts = AppUri.list(value).stream().filter(text -> !text.isEmpty()).toList();
+
+        return texts.isEmpty() ? null : texts;
+    }
+
     /** The values of the parameters that have a {@link Default}. */
     static Map<String, Object> defaults(Executable handler) {
         var defaults = new HashMap<String, Object>();
@@ -216,7 +246,7 @@ final class Arguments {
 
     private static @Nullable Object value(Parameter parameter, Map<String, Object> query, ParameterConverter converter, Refused refused) {
         var name = parameter.getName();
-        var value = query.get(name);
+        var value = given(parameter, query);
         if (value == null) {
             var defaultValue = parameter.getAnnotation(Default.class);
             if (defaultValue == null) {

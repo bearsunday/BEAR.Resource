@@ -83,7 +83,7 @@ Author[id=7, name=夏目漱石]
 ## 使い方
 
 - **組み立て**: `ResourceClient.of(...)` に、`@ResourceUri` のオブジェクトと、リンクが名指しする `DataLoader` を渡す。行き先の無いリンクや、名前の合わない引数があれば、ここで `LinkException` になる。
-- **引数**: URI の文字を、引数の型に変える。数、`true` と `false`、enum（大文字と小文字は問わない）、`java.time` の日付と時刻、`UUID`、`BigDecimal` など（[`JdkConverter`](src/main/java/bear/resource/JdkConverter.java)）。省ける引数には、`org.jspecify.annotations.Nullable` か `@Default("1")` を付ける。ほかの `@Nullable` は見ない。
+- **引数**: URI の文字を、引数の型に変える。数、`true` と `false`、enum（大文字と小文字は問わない）、`java.time` の日付と時刻、`UUID`、`BigDecimal` など（[`JdkConverter`](src/main/java/bear/resource/JdkConverter.java)）。省ける引数には、`org.jspecify.annotations.Nullable` か `@Default("1")` を付ける。ほかの `@Nullable` は見ない。文字列でない引数に空の値（`?page=`）が来たら、送らなかったのと同じ。文字列の空は、空のまま届く。
 - **複数の値**: 引数を `List<Integer> ids` と書くと、`?ids=1&ids=2`、`Map.of("ids", List.of(1, 2))` を受ける。リンクは `{?ids*}`。送らないことがあるなら、空のリストにする `@Default({})` か、null にする `@Nullable` を付ける。1 つの値の引数に複数届けば 400。
 - **本文を型で受ける**: `client.get("app://self/book?id=1").body(Book.class)`。断られたときと、型が違うときは例外。断られることがあるなら、先に `code()` を見る。
 - **`@Embed` の相手が無いとき**: 本文の値が null で必須の引数が埋まらなければ、読まない。`embedded()` にその rel は無い。

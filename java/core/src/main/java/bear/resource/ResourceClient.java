@@ -246,12 +246,7 @@ public final class ResourceClient {
         var values = new HashMap<String, Object>(BodyValues.of(response.content()));
         values.putAll(Arguments.defaults(entry.handler(response.method())));
         // A name the method does not take is not one of its values: a request must not choose what is embedded with it
-        var parameters = entry.parameters(response.method());
-        response.uri().query().forEach((name, value) -> {
-            if (parameters.contains(name)) {
-                values.put(name, value);
-            }
-        });
+        values.putAll(Arguments.given(entry.handler(response.method()), response.uri().query()));
 
         var embedded = new LinkedHashMap<String, Response>();
         var uris = new LinkedHashMap<String, AppUri>();
