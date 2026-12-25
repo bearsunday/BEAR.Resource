@@ -6,6 +6,7 @@ import bear.resource.ResourceUri;
 import clinic.domain.BookingCommand;
 import clinic.domain.BookingQuery;
 import clinic.domain.BookingStatus;
+import clinic.security.ReceptionOnly;
 
 @ResourceUri("app://self/booking-finish")
 class BookingFinishResource {
@@ -17,6 +18,7 @@ class BookingFinishResource {
         this.command = command;
     }
 
+    @ReceptionOnly
     @JsonSchema(params = "booking_id.json")
     Resource<Void> onPut(String bookingId) {
         var changed = command.finish(bookingId);

@@ -7,7 +7,16 @@
   <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-  <header><a href="/slots">さくら診療所 予約</a></header>
+  <header th:with="user=${@viewer.user}">
+    <a href="/slots">さくら診療所 予約</a>
+    <a th:unless="${user}" href="/login">ログイン</a>
+    <form th:if="${user}" method="post" th:action="@{/logout}">
+      <a th:if="${user.isPatient()}" href="/my-bookings" class="goMyBookingList" title="自分の予約の一覧">自分の予約</a>
+      <a th:if="${user.isReception()}" href="/day" title="受付の画面">受付</a>
+      <span class="userName" th:text="${user.name}">中村優</span>
+      <button type="submit" title="ログアウト">ログアウト</button>
+    </form>
+  </header>
   <main>
     <section th:replace="${pageContent}"></section>
   </main>

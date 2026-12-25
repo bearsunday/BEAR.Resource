@@ -15,6 +15,7 @@ import org.springframework.test.context.TestPropertySource;
 class StoryOnSqlTest extends AbstractStoryTest {
     @Test
     void oneOfManyAtOnceGetsTheSlot() throws Exception {
+        actor.is(ActingUser.NAKAMURA);
         try (var pool = Executors.newFixedThreadPool(8)) {
             var ready = new CountDownLatch(8);
             var calls = IntStream.range(0, 8).mapToObj(i -> (Callable<Integer>) () -> {

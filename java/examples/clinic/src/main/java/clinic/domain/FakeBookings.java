@@ -2,9 +2,11 @@ package clinic.domain;
 
 import java.time.LocalDate;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Component;
 @Profile("fake")
 class FakeBookings implements BookingQuery, BookingCommand, SampleData {
     private final Map<String, Booking> bookings = new LinkedHashMap<>();
+    private final Map<String, Integer> patients = new HashMap<>();
     private final FakeData data;
 
     FakeBookings(FakeData data) {
@@ -26,12 +29,29 @@ class FakeBookings implements BookingQuery, BookingCommand, SampleData {
     @Override
     public final void reset() {
         bookings.clear();
-        data.bookings().forEach(booking -> bookings.put(booking.bookingId(), booking));
+        patients.clear();
+        for (var row : data.bookings()) {
+            bookings.put(row.booking().bookingId(), row.booking());
+            patients.put(row.booking().bookingId(), row.patientId());
+        }
     }
 
     @Override
     public Optional<Booking> item(String bookingId) {
         return Optional.ofNullable(bookings.get(bookingId));
+    }
+
+    @Override
+    public Optional<Booking> itemOf(String bookingId, int patientId) {
+        return item(bookingId).filter(booking -> Objects.equals(patients.get(bookingId), patientId));
+    }
+
+    @Override
+    public List<Booking> listOf(int patientId) {
+        return bookings.values().stream()
+                .filter(booking -> Objects.equals(patients.get(booking.bookingId()), patientId))
+                .sorted(Comparator.comparing(Booking::date).thenComparing(Booking::time).reversed())
+                .toList();
     }
 
     @Override
@@ -46,6 +66,7 @@ class FakeBookings implements BookingQuery, BookingCommand, SampleData {
     public int add(
             String bookingId,
             int doctorId,
+            int patientId,
             LocalDate date,
             String time,
             String patientName,
@@ -59,6 +80,8 @@ class FakeBookings implements BookingQuery, BookingCommand, SampleData {
         var doctorName = data.doctors().stream().filter(doctor -> doctor.doctorId() == doctorId).findFirst().orElseThrow().doctorName();
         bookings.put(bookingId, new Booking(
                 bookingId, doctorId, doctorName, date, time, patientName, phone, symptoms, medicine, BookingStatus.BOOKED));
+
+        patients.put(bookingId, patientId);
 
         return 1;
     }

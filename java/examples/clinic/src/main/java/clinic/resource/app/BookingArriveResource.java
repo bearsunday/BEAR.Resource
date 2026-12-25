@@ -7,6 +7,7 @@ import clinic.domain.BookingCommand;
 import clinic.domain.BookingQuery;
 import clinic.domain.BookingStatus;
 import clinic.domain.ClinicHours;
+import clinic.security.ReceptionOnly;
 
 @ResourceUri("app://self/booking-arrive")
 class BookingArriveResource {
@@ -20,6 +21,7 @@ class BookingArriveResource {
         this.hours = hours;
     }
 
+    @ReceptionOnly
     @JsonSchema(params = "booking_id.json")
     Resource<Void> onPut(String bookingId) {
         var changed = command.arrive(bookingId, hours.today());

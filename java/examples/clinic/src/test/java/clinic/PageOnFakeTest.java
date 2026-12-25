@@ -2,6 +2,6 @@ package clinic;
 
 import org.springframework.test.context.ActiveProfiles;
 
-@ActiveProfiles("fake")
+@ActiveProfiles({"fake", "dev-login"})
 class PageOnFakeTest extends AbstractPageTest {
 }

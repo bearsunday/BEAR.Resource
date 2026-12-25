@@ -10,6 +10,7 @@ import clinic.domain.Booking;
 import clinic.domain.BookingQuery;
 import clinic.domain.BookingStatus;
 import clinic.domain.ClinicHours;
+import clinic.security.ReceptionOnly;
 import java.time.LocalDate;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -35,6 +36,7 @@ class DayResource {
     }
 
     /** @param date today when it is left out */
+    @ReceptionOnly
     @Link(rel = "goDay", href = "app://self/day{?date}")
     @Link(rel = "goBooking", href = "app://self/booking{?bookingId}")
     @Link(rel = "doArrive", href = "app://self/booking-arrive{?bookingId}", method = PUT)

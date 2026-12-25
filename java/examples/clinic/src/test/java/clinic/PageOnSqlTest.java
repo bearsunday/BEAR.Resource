@@ -1,7 +1,9 @@
 package clinic;
 
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
+@ActiveProfiles("dev-login")
 @TestPropertySource(properties = "spring.datasource.url="
         + "jdbc:sqlite:target/page.sqlite3?foreign_keys=on&transaction_mode=IMMEDIATE&busy_timeout=5000")
 class PageOnSqlTest extends AbstractPageTest {

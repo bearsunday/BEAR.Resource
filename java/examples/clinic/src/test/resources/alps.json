@@ -23,9 +23,10 @@
         {"href": "#time"},
         {"href": "#open"},
         {"href": "#goSlotList"},
-        {"href": "#goQuestionnaire"}
+        {"href": "#goQuestionnaire"},
+        {"href": "#goMyBookingList"}
       ]},
-      {"id": "Questionnaire", "title": "Questionnaire", "doc": {"value": "What a patient answers before booking the slot they chose."}, "descriptor": [
+      {"id": "Questionnaire", "title": "Questionnaire", "doc": {"value": "What a patient answers before booking the slot they chose. Needs a sign-in."}, "descriptor": [
         {"href": "#doctorId"},
         {"href": "#doctorName"},
         {"href": "#date"},
@@ -33,7 +34,7 @@
         {"href": "#goSlotList"},
         {"href": "#doBook"}
       ]},
-      {"id": "Booking", "title": "Booking", "doc": {"value": "One booking, for whoever has its address."}, "descriptor": [
+      {"id": "Booking", "title": "Booking", "doc": {"value": "One booking, only for its patient and the reception. To anyone else it is not found."}, "descriptor": [
         {"href": "#bookingId"},
         {"href": "#doctorId"},
         {"href": "#doctorName"},
@@ -45,9 +46,19 @@
         {"href": "#medicine"},
         {"href": "#status"},
         {"href": "#doCancelBooking"},
+        {"href": "#goSlotList"},
+        {"href": "#goMyBookingList"}
+      ]},
+      {"id": "MyBookingList", "title": "My Bookings", "doc": {"value": "The bookings of the patient who is signed in, latest first, the cancelled ones too."}, "descriptor": [
+        {"href": "#bookingId"},
+        {"href": "#doctorName"},
+        {"href": "#date"},
+        {"href": "#time"},
+        {"href": "#status"},
+        {"href": "#goBooking"},
         {"href": "#goSlotList"}
       ]},
-      {"id": "Day", "title": "Day of the Reception", "doc": {"value": "The bookings of one day by time, without the cancelled ones."}, "descriptor": [
+      {"id": "Day", "title": "Day of the Reception", "doc": {"value": "The bookings of one day by time, without the cancelled ones. Only for the reception."}, "descriptor": [
         {"href": "#date"},
         {"href": "#bookingId"},
         {"href": "#doctorName"},
@@ -64,8 +75,9 @@
       {"id": "goSlotList", "type": "safe", "rt": "#SlotList", "title": "See the slots of a doctor on a day", "descriptor": [{"href": "#doctorId"}, {"href": "#date"}]},
       {"id": "goQuestionnaire", "type": "safe", "rt": "#Questionnaire", "title": "Choose a slot", "doc": {"value": "Refused when the slot is taken, has started or is more than 30 days ahead."}, "descriptor": [{"href": "#doctorId"}, {"href": "#date"}, {"href": "#time"}]},
       {"id": "goBooking", "type": "safe", "rt": "#Booking", "title": "See a booking", "descriptor": [{"href": "#bookingId"}]},
+      {"id": "goMyBookingList", "type": "safe", "rt": "#MyBookingList", "title": "See my bookings"},
       {"id": "goDay", "type": "safe", "rt": "#Day", "title": "See the bookings of a day", "descriptor": [{"href": "#date"}]},
-      {"id": "doBook", "type": "unsafe", "rt": "#Booking", "title": "Book a slot", "doc": {"value": "Refused when the slot was taken meanwhile."}, "descriptor": [{"href": "#doctorId"}, {"href": "#date"}, {"href": "#time"}, {"href": "#patientName"}, {"href": "#phone"}, {"href": "#symptoms"}, {"href": "#medicine"}]},
+      {"id": "doBook", "type": "unsafe", "rt": "#Booking", "title": "Book a slot", "doc": {"value": "The booking is of the patient who is signed in. Refused when the slot was taken meanwhile."}, "descriptor": [{"href": "#doctorId"}, {"href": "#date"}, {"href": "#time"}, {"href": "#symptoms"}, {"href": "#medicine"}]},
       {"id": "doCancelBooking", "type": "idempotent", "rt": "#Booking", "title": "Cancel a booking", "doc": {"value": "Only while it is booked. The slot opens again."}, "descriptor": [{"href": "#bookingId"}]},
       {"id": "doArrive", "type": "idempotent", "rt": "#Day", "title": "Receive a patient", "doc": {"value": "Only a booking of today."}, "descriptor": [{"href": "#bookingId"}]},
       {"id": "doFinish", "type": "idempotent", "rt": "#Day", "title": "Finish an examination", "doc": {"value": "Only after the patient arrived."}, "descriptor": [{"href": "#bookingId"}]}

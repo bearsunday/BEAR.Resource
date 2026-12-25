@@ -1,4 +1,4 @@
 @NullMarked
-package clinic.web;
+package clinic.security;
 
 import org.jspecify.annotations.NullMarked;

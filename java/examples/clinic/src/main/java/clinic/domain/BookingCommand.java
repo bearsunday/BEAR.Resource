@@ -11,6 +11,7 @@ public interface BookingCommand {
     int add(
             String bookingId,
             int doctorId,
+            int patientId,
             LocalDate date,
             String time,
             String patientName,

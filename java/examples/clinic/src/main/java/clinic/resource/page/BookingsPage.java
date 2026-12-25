@@ -15,10 +15,8 @@ class BookingsPage {
     }
 
     Resource<Object> onPost(
-            @Nullable String doctorId, @Nullable String date, @Nullable String time, @Nullable String patientName, @Nullable String phone,
-            @Nullable String symptoms, @Nullable String medicine) {
+            @Nullable String doctorId, @Nullable String date, @Nullable String time, @Nullable String symptoms, @Nullable String medicine) {
         return Answer.to(client, Method.POST, "app://self/bookings", Answer.form(
-                "doctorId", doctorId, "date", date, "time", time, "patientName", patientName, "phone", phone,
-                "symptoms", symptoms, "medicine", medicine));
+                "doctorId", doctorId, "date", date, "time", time, "symptoms", symptoms, "medicine", medicine));
     }
 }

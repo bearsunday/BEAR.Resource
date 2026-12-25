@@ -12,9 +12,11 @@ h1 { font-size: 1.6rem; }
 .days { display: flex; gap: 1.5rem; align-items: baseline; margin: 1rem 0; }
 .days time { font-weight: 700; font-size: 1.15rem; }
 form { margin: 1.25rem 0; padding: 1rem; border: 1px solid var(--border); border-radius: 8px; }
+body > header form, .people form { display: flex; gap: 1rem; align-items: center; margin: 0; padding: 0; border: 0; }
+.people { display: flex; flex-wrap: wrap; gap: 0.75rem; padding: 0; list-style: none; }
 td form { margin: 0; padding: 0; border: 0; }
 label { display: block; margin-bottom: 0.75rem; font-weight: 600; font-size: 0.9rem; }
-input[type=text], input[type=tel], textarea { display: block; width: 100%; margin-top: 0.25rem; padding: 0.5rem; border: 1px solid #b5b5b5; border-radius: 6px; font: inherit; font-weight: 400; }
+textarea { display: block; width: 100%; margin-top: 0.25rem; padding: 0.5rem; border: 1px solid #b5b5b5; border-radius: 6px; font: inherit; font-weight: 400; }
 fieldset { margin: 0 0 1rem; padding: 0; border: 0; }
 legend { margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem; }
 .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }

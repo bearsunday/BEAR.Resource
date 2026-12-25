@@ -7,6 +7,7 @@ import bear.resource.ResourceUri;
 import clinic.domain.ClinicHours;
 import clinic.domain.Doctor;
 import clinic.domain.DoctorQuery;
+import clinic.security.OpenToAll;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -31,8 +32,10 @@ class SlotListResource {
      * @param doctorId the director when it is left out
      * @param date today when it is left out
      */
+    @OpenToAll
     @Link(rel = "goSlotList", href = "app://self/slots{?doctorId,date}")
     @Link(rel = "goQuestionnaire", href = "app://self/questionnaire{?doctorId,date}")
+    @Link(rel = "goMyBookingList", href = "app://self/my-bookings")
     @JsonSchema("slotList.json")
     Resource<SlotList> onGet(@Nullable Integer doctorId, @Nullable LocalDate date) {
         var all = doctors.list();

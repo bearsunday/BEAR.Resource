@@ -29,6 +29,7 @@ class AlpsTest {
             "SlotList", "app://self/slots",
             "Questionnaire", "app://self/questionnaire",
             "Booking", "app://self/booking",
+            "MyBookingList", "app://self/my-bookings",
             "Day", "app://self/day");
 
     @Autowired

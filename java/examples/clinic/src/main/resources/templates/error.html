@@ -6,6 +6,7 @@
   <ul th:if="${errors}" class="problems" role="alert"><li th:each="error : ${errors}" th:text="${error.message}">名前を入れてください</li></ul>
   <th:block th:unless="${errors}" th:switch="${status}">
     <p role="alert" th:case="400">送られた内容が正しくありません。画面を開き直してください</p>
+    <p role="alert" th:case="401">ログインしてください</p>
     <p role="alert" th:case="403">送信を確かめられませんでした。画面を開き直してください</p>
     <p role="alert" th:case="404">そのページは見つかりません</p>
     <p role="alert" th:case="*">うまくいきませんでした。時間をおいて、もう一度試してください</p>

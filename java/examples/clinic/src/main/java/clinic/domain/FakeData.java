@@ -20,8 +20,12 @@ class FakeData {
         this.hours = hours;
     }
 
+    record Row(@Nullable Integer patientId, Booking booking) {
+    }
+
     private record BookingLine(
             String bookingId,
+            @Nullable Integer patientId,
             int doctorId,
             int day,
             String time,
@@ -36,13 +40,18 @@ class FakeData {
         return load("fake/doctor.jsonl", Doctor.class);
     }
 
-    List<Booking> bookings() {
+    List<User> users() {
+        return load("fake/user.jsonl", User.class);
+    }
+
+    /** The bookings with their patients, null for one from before the sign-in. */
+    List<Row> bookings() {
         var names = doctors().stream().collect(Collectors.toMap(Doctor::doctorId, Doctor::doctorName));
 
         return load("fake/booking.jsonl", BookingLine.class).stream()
-                .map(line -> new Booking(
+                .map(line -> new Row(line.patientId(), new Booking(
                         line.bookingId(), line.doctorId(), names.get(line.doctorId()), day(line.day()), line.time(), line.patientName(), line.phone(),
-                        line.symptoms(), line.medicine(), line.status()))
+                        line.symptoms(), line.medicine(), line.status())))
                 .toList();
     }
 
