@@ -37,7 +37,7 @@ app://self/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd#link=self:doComplete
 <details><summary>HTTP Log (API)</summary>
 
 ```text
-curl -s -i -H 'Accept: application/hal+json' 'http://localhost:8080/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd'
+curl -s -i -H 'Accept: application/hal+json' 'http://localhost:8080/api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd'
 
 HTTP/1.1 200
 content-type: application/hal+json
@@ -53,39 +53,39 @@ content-type: application/hal+json
   "done" : true,
   "_links" : {
     "self" : {
-      "href" : "/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd"
+      "href" : "/api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd"
     },
     "goTodoList" : {
-      "href" : "/todos?listId=1"
+      "href" : "/api/todos?listId=1"
     },
     "doUpdateTodo" : {
-      "href" : "/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
+      "href" : "/api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
       "method" : "put"
     },
     "doCompleteTodo" : {
-      "href" : "/todo-complete?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
+      "href" : "/api/todo-complete?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
       "method" : "put"
     },
     "doReopenTodo" : {
-      "href" : "/todo-reopen?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
+      "href" : "/api/todo-reopen?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
       "method" : "put"
     },
     "doDeleteTodo" : {
-      "href" : "/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
+      "href" : "/api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
       "method" : "delete"
     }
   }
 }
 
-curl -s -i -H 'Accept: application/hal+json' -X 'PUT' --data-urlencode 'todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd' 'http://localhost:8080/todo-complete'
+curl -s -i -H 'Accept: application/hal+json' -X 'PUT' --data-urlencode 'todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd' 'http://localhost:8080/api/todo-complete'
 
 HTTP/1.1 303
 content-type: application/hal+json
-location: /todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd
+location: /api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd
 
 
 
-curl -s -i -H 'Accept: application/hal+json' 'http://localhost:8080/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd'
+curl -s -i -H 'Accept: application/hal+json' 'http://localhost:8080/api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd'
 
 HTTP/1.1 200
 content-type: application/hal+json
@@ -101,25 +101,25 @@ content-type: application/hal+json
   "done" : true,
   "_links" : {
     "self" : {
-      "href" : "/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd"
+      "href" : "/api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd"
     },
     "goTodoList" : {
-      "href" : "/todos?listId=1"
+      "href" : "/api/todos?listId=1"
     },
     "doUpdateTodo" : {
-      "href" : "/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
+      "href" : "/api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
       "method" : "put"
     },
     "doCompleteTodo" : {
-      "href" : "/todo-complete?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
+      "href" : "/api/todo-complete?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
       "method" : "put"
     },
     "doReopenTodo" : {
-      "href" : "/todo-reopen?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
+      "href" : "/api/todo-reopen?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
       "method" : "put"
     },
     "doDeleteTodo" : {
-      "href" : "/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
+      "href" : "/api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd",
       "method" : "delete"
     }
   }
