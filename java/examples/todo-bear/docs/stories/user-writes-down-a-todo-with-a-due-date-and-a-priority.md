@@ -42,10 +42,10 @@ The user adds a todo with a due date and a priority to the list "Personal". The 
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
-My Lists
+Todo (/lists)
+My Lists (/lists)
 Personal
-All Open Done
+All (/todos?listId=2) Open (/todos?listId=2&done=0) Done (/todos?listId=2&done=1)
 Todo Title []
 Note
 Due Date []
@@ -85,8 +85,8 @@ Delete the list
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
-Todo List
+Todo (/lists)
+Todo List (/todos?listId=2)
 Dentist appointment
 Due Date
 2026-01-20

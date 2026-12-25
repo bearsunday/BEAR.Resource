@@ -42,6 +42,8 @@ class StoryDocsTest {
             {"alps": {"descriptor": [{"id": "Memos", "title": "My memos"}, {"id": "goMemos", "type": "safe", "rt": "#Memos"},
               {"id": "doWrite", "type": "unsafe", "rt": "#Memos", "title": "Write"}, {"id": "doDelete", "type": "idempotent", "rt": "#Memos"}]}}""";
 
+    private static final String HEADER = "<header><a href=\"/\">Notebook</a></header>";
+
     @TempDir
     private Path dir;
 
@@ -102,7 +104,7 @@ class StoryDocsTest {
                 .contains("On the screen:\n\n- Memos<br>Memos of Hanako\n")
                 .contains("Signed in as: Hanako")
                 .contains("<b>Memos of Hanako</b> <code>Memos</code>")
-                .contains("```text\nMemos\nMemos of Hanako\nMilk\nText []\nAdd\n```");
+                .contains("```text\nMemos (/memos?sort=new)\nMemos of Hanako\nMilk\nText []\nAdd\n```");
         assertThat(Files.readString(dir.resolve("out/docs-a-memo-is-written.html")))
                 .contains("<a href=\"rules.html#a-new-memo-comes-first\">").contains("--data-urlencode 'text=Milk'").doesNotContain("t0ken");
     }
@@ -124,6 +126,14 @@ class StoryDocsTest {
         assertThat(doc("docs-a-memo-is-written")).isEqualTo(written.replace("\nMilk\n", "\nMILK\n"));
         assertThat(doc("docs-an-empty-memo-is-refused")).isEqualTo(refused);
         assertThat(doc("index")).isEqualTo(index);
+    }
+
+    @Test
+    void aFieldThatWasLeftEmptyIsToldToo() throws IOException {
+        run("Milk");
+        docs();
+
+        assertThat(doc("docs-an-empty-memo-is-refused")).contains("1. **Add** `doWrite`\n    - Text: (empty)\n");
     }
 
     @Test
@@ -160,9 +170,29 @@ class StoryDocsTest {
         assertThat(doc("docs-a-memo-is-written")).doesNotContain("were not compared");
     }
 
+    /** Who sees what on every page is told once, and a page tells only what is another there. */
+    @Test
+    void whatIsOnEveryPageIsToldOnce() throws IOException {
+        run("Milk");
+        docs();
+
+        assertThat(doc("index")).contains("## Words on Every Page\n").contains("**Hanako**\n\n```text\nNotebook (/)\n```\n\n**Nobody signed in**\n\n```text\nNotebook (/)\n```\n");
+        assertThat(doc("docs-a-memo-is-written")).doesNotContain("Notebook").contains("[Words on every page](index.md#everywhere)");
+
+        // Three of the four pages Hanako sees have it
+        Files.writeString(dir.resolve("stories.json"), ROWS.replace("\"code\": 400", "\"actor\": 1, \"code\": 400"));
+        run("Milk", "<header>Closed</header>");
+        docs();
+        assertThat(doc("docs-a-memo-is-written")).contains("```text\nClosed\nMemos (/memos?sort=new)\n");
+
+        run("Milk", "");
+        docs();
+        assertThat(doc("docs-a-memo-is-written")).containsOnlyOnce("> Not here, though on every page: Notebook (/)\n");
+    }
+
     @Test
     void theWordsTellWhatCanBeChosen() {
-        assertThat(StoryReport.visibleText("""
+        assertThat(ScreenWords.of("""
                 <label><input type="radio" value="9">09:00</label><label><input type="radio" value="10" disabled>10:00</label>
                 <label><input type="checkbox" value="1" checked>All</label>""")).isEqualTo("[ ] 09:00\n[-] 10:00\n[*] All");
     }
@@ -194,6 +224,11 @@ class StoryDocsTest {
 
     /** @param shown the memo the page shows, or null to answer the first memo with an error */
     private void run(String shown) throws IOException {
+        run(shown, HEADER);
+    }
+
+    /** @param header of the pages that have a memo */
+    private void run(String shown, String header) throws IOException {
         var memos = new String[] {""};
         var server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
         server.createContext("/memos", exchange -> {
@@ -206,9 +241,9 @@ class StoryDocsTest {
             }
 
             var page = """
-                    <a class="goMemos" href="/memos">Memos</a><h1>Memos of Hanako</h1>%s
+                    %s<main><nav><a class="goMemos" href="/memos?sort=new">Memos</a></nav><h1>Memos of Hanako</h1>%s
                     <form class="doWrite" method="post" action="/memos"><input type="hidden" name="_csrf" value="t0ken%d"/>
-                    <label>Text <input name="text"></label><button>Add</button></form>""".formatted(posts ? "" : memos[0], System.nanoTime()).getBytes(StandardCharsets.UTF_8);
+                    <label>Text <input name="text"></label><button>Add</button></form>""".formatted(posts || memos[0].isEmpty() ? HEADER : header, posts ? "" : memos[0], System.nanoTime()).getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "text/html");
             exchange.sendResponseHeaders(posts ? empty ? 400 : shown == null ? 500 : 303 : 200, page.length);
             exchange.getResponseBody().write(page);

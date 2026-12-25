@@ -34,7 +34,7 @@ None.
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
+Todo (/lists)
 My Lists
 Work 18
 Personal 7
@@ -57,10 +57,10 @@ Create a list
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
-My Lists
+Todo (/lists)
+My Lists (/lists)
 Study
-All Open Done
+All (/todos?listId=9) Open (/todos?listId=9&done=0) Done (/todos?listId=9&done=1)
 Todo Title []
 Note
 Due Date []
@@ -82,7 +82,7 @@ Delete the list
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
+Todo (/lists)
 My Lists
 Work 18
 Personal 7

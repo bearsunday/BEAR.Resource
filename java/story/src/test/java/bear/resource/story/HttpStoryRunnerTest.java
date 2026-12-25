@@ -81,7 +81,7 @@ class HttpStoryRunnerTest {
                         <h1>Notes</h1><ul>
                         <li><a class="goNote" href="/notes/7">Milk</a> <form class="doDelete" method="post" action="/notes/7/delete"><button>Delete</button></form></li>
                         <li><a class="goNote" href="/notes/8">Bread</a> <form class="doDelete" method="post" action="/notes/8/delete"><button>Delete</button></form></li>
-                        </ul>""");
+                        </ul><a href="?page=2">Older</a>""");
                 case "/notes/7" -> answer(exchange, 200, "text/html", "<form class=\"doDelete\" method=\"post\" action=\"/notes/7/delete\"><button>Delete</button></form>");
                 case "/notes/new" -> answer(exchange, 200, "text/html;charset=UTF-8", """
                         <form class="doWrite" method="post"><input name="text"><button>Add</button></form>
@@ -302,8 +302,10 @@ class HttpStoryRunnerTest {
     @Test
     void theWordsOnTheLastScreenAreComparedWithTheStory() {
         user.run(screen("Notes", "Milk\nDelete\nBread"));
+        user.run(screen("Older", "Delete\nOlder (/notes?page=2)"));
 
         assertThatThrownBy(() -> user.run(screen("Mil"))).as("a part of a line").isInstanceOf(AssertionError.class).hasMessageContaining("screen");
+        assertThatThrownBy(() -> user.run(screen("Older (/notes?page=3)"))).isInstanceOf(AssertionError.class).hasMessageContaining("screen");
     }
 
     @Test

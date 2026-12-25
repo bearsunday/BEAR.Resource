@@ -43,7 +43,7 @@ final class PageLinks {
 
     /** Whether it is a part of the path, as the 7 of {@code /notes/7/delete} is. The path does not tell its name. */
     static boolean isInPath(Element element, String value) {
-        return Stream.of(path(element).split("/")).anyMatch(part -> URLDecoder.decode(part.replace("+", "%2B"), StandardCharsets.UTF_8).equals(value));
+        return !value.isEmpty() && Stream.of(path(element).split("/")).anyMatch(part -> URLDecoder.decode(part.replace("+", "%2B"), StandardCharsets.UTF_8).equals(value));
     }
 
     static String path(Element element) {

@@ -35,10 +35,10 @@ Opening a deleted todo again gives 404.
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
-My Lists
+Todo (/lists)
+My Lists (/lists)
 Work
-All Open Done
+All (/todos?listId=1) Open (/todos?listId=1&done=0) Done (/todos?listId=1&done=1)
 Todo Title []
 Note
 Due Date []
@@ -84,7 +84,7 @@ done Book a meeting room (2) 2026-01-11 normal
 Reopen
 done Write the release notes (2) 2026-01-22 high
 Reopen
-1 / 2 Next
+1 / 2 Next (/todos?listId=1&done=&page=2)
 Clear completed todos
 List Name [Work]
 Rename the list
@@ -100,8 +100,8 @@ Delete the list
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
-Todo List
+Todo (/lists)
+Todo List (/todos?listId=1)
 Send the estimate
 Note
 Do it in the morning
@@ -129,10 +129,10 @@ Delete the todo
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
-My Lists
+Todo (/lists)
+My Lists (/lists)
 Work
-All Open Done
+All (/todos?listId=1) Open (/todos?listId=1&done=0) Done (/todos?listId=1&done=1)
 Todo Title []
 Note
 Due Date []
@@ -178,7 +178,7 @@ done Write the release notes (2) 2026-01-22 high
 Reopen
 done Write the weekly report (2) 2026-02-06 normal
 Reopen
-1 / 2 Next
+1 / 2 Next (/todos?listId=1&done=&page=2)
 Clear completed todos
 List Name [Work]
 Rename the list
@@ -194,9 +194,9 @@ Delete the list
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
+Todo (/lists)
 Todo not found
-See my lists
+See my lists (/lists)
 ```
 
 </details>

@@ -34,10 +34,10 @@ None.
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
-My Lists
+Todo (/lists)
+My Lists (/lists)
 Someday
-All Open Done
+All (/todos?listId=7) Open (/todos?listId=7&done=0) Done (/todos?listId=7&done=1)
 Todo Title []
 Note
 Due Date []
@@ -59,10 +59,10 @@ Delete the list
 <details open><summary>The words on the screen</summary>
 
 ```text
-Todo
-My Lists
+Todo (/lists)
+My Lists (/lists)
 Later
-All Open Done
+All (/todos?listId=7) Open (/todos?listId=7&done=0) Done (/todos?listId=7&done=1)
 Todo Title []
 Note
 Due Date []

@@ -137,8 +137,11 @@ public final class HttpStoryRunner {
             BodyAssert.assertBody(end.view(), story.body());
         } else {
             // Whole lines: a word like "Booked" is in many other lines
-            var screen = '\n' + StoryReport.visibleText(end.view()) + '\n';
-            story.screen().forEach(words -> assertThat(screen).as("the words on the screen").contains('\n' + words.strip() + '\n'));
+            var screen = '\n' + ScreenWords.of(end.view()) + '\n';
+            // They may be copied from the Story Docs, where a link tells its address too
+            var told = '\n' + ScreenWords.told(end.view(), base.resolve(place + end.path()).toString(), List.of()) + '\n';
+            story.screen().stream().map(words -> '\n' + words.strip() + '\n').filter(words -> !told.contains(words))
+                    .forEach(words -> assertThat(screen).as("the words on the screen").contains(words));
         }
 
         return end;

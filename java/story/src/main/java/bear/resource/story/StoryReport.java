@@ -12,9 +12,6 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;
-import org.jsoup.nodes.Node;
-import org.jsoup.nodes.TextNode;
-import org.jsoup.select.NodeVisitor;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -35,7 +32,6 @@ record StoryReport(
         List<Step> steps,
         List<Screen> screens) {
     private static final Pattern PAGE = Pattern.compile("(?m)^[├└]── resource_request \\S+ '[a-z][a-z0-9+.-]*://[^/']+([^?#']*)");
-    private static final String BLOCKS = "address article aside blockquote dd div dl dt fieldset figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table tr ul label button";
 
     /**
      * What the user did to leave a screen.
@@ -57,9 +53,13 @@ record StoryReport(
             return "%02d.png".formatted(number + 1);
         }
 
-        /** The words on the screen, one block a line, with what the fields hold. */
-        String words() {
-            return visibleText(html);
+        /** @param known what the reader is told elsewhere */
+        String words(Collection<ScreenWords.Part> known) {
+            return ScreenWords.told(html, uri, known);
+        }
+
+        List<ScreenWords.Part> around() {
+            return ScreenWords.around(html, uri);
         }
 
         /** What the page calls itself. */
@@ -211,47 +211,6 @@ record StoryReport(
         }
 
         return field;
-    }
-
-    /** The words on a page, one block a line, with what the fields hold. */
-    static String visibleText(String html) {
-        var text = new StringBuilder();
-        var body = Jsoup.parse(html).body();
-        body.select("[hidden], script, style, template, input[type=hidden]").remove();
-        body.traverse(new NodeVisitor() {
-            @Override
-            public void head(Node node, int depth) {
-                if (node instanceof TextNode words) {
-                    text.append(words.text());
-                } else if (node instanceof Element element) {
-                    breakLine(element);
-                    if (element.nameIs("input") && List.of("radio", "checkbox").contains(element.attr("type"))) {
-                        // The label tells the value; that it cannot be chosen is told by nothing else
-                        text.append(element.hasAttr("disabled") ? " [-] " : element.hasAttr("checked") ? " [*] " : " [ ] ");
-                    } else if (element.nameIs("input") && !element.attr("type").equals("file")) {
-                        text.append(" [").append(element.attr("value")).append(']');
-                    } else if (element.nameIs("option")) {
-                        text.append(element.hasAttr("selected") ? "* " : " ");
-                    }
-                }
-            }
-
-            @Override
-            public void tail(Node node, int depth) {
-                if (node instanceof Element element) {
-                    breakLine(element);
-                }
-            }
-
-            private void breakLine(Element element) {
-                if (List.of(BLOCKS.split(" ")).contains(element.normalName()) || element.nameIs("br")) {
-                    text.append('\n');
-                }
-            }
-        });
-
-        return text.toString().lines().map(line -> line.strip().replaceAll("\\s+", " ")).filter(line -> !line.isEmpty())
-                .reduce((above, below) -> above + '\n' + below).orElse("");
     }
 
     /** What a reader sees of the parameters: a list on one line. */
