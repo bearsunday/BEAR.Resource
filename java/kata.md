@@ -58,6 +58,11 @@ class TodoResource {
 - 本文にある名前を行き先が受けるのに、href に書いていなければ、起動時のログに警告が出る（`leaves out`）。わざとでなければ足す。
 - 引数: 必須はそのまま、省略できるものは `@Nullable`（jspecify）、既定値は `@Default("1")`。型に合わない値と、必須の欠けは 400 になる。
 - 複数の値は `List<Integer> ids`。`?ids=1&ids=2`、JSON の配列、同じ `name` のチェックボックスを受ける。何も選ばないフォームは名前ごと届かないので `@Default({})` を付ける。リンクは `{?ids*}`。
+- **表のように行を並べる入力**は、record の `List` で受ける（`List<Guest> guests`）。フォームの欄は `guests[0][name]`、`guests[0][phone]` と書き、JSON は `{"guests": [{"name": …}]}` で送る。
+  - 番号は、どの欄が同じ行かを示すだけで、続いていなくてよい。`guests[][name]` は、行が決まらないので 400 になる。
+  - リンク、`@Embed`、`client`、HAL の `self` でも、同じ `{?guests*}` で運べる。フォームの値の代わりにストーリーで書くときは、並び全部を書く。
+  - 行に置けるのは、1 つの値と `List` だけ。record やファイルを置くと、起動時に断られる。
+  - 合わない欄は `guests.0.phone` の誤りになる。
 - enum と日付は、そのままの型で本文と引数に使う。enum は `@JsonProperty("low")` のように外の名前を付ける。URI では大小を区別しない。
 
 - 一覧の `page` は、リンクの `{?page}` に入れない。入れると、今のページで埋まる。たどる側が `?page=2` を渡す。
@@ -203,6 +208,8 @@ Resource<TodoRef> onPost(TodoCreateInput input)
 ```
 
 - `params`（`json_validate/`）に合わない入力は 400。文字数や範囲の決まりは、Java でなくここに書く。
+- 利用者に見せる文は、`errorMessage` でその項目の横に書ける。決まりごとに分けるなら `{"minItems": "1 人以上書いてください", "maxItems": "5 人までです"}`。破った決まりにいちばん近い文が、その項目の誤り（`errors` の `message`）になる。欠けた項目にも効く。
+- `messages.properties` に当たる文があれば、そちらが先。`input=…` や `input.*.type=…` のような全体の文も `errorMessage` に勝つので、両方は書かない。
 - `value`（`json_schema/`）に合わない本文は 500。断る応答は検証しない。
 
 ## 6. ほかのリソースを合わせる
@@ -306,6 +313,13 @@ var end = user.request(Method.GET, "app://self/todos?listId=1#link=self:goTodo?t
 `StoryRunner` は golden と比べるので、PHP と `tools/stree` が要ります。
 
 **`HttpStoryRunner`** は、同じ行を HTTP でたどります。フォームからは、ブラウザーと同じように、画面が値を入れた項目を拾います。利用者が書く値は行に書きます。ログインは、たどる前に `send("POST", "/login", …)` で済ませます。画面に出た値は見ないので、題名や入力欄の中身は別に確かめます。
+
+**記録に残さない値**は、名前で伏せます。`birthDate` と書けば、`partner_birth_date` や、行の中の `birthDate` も伏せます。golden では `[FILTERED]` になります。
+
+```java
+new StoryRunner(client, Set.of("birthDate", "phone")).run(story, "/kata/golden");
+new HttpStoryRunner(base, headers, "/kata", Set.of("birthDate", "phone")).run(story);   // Story Docs に載る HTTP の記録
+```
 
 例: [`AbstractStoryTest`](examples/todo-bear/src/test/java/todo/AbstractStoryTest.java)（Fake と SQL の両方）、[`ApiStoryTest`](examples/todo-bear/src/test/java/todo/ApiStoryTest.java)、[`PageStoryTest`](examples/todo-bear/src/test/java/todo/PageStoryTest.java)。
 

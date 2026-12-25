@@ -10,10 +10,12 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,6 +64,15 @@ class HttpStoryRunnerTest {
                     exchange.getResponseHeaders().add("Location", "/loop");
                     answer(exchange, 303, "text/html", "");
                 }
+                case "/guest" -> answer(exchange, 200, "application/hal+json", """
+                        {"name": "Ann", "home": {"phone_number": "0123"}, "_links": {
+                          "doChangePhone": {"href": "/guest?id=1&phone=0123", "method": "put"}, "goGuest": {"href": "/guest?id=1"}, "goNone": {"href": "/none"},
+                          "goRefused": {"href": "/refused"}, "goItem": {"href": "/item"}}}""");
+                case "/guest-page" -> answer(exchange, 200, "text/html;charset=UTF-8", """
+                        <a class="goGuest" href="/guest?id=1&amp;phone=0123&amp;tab=a">Ann</a><form class="doSave" method="post" action="/save?phone=0123">
+                        <input value="0123" name="guests[0][phone]"><textarea name="phoneNote">0123</textarea>
+                        <select name="phoneKind"><option selected>home</option></select><input name="city" value="Kobe"></form>""");
+                case "/refused" -> answer(exchange, 403, "application/hal+json", "{\"message\": \"No\"}");
                 case "/api/hal" -> answer(exchange, 200, "application/hal+json", "{\"_links\": {\"goItem\": {\"href\": \"/api/item\"}}}");
                 case "/api/item" -> answer(exchange, 200, "application/hal+json", "{}");
                 default -> answer(exchange, 404, "text/html", "<a class=\"goItem\" href=\"/item\">x</a>");
@@ -123,6 +134,37 @@ class HttpStoryRunnerTest {
 
         assertThat(requests).containsExactly(
                 "GET /hal", "GET /item?id=7", "GET /hal", "PUT /save id=1&title=x", "GET /item?id=1&cookie=false");
+    }
+
+    /** What the user looks at beside the page, as a client of the application has it. */
+    @Test
+    void aNewLinkIsAddedToTheStateAndTheWayGoesOnFromThere() {
+        var end = user.follow("app://self/guest#link=new:goItem?id=3,new:goNone");
+
+        assertThat(end.path()).isEqualTo("/guest");
+        BodyAssert.assertBody(end.view(), Map.of("name", "Ann", "goItem.item.done", true));
+        assertThat(end.view()).as("what is not there").contains("\"goNone\":null");
+        assertThat(user.follow("app://self/guest#link=new:goItem,self:goGuest").path()).isEqualTo("/guest");
+        assertThat(user.follow("app://self/guest#link=new:goRefused,self:goGuest").code()).as("any other refusal is the answer").isEqualTo(403);
+        assertThat(user.follow("app://self/page#link=new:goItem,self:doSave").path()).as("a page stays as it is").isEqualTo("/item");
+    }
+
+    @Test
+    void whatIsHiddenIsNotInTheLog() throws IOException {
+        var hiding = new HttpStoryRunner(URI.create("http://localhost:" + server.getAddress().getPort()), Map.of(), "/kata", Set.of("phone"));
+
+        for (var uri : List.of("app://self/guest?partnerPhone=0123", "app://self/guest-page?phone=0123#link=self:doSave?guests[0][phone]=0123")) {
+            var story = new Story("hidden", uri, 200, uri.contains("page") ? "/item" : "/guest", Map.of(), null, null, null, null, null, false);
+            hiding.run(story);
+
+            var log = Files.readString(StoryOutput.DIR.resolve("http").resolve("hidden.log"));
+            assertThat(log).doesNotContain("0123").contains("***");
+            assertThat(HttpLog.read(log)).isNotEmpty();
+        }
+
+        var log = Files.readString(StoryOutput.DIR.resolve("http").resolve("hidden.log"));
+        assertThat(log).contains("'guests[0][phone]=***'", "value=\"Kobe\"", "tab=a", "<option>home").doesNotContain("selected");
+        assertThat(requests).as("they are sent").contains("GET /guest?partnerPhone=0123");
     }
 
     @Test

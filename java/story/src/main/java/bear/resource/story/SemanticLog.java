@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Records the requests of one story, on one thread, in the JSON of Koriym.SemanticLogger and the schemas of BEAR.EventSourcing. */
@@ -19,9 +20,24 @@ public final class SemanticLog implements ResourceObserver {
     private static final String ENVELOPE = "https://koriym.github.io/Koriym.SemanticLogger/schemas/semantic-log.json";
     private static final String CONTEXT = "https://bearsunday.github.io/BEAR.EventSourcing/schemas/";
 
+    private static final String FILTERED = "[FILTERED]";
+
+    private final Hidden hidden;
     private final List<Map<String, Object>> roots = new ArrayList<>();
     private final Deque<Map<String, Object>> open = new ArrayDeque<>();
     private final Map<String, Integer> sequence = new HashMap<>();
+
+    public SemanticLog() {
+        this(Set.of());
+    }
+
+    /**
+     * @param hidden the names of the parameters whose values are not kept; such a request cannot be replayed. A name that
+     *     has one of these in it is hidden too, whatever its case, {@code _} and {@code -}
+     */
+    public SemanticLog(Set<String> hidden) {
+        this.hidden = new Hidden(hidden);
+    }
 
     @Override
     public Scope linkRequest(Method method, AppUri uri, List<LinkStep> links) {
@@ -35,9 +51,10 @@ public final class SemanticLog implements ResourceObserver {
     @Override
     public Scope resourceRequest(Method method, AppUri uri) {
         var context = request(method, uri);
-        context.put("params", uri.query());
+        var params = filtered(uri.query());
+        context.put("params", params);
         context.put("timestamp", OffsetDateTime.now().toString());
-        context.put("replayable", true);
+        context.put("replayable", params.equals(uri.query()));
 
         return open("resource", context);
     }
@@ -53,6 +70,17 @@ public final class SemanticLog implements ResourceObserver {
         sequence.clear();
 
         return json;
+    }
+
+    private Map<String, Object> filtered(Map<?, ?> values) {
+        var filtered = new LinkedHashMap<String, Object>();
+        values.forEach((key, value) -> {
+            var name = (String) key;
+            filtered.put(name, hidden.has(name) ? FILTERED : value instanceof List<?> list
+                    ? list.stream().map(item -> item instanceof Map<?, ?> row ? filtered(row) : (Object) item).toList() : value);
+        });
+
+        return filtered;
     }
 
     private static Map<String, Object> request(Method method, AppUri uri) {

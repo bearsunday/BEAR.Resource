@@ -80,6 +80,25 @@ open examples/todo-bear/docs/stories/index.html
 
 Node.js か Playwright が無ければ、画像の代わりに画面の言葉が出ます。`.md` は、画像を撮っても撮らなくても同じです。
 
+### 載せない値
+
+`docs/stories` は Git に入るので、個人の情報に当たる値は、テストのときに名前で伏せます。
+
+```java
+new StoryRunner(client, Set.of("birthDate", "phone"))                          // 木（received/ も）
+new HttpStoryRunner(base, headers, "/kata", Set.of("birthDate", "phone"))      // HTTP の記録
+```
+
+- 名前の一部が合えば伏せます。大文字と小文字、`_`、`-` は区別しません。
+- 木では `[FILTERED]` になり、その要求は `replayable: false` になります。HTTP の記録では、送った値、URL、JSON、画面の入力欄が `***` になります。
+- **画面に文として出た値、画像、`stories.json` に書いた値は、伏せません。** 見本データに、本物の値を使わないでください。
+
+### 横にある情報を見るストーリー
+
+`#link=new:goAuthor` は、リンクの先を見て、元の所に戻ります。HAL では、見た状態が rel の名前で終わりの body に足されるので、`"goAuthor.name": "Ann"` と確かめられます。画面は変わりません。次のリンクは、元の画面からたどります。
+
+### 場所を変える
+
 パスを変えるときは、`bear.resource.story.StoryDocs` に渡します（括弧は既定）。
 
 - `--stories=`（`src/test/resources/kata/stories.json`）、`--golden=`（`src/test/resources/kata/golden`）
