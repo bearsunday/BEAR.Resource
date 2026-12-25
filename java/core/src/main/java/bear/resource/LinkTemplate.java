@@ -1,5 +1,7 @@
 package bear.resource;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -39,7 +41,7 @@ public record LinkTemplate(String base, Map<String, String> variables, Map<Strin
             } else if (value.contains("{")) {
                 throw new LinkException("A parameter is one value or a constant: " + href);
             } else {
-                constants.put(nameAndValue[0], value);
+                constants.put(nameAndValue[0], URLDecoder.decode(value, StandardCharsets.UTF_8));
             }
         }
 

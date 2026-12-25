@@ -4,6 +4,7 @@ import bear.resource.BodyTree;
 import bear.resource.JsonSchema;
 import bear.resource.Resource;
 import bear.resource.ResourceException;
+import bear.resource.UploadedFile;
 import com.networknt.schema.Error;
 import com.networknt.schema.InputFormat;
 import com.networknt.schema.Schema;
@@ -69,6 +70,11 @@ final class JsonSchemaInterceptor implements MethodInterceptor {
         var parameters = invocation.getMethod().getParameters();
         var values = new LinkedHashMap<String, @Nullable Object>();
         for (var i = 0; i < parameters.length; i++) {
+            // A file is not JSON; the resource looks at it
+            if (parameters[i].getType() == UploadedFile.class) {
+                continue;
+            }
+
             if (invocation.getArguments()[i] instanceof Record input && trees.getObject().of(input) instanceof Map<?, ?> fields) {
                 fields.forEach((name, value) -> values.put(String.valueOf(name), value));
             } else {

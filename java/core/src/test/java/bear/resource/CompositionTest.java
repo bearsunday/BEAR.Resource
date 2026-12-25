@@ -249,7 +249,8 @@ class CompositionTest {
     static class BrokenResource {
         @Embed(rel = "typo", src = "app://self/athor{?id}")
         @Embed(rel = "wrongParameter", src = "app://self/author?id={id}")
-        @Embed(rel = "insideRecord", src = "app://self/filter{?note}")
+        @Embed(rel = "insideRecord", src = "app://self/filter{?id,note}")
+        @Embed(rel = "needsMore", src = "app://self/author")
         @Link(rel = "write", href = "app://self/article{?id}", method = Method.POST, crawl = "tree")
         Resource<Void> onGet(int id) {
             return Resource.empty();
@@ -264,6 +265,41 @@ class CompositionTest {
         registry.register(BrokenResource.class, BrokenResource::new);
         assertThatThrownBy(registry::verifyLinks).isInstanceOf(LinkException.class)
                 .hasMessageContaining("embed:typo").hasMessageContaining("embed:wrongParameter").hasMessageContaining("rel:write")
-                .hasMessageNotContaining("insideRecord");
+                .hasMessageContaining("embed:needsMore").hasMessageNotContaining("insideRecord");
+    }
+
+    @Test
+    void aRequestDoesNotChooseWhatIsEmbedded() {
+        assertThat(client.get("app://self/article?id=1&authorId=999").embedded().get("author").uri())
+                .isEqualTo(client.get("app://self/article?id=1").embedded().get("author").uri());
+    }
+
+    @ResourceUri("app://self/hidden")
+    static class PrivateResource {
+        private Resource<Void> onGet() {
+            return Resource.empty();
+        }
+    }
+
+    @Test
+    void aMethodAProxyCannotOverrideIsRefused() {
+        assertThatThrownBy(() -> registry().register(PrivateResource.class, PrivateResource::new))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("must not be private");
+    }
+
+    @ResourceUri("app://self/ring")
+    static class RingResource {
+        @Embed(rel = "ring", src = "app://self/ring")
+        Resource<Void> onGet() {
+            return Resource.empty();
+        }
+    }
+
+    @Test
+    void aResourceThatEmbedsItselfIsFoundBeforeTheFirstRequest() {
+        var registry = registry();
+        registry.register(RingResource.class, RingResource::new);
+
+        assertThatThrownBy(registry::verifyLinks).hasMessageContaining("app://self/ring embeds itself");
     }
 }

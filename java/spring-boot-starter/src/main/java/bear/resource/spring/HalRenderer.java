@@ -1,5 +1,6 @@
 package bear.resource.spring;
 
+import bear.resource.AppUri;
 import bear.resource.BodyTree;
 import bear.resource.BodyValues;
 import bear.resource.Link;
@@ -41,7 +42,7 @@ public final class HalRenderer {
         }
 
         var links = new LinkedHashMap<String, Object>();
-        links.put("self", Map.of("href", response.uri().pathAndQuery()));
+        links.put("self", Map.of("href", self(response)));
         for (var link : registry.get(response.uri().base()).links(response.method())) {
             links.put(link.rel(), link(link, BodyValues.of(response.content())));
         }
@@ -49,6 +50,19 @@ public final class HalRenderer {
         hal.put("_links", links);
 
         return hal;
+    }
+
+    /** Without what was sent to be written, nor what the resource does not take: a URI is kept in logs. */
+    private String self(Response response) {
+        if (response.method() != Method.GET) {
+            return response.uri().path();
+        }
+
+        var parameters = registry.get(response.uri().base()).parameters(Method.GET);
+        var query = new LinkedHashMap<>(response.uri().query());
+        query.keySet().retainAll(parameters);
+
+        return AppUri.parse(response.uri().base()).withQuery(query).pathAndQuery();
     }
 
     private static Map<String, Object> link(Link link, Map<String, Object> values) {

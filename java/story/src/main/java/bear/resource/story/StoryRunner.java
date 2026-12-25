@@ -12,12 +12,13 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Follows a story as its user does and compares the end and the way there. */
 public final class StoryRunner {
-    private final SemanticLog log = new SemanticLog();
-    private final ResourceClient client;
+    private final ResourceRegistry registry;
+    private final ResourceClient.Options options;
 
     /** @param options those of the application; the story follows links as its user does whatever they say */
     public StoryRunner(ResourceRegistry registry, ResourceClient.Options options) {
-        this.client = new ResourceClient(registry, options.declared(log));
+        this.registry = registry;
+        this.options = options;
     }
 
     /**
@@ -26,7 +27,9 @@ public final class StoryRunner {
      * @return the body the story ended in, as JSON, or nothing when it is a download
      */
     public String run(Story story, String goldenDir) {
-        var response = client.request(Method.GET, story.uri(), Map.of(), Fixtures.files(story, goldenDir.substring(0, goldenDir.lastIndexOf('/'))));
+        // A log for each story: what one that failed left behind is not the start of the next
+        var log = new SemanticLog();
+        var response = new ResourceClient(registry, options.declared(log)).request(Method.GET, story.uri(), Map.of(), Fixtures.files(story, goldenDir.substring(0, goldenDir.lastIndexOf('/'))));
         var body = response.content() instanceof Download ? "" : JsonMapper.shared().writeValueAsString(response.content());
 
         assertThat(response.code()).as("code").isEqualTo(story.code());

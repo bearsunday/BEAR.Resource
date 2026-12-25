@@ -2,6 +2,7 @@ package bear.resource.spring;
 
 import bear.resource.BodyTree;
 import bear.resource.Response;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -23,7 +24,7 @@ final class PageRenderer {
         this.trees = trees;
     }
 
-    Object render(Response response) {
+    Object render(Response response, HttpServletResponse http) {
         if (response.resource().location() != null) {
             var redirect = ResponseEntity.status(response.code());
             response.resource().headers().forEach(redirect::header);
@@ -32,6 +33,7 @@ final class PageRenderer {
         }
 
         var view = new ModelAndView(response.resource().isError() ? "problem" : "page" + response.uri().path(), model(response));
+        response.resource().headers().forEach(http::addHeader);
         view.setStatus(HttpStatusCode.valueOf(response.code()));
 
         return view;

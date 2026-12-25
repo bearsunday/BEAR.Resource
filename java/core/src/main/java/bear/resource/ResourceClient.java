@@ -24,7 +24,8 @@ public final class ResourceClient {
      * How a client works.
      *
      * @param embeds runs the embeds of one resource. {@code Runnable::run} requests one after another, in the
-     *               transaction and with the thread-bound state of the caller; another executor requests them at once.
+     *               transaction and with the thread-bound state of the caller; another executor requests them at once. An embed waits for the embeds inside it, so that
+     *               executor must not have a limit of threads: one for each task, as virtual threads are.
      */
     public record Options(LinkPolicy policy, ParameterConverter converter, ResourceObserver observer, BodyTree trees, Executor embeds) {
         public static Options of(ParameterConverter converter) {
@@ -58,7 +59,7 @@ public final class ResourceClient {
         return request(method, uri, query, Map.of());
     }
 
-    /** @param files sent with the first POST: the request itself, or the first link that posts */
+    /** @param files sent with the first request that writes: the request itself, or the first such link */
     public Response request(Method method, String uri, Map<String, ? extends @Nullable Object> query, Map<String, UploadedFile> files) {
         var added = new LinkedHashMap<String, String>();
         query.forEach((name, value) -> {
@@ -94,7 +95,7 @@ public final class ResourceClient {
         }
 
         Map<String, UploadedFile> takeFor(Method method) {
-            if (method != Method.POST) {
+            if (method == Method.GET || method == Method.DELETE) {
                 return Map.of();
             }
 
@@ -210,7 +211,13 @@ public final class ResourceClient {
         // As the method got them: with the values the request left to @Default
         var values = new HashMap<String, Object>(BodyValues.of(response.content()));
         values.putAll(Arguments.defaults(entry.handler(response.method())));
-        values.putAll(response.uri().query());
+        // A name the method does not take is not one of its values: a request must not choose what is embedded with it
+        var parameters = entry.parameters(response.method());
+        response.uri().query().forEach((name, value) -> {
+            if (parameters.contains(name)) {
+                values.put(name, value);
+            }
+        });
 
         var embedded = new LinkedHashMap<String, Response>();
         var requests = request(embeds, values);

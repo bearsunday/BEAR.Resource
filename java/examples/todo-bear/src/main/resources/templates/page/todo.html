@@ -21,7 +21,7 @@
   <form method="post" action="/todo" class="doUpdateTodo">
     <input type="hidden" name="todoId" th:value="${todoId}" class="todoId">
     <label>Todo Title <input type="text" name="title" th:value="${title}" class="title" required maxlength="50"></label>
-    <label>Note <textarea name="note" class="note" maxlength="50" th:text="${note}"></textarea></label>
+    <label>Note <textarea name="note" class="note" maxlength="50" th:text="${'&#10;' + (note ?: '')}"></textarea></label>
     <label>Due Date <input type="date" name="dueDate" th:value="${dueDate}" class="dueDate"></label>
     <label>Priority
       <select name="priority" class="priority">

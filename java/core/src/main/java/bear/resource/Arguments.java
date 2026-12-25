@@ -31,6 +31,20 @@ final class Arguments {
         return names;
     }
 
+    /** The names a request has to give. */
+    static List<String> required(Executable handler) {
+        var names = new ArrayList<String>();
+        for (var parameter : handler.getParameters()) {
+            if (parameter.getType().isRecord() && parameter.getType() != UploadedFile.class) {
+                names.addAll(required(constructor(parameter.getType())));
+            } else if (!parameter.isAnnotationPresent(Default.class) && !parameter.getAnnotatedType().isAnnotationPresent(Nullable.class)) {
+                names.add(parameter.getName());
+            }
+        }
+
+        return names;
+    }
+
     /** The values of the parameters that have a {@link Default}. */
     static Map<String, String> defaults(Executable handler) {
         var defaults = new HashMap<String, String>();
@@ -68,7 +82,14 @@ final class Arguments {
         try {
             return constructor.newInstance(of(constructor, query, files, converter));
         } catch (InvocationTargetException e) {
-            throw new ResourceException(400, String.valueOf(e.getCause().getMessage()), e.getCause());
+            if (e.getCause() instanceof ResourceException refused) {
+                throw refused;
+            }
+
+            // Only what the record says of its input is for the one who sent it
+            throw e.getCause() instanceof IllegalArgumentException
+                    ? new ResourceException(400, String.valueOf(e.getCause().getMessage()), e.getCause())
+                    : new ResourceException(500, constructor + " failed", e.getCause());
         } catch (InstantiationException | IllegalAccessException e) {
             throw new IllegalStateException(e);
         }

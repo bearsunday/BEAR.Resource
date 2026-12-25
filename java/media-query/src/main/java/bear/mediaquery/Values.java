@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.Collection;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 import org.springframework.util.ClassUtils;
@@ -26,6 +27,7 @@ final class Values {
             case LocalDate date -> date.toString();
             case Enum<?> constant -> constant.name().toLowerCase(Locale.ROOT);
             case Boolean flag -> flag ? 1 : 0;
+            case Collection<?> list -> list.stream().map(Values::toDb).toList();
             case null, default -> value;
         };
     }

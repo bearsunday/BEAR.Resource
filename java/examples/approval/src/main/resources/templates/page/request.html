@@ -30,7 +30,7 @@
   <form th:if="${editable}" method="post" th:action="@{/request-edit}" class="doUpdateRequest">
     <input type="hidden" name="requestId" th:value="${requestId}">
     <label>題名（50 文字まで） <input type="text" name="title" th:value="${title}" class="title" required maxlength="50"></label>
-    <label>内容（1,000 文字まで） <textarea name="body" class="body" required maxlength="1000" rows="6" th:text="${body}"></textarea></label>
+    <label>内容（1,000 文字まで） <textarea name="body" class="body" required maxlength="1000" rows="6" th:text="${'&#10;' + body}"></textarea></label>
     <label>金額（円） <input type="number" name="amount" th:value="${amount}" class="amount" required min="0" max="1000000000" step="1"></label>
     <button type="submit" title="直す">直す</button>
   </form>

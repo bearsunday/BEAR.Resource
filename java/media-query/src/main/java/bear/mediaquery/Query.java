@@ -66,6 +66,10 @@ final class Query {
             problems.add("a read is one statement, not " + sql.statements().size());
         }
 
+        if (isRead(method, sql) && !sql.isSelect() && !sql.isReturning()) {
+            problems.add("a write returns void or int, not " + method.getReturnType().getSimpleName());
+        }
+
         var factory = method.getAnnotation(DbQuery.class).factory();
         if (factory != RowFactory.class && !rowType(factory).isRecord()) {
             problems.add(factory.getSimpleName() + " does not say which record its row is");

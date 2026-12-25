@@ -1,12 +1,18 @@
 package bear.resource;
 
+import java.lang.reflect.Modifier;
+import java.lang.reflect.ParameterizedType;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 
 /** The resources of an application, by URI. */
 public final class ResourceRegistry {
@@ -25,6 +31,11 @@ public final class ResourceRegistry {
             }
 
             return handler;
+        }
+
+        /** The names a request gives the parameters of the method by. */
+        public Set<String> parameters(Method method) {
+            return Set.copyOf(Arguments.names(handler(method)));
         }
 
         public List<Link> links(Method method) {
@@ -51,6 +62,11 @@ public final class ResourceRegistry {
 
                 if (candidate.getReturnType() != Resource.class || handlers.containsKey(method)) {
                     throw new IllegalArgumentException(type.getName() + " needs one " + candidate.getName() + "() that returns Resource");
+                }
+
+                // A proxy cannot override it, so @Transactional, @PreAuthorize and @JsonSchema would do nothing
+                if ((candidate.getModifiers() & (Modifier.PRIVATE | Modifier.FINAL | Modifier.STATIC)) != 0) {
+                    throw new IllegalArgumentException(type.getName() + "." + candidate.getName() + "() must not be private, final or static");
                 }
 
                 candidate.setAccessible(true);
@@ -86,7 +102,12 @@ public final class ResourceRegistry {
         var broken = new ArrayList<String>();
         for (var entry : entries.values()) {
             for (var method : entry.handlers().keySet()) {
+                var rels = new HashSet<String>();
                 for (var link : entry.links(method)) {
+                    if (!rels.add(link.rel())) {
+                        broken.add("%s %s declares rel:%s twice".formatted(method, entry.uri(), link.rel()));
+                    }
+
                     var reason = reasonBroken(link.method(), link.href());
                     if (!link.crawl().isEmpty() && link.method() != Method.GET) {
                         reason = "a crawl follows only GET links";
@@ -98,7 +119,7 @@ public final class ResourceRegistry {
                 }
 
                 for (var embed : entry.embeds(method)) {
-                    var reason = reasonBroken(Method.GET, embed.src());
+                    var reason = reasonBroken(entry, method, embed);
                     if (!reason.isEmpty()) {
                         broken.add("%s %s embed:%s -> %s: %s".formatted(method, entry.uri(), embed.rel(), embed.src(), reason));
                     }
@@ -106,9 +127,57 @@ public final class ResourceRegistry {
             }
         }
 
+        for (var uri : entries.keySet()) {
+            if (embedsItself(uri, uri, new HashSet<>())) {
+                broken.add("GET " + uri + " embeds itself");
+            }
+        }
+
         if (!broken.isEmpty()) {
             throw new LinkException("Broken links:\n  " + String.join("\n  ", broken));
         }
+    }
+
+    /** Unlike a link, nobody can supply what an embed leaves out. */
+    private String reasonBroken(Entry entry, Method method, Embed embed) {
+        var reason = reasonBroken(Method.GET, embed.src());
+        if (!reason.isEmpty()) {
+            return reason;
+        }
+
+        var template = LinkTemplate.parse(embed.src());
+        var left = Arguments.required(entries.get(template.base()).handler(Method.GET)).stream()
+                .filter(name -> !template.names().contains(name)).toList();
+        if (!left.isEmpty()) {
+            return "it needs the parameter " + left;
+        }
+
+        var body = body(entry.handler(method));
+        if (body == null) {
+            return "";
+        }
+
+        var values = new HashSet<>(entry.parameters(method));
+        Arrays.stream(body.getRecordComponents()).forEach(component -> values.add(component.getName()));
+        var unknown = template.variables().values().stream().filter(name -> !values.contains(name)).toList();
+
+        return unknown.isEmpty() ? "" : "neither the parameters nor the body has " + unknown;
+    }
+
+    /** The body a method declares, when it is a record, whose names are known. */
+    private static @Nullable Class<?> body(java.lang.reflect.Method handler) {
+        return handler.getGenericReturnType() instanceof ParameterizedType type
+                && type.getActualTypeArguments()[0] instanceof Class<?> body && body.isRecord() ? body : null;
+    }
+
+    private boolean embedsItself(String uri, String current, Set<String> seen) {
+        var entry = entries.get(current);
+        if (entry == null || !entry.handlers().containsKey(Method.GET) || !seen.add(current)) {
+            return false;
+        }
+
+        return entry.embeds(Method.GET).stream().map(embed -> LinkTemplate.parse(embed.src()).base())
+                .anyMatch(base -> base.equals(uri) || embedsItself(uri, base, seen));
     }
 
     private String reasonBroken(Method method, String href) {

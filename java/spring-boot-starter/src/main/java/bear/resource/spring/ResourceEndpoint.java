@@ -9,6 +9,7 @@ import bear.resource.ResourceRegistry;
 import bear.resource.Response;
 import bear.resource.UploadedFile;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
@@ -16,6 +17,7 @@ import java.util.Map;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.InvalidMediaTypeException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -26,6 +28,7 @@ import org.springframework.web.multipart.MultipartRequest;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -46,6 +49,10 @@ final class ResourceEndpoint {
     }
 
     void map(String scheme, ResourceRegistry registry, RequestMappingHandlerMapping mapping) {
+        if (!scheme.equals("app") && !scheme.equals("page")) {
+            throw new IllegalArgumentException("bear.resource.http is app or page, not " + scheme);
+        }
+
         for (var entry : registry.entries()) {
             var uri = AppUri.parse(entry.uri());
             if (!uri.base().startsWith(scheme + "://")) {
@@ -56,22 +63,22 @@ final class ResourceEndpoint {
                 var info = RequestMappingInfo.paths(uri.path()).methods(RequestMethod.valueOf(method.name()))
                         .options(mapping.getBuilderConfiguration()).build();
                 try {
-                    var handler = Handler.class.getDeclaredMethod(scheme, HttpServletRequest.class);
+                    var handler = Handler.class.getDeclaredMethod(scheme, HttpServletRequest.class, HttpServletResponse.class);
                     mapping.registerMapping(info, new Handler(this, method, uri), handler);
                 } catch (NoSuchMethodException e) {
-                    throw new IllegalArgumentException("bear.resource.http is app or page, not " + scheme, e);
+                    throw new IllegalStateException(e);
                 }
             }
         }
     }
 
     record Handler(ResourceEndpoint endpoint, Method method, AppUri uri) {
-        ResponseEntity<Object> app(HttpServletRequest request) {
+        ResponseEntity<Object> app(HttpServletRequest request, HttpServletResponse response) {
             return endpoint.app(method, uri, request);
         }
 
-        Object page(HttpServletRequest request) {
-            return endpoint.page(method, uri, request);
+        Object page(HttpServletRequest request, HttpServletResponse response) {
+            return endpoint.page(method, uri, request, response);
         }
     }
 
@@ -99,11 +106,11 @@ final class ResourceEndpoint {
         }
     }
 
-    private Object page(Method method, AppUri uri, HttpServletRequest request) {
+    private Object page(Method method, AppUri uri, HttpServletRequest request, HttpServletResponse http) {
         try {
             var response = request(method, uri, request);
 
-            return response.content() instanceof Download file ? download(response, file) : pages.render(response);
+            return response.content() instanceof Download file ? download(response, file) : pages.render(response, http);
         } catch (ResourceException e) {
             // The error page of Spring Boot, templates/error.html, shows it
             throw e.code() >= 500 ? e : new ResponseStatusException(HttpStatusCode.valueOf(e.code()), e.getMessage(), e);
@@ -133,24 +140,52 @@ final class ResourceEndpoint {
 
     /** The bytes of a file, saved and never shown: a page of someone else's making must not run as one of ours. */
     private static ResponseEntity<Object> download(Response response, Download file) {
-        return ResponseEntity.status(response.code())
-                .contentType(MediaType.parseMediaType(file.mediaType()))
+        var answer = ResponseEntity.status(response.code());
+        response.resource().headers().forEach(answer::header);
+
+        return answer.contentType(mediaType(file))
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(file.fileName(), StandardCharsets.UTF_8).build().toString())
                 .header("X-Content-Type-Options", "nosniff")
                 .body(file.content());
     }
 
+    /** What the sender of a file said it is may be no media type at all. */
+    private static MediaType mediaType(Download file) {
+        try {
+            var type = MediaType.parseMediaType(file.mediaType());
+
+            return type.isConcrete() ? type : MediaType.APPLICATION_OCTET_STREAM;
+        } catch (InvalidMediaTypeException e) {
+            return MediaType.APPLICATION_OCTET_STREAM;
+        }
+    }
+
+    private static boolean isJson(HttpServletRequest request) {
+        try {
+            var type = request.getContentType() == null ? null : MediaType.parseMediaType(request.getContentType());
+
+            return type != null && (MediaType.APPLICATION_JSON.isCompatibleWith(type) || type.getSubtype().endsWith("+json"));
+        } catch (InvalidMediaTypeException e) {
+            throw new ResourceException(400, "The Content-Type is not a media type", e);
+        }
+    }
+
     /** The query, the fields of a form and the fields of a JSON object. A null in the JSON is a field that was not sent. */
     private Map<String, String> query(HttpServletRequest request) {
         var query = new LinkedHashMap<String, String>();
         request.getParameterMap().forEach((name, values) -> query.put(name, values[0]));
-        if (request.getContentType() == null || !MediaType.APPLICATION_JSON.isCompatibleWith(MediaType.parseMediaType(request.getContentType()))) {
+        if (!isJson(request)) {
             return query;
         }
 
         try {
-            var body = json.readTree(request.getInputStream());
+            var content = request.getInputStream().readAllBytes();
+            if (content.length == 0) {
+                return query;
+            }
+
+            var body = json.reader().with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).readTree(content);
             if (!body.isObject()) {
                 throw new ResourceException(400, "The body is not a JSON object");
             }
