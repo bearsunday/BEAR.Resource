@@ -50,6 +50,12 @@ public final class FitsOpenApi extends OncePerRequestFilter {
         return endpoint.getObject().openApi();
     }
 
+    /** The pages, beside the API, are not in the document. */
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !request.getRequestURI().startsWith(document().at("/servers/0/url").asString().replaceFirst("/$", "") + "/");
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
         var answer = new ContentCachingResponseWrapper(response);

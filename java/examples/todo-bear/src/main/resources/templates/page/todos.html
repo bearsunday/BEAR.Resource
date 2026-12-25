@@ -13,7 +13,7 @@
     <a th:href="@{/todos(listId=${listId},done=1)}" class="goTodoList" title="Open a list">Done</a>
   </nav>
 
-  <form method="post" action="/todos" class="doCreateTodo">
+  <form method="post" th:action="@{/todos}" class="doCreateTodo">
     <input type="hidden" name="listId" th:value="${listId}" class="listId">
     <label>Todo Title <input type="text" name="title" class="title" required maxlength="50"></label>
     <label>Note <textarea name="note" class="note" maxlength="50"></textarea></label>
@@ -45,16 +45,16 @@
     <a th:if="${page < lastPage}" th:href="@{/todos(listId=${listId},done=${done},page=${page + 1})}" class="goTodoList" title="Open a list">Next</a>
   </nav>
 
-  <form method="post" action="/todo-clear" class="doClearCompleted">
+  <form method="post" th:action="@{/todo-clear}" class="doClearCompleted">
     <input type="hidden" name="listId" th:value="${listId}" class="listId">
     <button type="submit" title="Clear completed todos">Clear completed todos</button>
   </form>
-  <form method="post" action="/list-rename" class="doRenameList">
+  <form method="post" th:action="@{/list-rename}" class="doRenameList">
     <input type="hidden" name="listId" th:value="${listId}" class="listId">
     <label>List Name <input type="text" name="listName" th:value="${listName}" class="listName" required maxlength="50"></label>
     <button type="submit" title="Rename the list">Rename the list</button>
   </form>
-  <form method="post" action="/list-delete" class="doDeleteList">
+  <form method="post" th:action="@{/list-delete}" class="doDeleteList">
     <input type="hidden" name="listId" th:value="${listId}" class="listId">
     <button type="submit" title="Delete the list">Delete the list</button>
   </form>

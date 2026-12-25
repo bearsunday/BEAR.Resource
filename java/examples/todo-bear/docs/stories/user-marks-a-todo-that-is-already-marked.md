@@ -37,10 +37,16 @@ app://self/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd#link=self:doComplete
 <details><summary>HTTP Log (API)</summary>
 
 ```text
-curl -s -i -H 'Accept: application/hal+json' 'http://localhost:8080/api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd'
+curl -s -i -H 'Accept: application/hal+json' -H 'Cookie: ***' -H 'X-CSRF-TOKEN: ***' 'http://localhost:8080/api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd'
 
 HTTP/1.1 200
+cache-control: no-cache, no-store, max-age=0, must-revalidate
 content-type: application/hal+json
+expires: 0
+pragma: no-cache
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-xss-protection: 0
 
 {
   "todoId" : "0a85731b-741b-466b-8e2b-6553bf1da7bd",
@@ -77,18 +83,30 @@ content-type: application/hal+json
   }
 }
 
-curl -s -i -H 'Accept: application/hal+json' -X 'PUT' --data-urlencode 'todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd' 'http://localhost:8080/api/todo-complete'
+curl -s -i -H 'Accept: application/hal+json' -H 'Cookie: ***' -H 'X-CSRF-TOKEN: ***' -X 'PUT' --data-urlencode 'todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd' 'http://localhost:8080/api/todo-complete'
 
 HTTP/1.1 303
+cache-control: no-cache, no-store, max-age=0, must-revalidate
 content-type: application/hal+json
+expires: 0
 location: /api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd
+pragma: no-cache
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-xss-protection: 0
 
 
 
-curl -s -i -H 'Accept: application/hal+json' 'http://localhost:8080/api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd'
+curl -s -i -H 'Accept: application/hal+json' -H 'Cookie: ***' -H 'X-CSRF-TOKEN: ***' 'http://localhost:8080/api/todo?todoId=0a85731b-741b-466b-8e2b-6553bf1da7bd'
 
 HTTP/1.1 200
+cache-control: no-cache, no-store, max-age=0, must-revalidate
 content-type: application/hal+json
+expires: 0
+pragma: no-cache
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-xss-protection: 0
 
 {
   "todoId" : "0a85731b-741b-466b-8e2b-6553bf1da7bd",
