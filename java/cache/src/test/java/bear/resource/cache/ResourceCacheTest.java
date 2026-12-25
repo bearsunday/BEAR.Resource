@@ -116,7 +116,7 @@ class ResourceCacheTest {
         assertThat(get("app://self/author?id=9").code()).isEqualTo(200);
     }
 
-    private Set<?> keys() {
+    private Set<Object> keys() {
         var cache = caches.getCache(ResourceCache.CACHE).getNativeCache();
 
         return Set.copyOf((cache instanceof com.github.benmanes.caffeine.cache.Cache<?, ?> caffeine ? caffeine.asMap() : (Map<?, ?>) cache).keySet());
@@ -202,12 +202,38 @@ class ResourceCacheTest {
         assertThat(store.reads("authors")).as("every page").isEqualTo(2);
     }
 
+    /** It costs one more read of what it named, and of nothing else. */
     @Test
-    void aRefusedWritePurgesNothing() {
+    void aRefusedWritePurgesWhatItNames() {
         get(ALICE);
+        get("app://self/author?id=2");
         rename("1", "taken");
-        get(ALICE);
-        assertThat(store.reads("author")).isEqualTo(1);
+        assertThat(get(ALICE).body()).isEqualTo(new Author("1", "Alice"));
+        get("app://self/author?id=2");
+        assertThat(store.reads("author")).isEqualTo(3);
+    }
+
+    /** Nothing tells whether it wrote before it refused. What it does not name, as here the author, is any. */
+    @ParameterizedTest
+    @ValueSource(ints = {400, 404, 409})
+    void aRefusedWriteThatWroteLeavesNoOldState(int code) {
+        assertThat(get("app://self/ballot?id=1").body()).isEqualTo(new Title("Alice"));
+        assertThat(get(ALICE).body()).isEqualTo(new Author("1", "Alice"));
+        client.request(Method.PUT, "app://self/ballot", Map.of("id", "1", "code", code));
+
+        assertThat(get("app://self/ballot?id=1").body()).isEqualTo(new Title("spoiled"));
+        assertThat(get(ALICE).body()).isEqualTo(new Author("1", "spoiled"));
+    }
+
+    @Test
+    void aRefusedWriteToWhatIsNotThereLeavesNothing() {
+        get("app://self/ballot?id=1");
+        var keys = keys();
+        for (var i = 0; i < 100; i++) {
+            client.request(Method.PUT, "app://self/ballot", Map.of("id", "none" + i, "code", 404));
+        }
+
+        assertThat(keys).containsAll(keys());
     }
 
     @Test

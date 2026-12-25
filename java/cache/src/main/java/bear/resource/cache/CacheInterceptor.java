@@ -64,10 +64,11 @@ final class CacheInterceptor implements MethodInterceptor {
 
     private @Nullable Object write(MethodInvocation invocation, String base) throws Throwable {
         var result = invocation.proceed();
-        if (!(result instanceof Resource<?> resource) || resource.isError()) {
+        if (!(result instanceof Resource<?> resource)) {
             return result;
         }
 
+        // Also when it refuses: it may have written before, and to read a state once more is all that it costs
         var cache = caches.getObject();
         var arguments = ResourceCache.arguments(invocation.getMethod(), invocation.getArguments());
         var tags = new HashSet<String>();
