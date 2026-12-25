@@ -203,29 +203,6 @@ public class CacheApplication {
         }
     }
 
-    /** Writes, and then refuses, in no transaction that would take it back. */
-    @ResourceUri("app://self/ballot")
-    @CacheableResource
-    static class BallotResource {
-        private final Store store;
-
-        BallotResource(Store store) {
-            this.store = store;
-        }
-
-        Resource<Title> onGet(String id) {
-            return store.names.containsKey(id) ? Resource.ok(new Title(store.name(id))) : Resource.notFound(Map.of("message", "none"));
-        }
-
-        @Purge(uri = "app://self/author?id={authorId}")
-        @Purge(uri = "app://self/authors")
-        Resource<Void> onPut(String id, int code) {
-            store.names.computeIfPresent(id, (key, name) -> "spoiled");
-
-            return Resource.refused(code, Map.of("message", "no"));
-        }
-    }
-
     /** Is not kept, and what it embeds is. */
     @ResourceUri("app://self/stage")
     static class StageResource {
