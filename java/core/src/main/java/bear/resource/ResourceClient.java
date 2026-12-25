@@ -229,10 +229,12 @@ public final class ResourceClient {
 
     /**
      * As in a tree: what is not there is null or an empty list, and any other refusal to read is the answer. A write that
-     * is refused is added, as the user who tried it is still where they were.
+     * is refused is added, as the user who tried it is still where they were; one that fails, or that nothing takes, is
+     * the answer. HttpStoryRunner of the story module ends in the same places.
      */
     private Response add(String rel, Response current, Response linked) {
-        if (linked.resource().isError() && !linked.isAbsent() && linked.method() == Method.GET) {
+        var refused = linked.method() != Method.GET && linked.code() < 500 && linked.code() != 404 && linked.code() != 405;
+        if (linked.resource().isError() && !linked.isAbsent() && !refused) {
             return linked;
         }
 
