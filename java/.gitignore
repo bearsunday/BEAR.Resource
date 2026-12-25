@@ -1,2 +1,9 @@
 target/
 tools/stree/vendor/
+*.sqlite3
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/

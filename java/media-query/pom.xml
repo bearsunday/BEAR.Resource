@@ -7,7 +7,11 @@
     <version>0.1.0-SNAPSHOT</version>
   </parent>
   <artifactId>bear-media-query</artifactId>
+  <name>BEAR.Resource-Java Media Query</name>
   <description>Answers the methods of an interface with SQL files.</description>
+  <properties>
+    <maven.deploy.skip>false</maven.deploy.skip>
+  </properties>
   <dependencies>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-jdbc</artifactId></dependency>
     <dependency><groupId>org.jspecify</groupId><artifactId>jspecify</artifactId></dependency>
