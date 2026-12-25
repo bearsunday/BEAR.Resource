@@ -80,6 +80,11 @@ public final class ResourceRegistry {
             throw new IllegalArgumentException(type + " has no @ResourceUri");
         }
 
+        if (name.value().contains("{")) {
+            throw new IllegalArgumentException(type.getName() + " is " + name.value()
+                    + ". A resource has one path, and its values are parameters: app://self/article?id=1 is app://self/article with onGet(int id)");
+        }
+
         var handlers = new EnumMap<Method, java.lang.reflect.Method>(Method.class);
         for (var method : Method.values()) {
             for (var candidate : type.getDeclaredMethods()) {

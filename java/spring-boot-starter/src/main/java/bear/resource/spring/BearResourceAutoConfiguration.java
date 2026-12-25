@@ -69,6 +69,7 @@ public class BearResourceAutoConfiguration {
         }
 
         registry.verifyLinks();
+        BodyTypes.verify(registry);
 
         return registry;
     }
