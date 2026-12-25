@@ -4,6 +4,7 @@ import bear.resource.Default;
 import bear.resource.Embed;
 import bear.resource.JsonSchema;
 import bear.resource.Link;
+import bear.resource.Method;
 import bear.resource.Resource;
 import bear.resource.ResourceClient;
 import bear.resource.ResourceUri;
@@ -55,6 +56,7 @@ public class WebApplication {
     /** Package-private, with package-private methods: what a proxy has to reach. */
     @ResourceUri("app://self/event")
     static class EventResource {
+        @Link(rel = "rename", href = "app://self/event{?title}", method = Method.PUT)
         @JsonSchema("event.json")
         Resource<Map<String, Object>> onGet(String title) {
             return title.equals("missing") ? Resource.notFound(Map.of("message", "none")) : Resource.ok(Map.of("title", title));
@@ -64,6 +66,10 @@ public class WebApplication {
         @Transactional
         Resource<Stored> onPost(Event event, int seats) {
             return Resource.created("/event", new Stored(event.title(), TransactionSynchronizationManager.isActualTransactionActive()));
+        }
+
+        Resource<Void> onPut(String title) {
+            return Resource.seeOther("/event?title=" + title);
         }
     }
 

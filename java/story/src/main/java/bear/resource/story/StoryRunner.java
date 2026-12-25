@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import bear.resource.Download;
 import bear.resource.Method;
 import bear.resource.ResourceClient;
-import bear.resource.ResourceRegistry;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -13,13 +12,11 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Follows a story as its user does and compares the end and the way there. */
 public final class StoryRunner {
-    private final ResourceRegistry registry;
-    private final ResourceClient.Options options;
+    private final ResourceClient client;
 
-    /** @param options those of the application; the story follows links as its user does whatever they say */
-    public StoryRunner(ResourceRegistry registry, ResourceClient.Options options) {
-        this.registry = registry;
-        this.options = options;
+    /** @param client that of the application; the story also follows the links that write */
+    public StoryRunner(ResourceClient client) {
+        this.client = client;
     }
 
     /**
@@ -30,7 +27,8 @@ public final class StoryRunner {
     public String run(Story story, String goldenDir) {
         // A log for each story: what one that failed left behind is not the start of the next
         var log = new SemanticLog();
-        var response = new ResourceClient(registry, options.declared(log)).request(Method.GET, story.uri(), Map.of(), Fixtures.files(story, goldenDir.substring(0, goldenDir.lastIndexOf('/'))));
+        var response = client.followingWrites(log).request(
+                Method.GET, story.uri(), Map.of(), Fixtures.files(story, goldenDir.substring(0, goldenDir.lastIndexOf('/'))));
         var body = response.content() instanceof Download ? "" : JsonMapper.shared().writeValueAsString(response.content());
 
         assertThat(response.code()).as("code").isEqualTo(story.code());

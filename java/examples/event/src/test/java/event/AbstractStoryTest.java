@@ -7,8 +7,6 @@ import bear.resource.Download;
 import bear.resource.Method;
 import bear.resource.ResourceClient;
 import bear.resource.ResourceException;
-import bear.resource.ResourceObserver;
-import bear.resource.ResourceRegistry;
 import bear.resource.Response;
 import bear.resource.story.Story;
 import event.domain.SampleData;
@@ -44,10 +42,7 @@ abstract class AbstractStoryTest {
     static final Instant OPEN_STARTS = Instant.parse("2026-01-22T05:00:00Z");
 
     @Autowired
-    private ResourceRegistry registry;
-
-    @Autowired
-    private ResourceClient.Options options;
+    private ResourceClient application;
 
     @Autowired
     private SampleData data;
@@ -76,7 +71,7 @@ abstract class AbstractStoryTest {
         data.reset();
         limit.reset();
         actor.is(null);
-        client = new ResourceClient(registry, options.declared(ResourceObserver.NONE));
+        client = application.followingWrites();
     }
 
     @ParameterizedTest

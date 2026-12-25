@@ -8,8 +8,6 @@ import bear.resource.Link;
 import bear.resource.Method;
 import bear.resource.Resource;
 import bear.resource.ResourceClient;
-import bear.resource.ResourceObserver;
-import bear.resource.ResourceRegistry;
 import bear.resource.ResourceUri;
 import bear.resource.UploadedFile;
 import java.util.Map;
@@ -73,10 +71,7 @@ class FileTest {
     private MockMvcTester http;
 
     @Autowired
-    private ResourceRegistry registry;
-
-    @Autowired
-    private ResourceClient.Options options;
+    private ResourceClient client;
 
     @Test
     void aFormSendsAFile() {
@@ -92,10 +87,10 @@ class FileTest {
 
     @Test
     void aFileGoesWithTheFirstLinkThatPosts() {
-        var client = new ResourceClient(registry, options.declared(ResourceObserver.NONE));
+        var user = client.followingWrites();
         var files = Map.of("attachment", new UploadedFile("a.pdf", "application/pdf", BYTES));
 
-        assertThat(client.request(Method.GET, "app://self/folder#link=self:attach", Map.of(), files).content())
+        assertThat(user.request(Method.GET, "app://self/folder#link=self:attach", Map.of(), files).content())
                 .isEqualTo(Map.of("name", "receipts", "file", "a.pdf", "size", 3));
     }
 

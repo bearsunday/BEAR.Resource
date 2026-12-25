@@ -14,7 +14,6 @@ import bear.resource.Download;
 import bear.resource.Method;
 import bear.resource.ResourceClient;
 import bear.resource.ResourceException;
-import bear.resource.ResourceObserver;
 import bear.resource.ResourceRegistry;
 import bear.resource.Response;
 import bear.resource.UploadedFile;
@@ -52,7 +51,7 @@ abstract class AbstractStoryTest {
     ResourceRegistry registry;
 
     @Autowired
-    private ResourceClient.Options options;
+    private ResourceClient application;
 
     @Autowired
     private SampleData data;
@@ -76,7 +75,7 @@ abstract class AbstractStoryTest {
         data.reset();
         clock.reset();
         ids.reset();
-        client = new ResourceClient(registry, options.declared(ResourceObserver.NONE));
+        client = application.followingWrites();
     }
 
     /** Opens the uri and follows the links in it. */

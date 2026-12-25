@@ -268,8 +268,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import bear.resource.Method;
 import bear.resource.ResourceClient;
-import bear.resource.ResourceObserver;
-import bear.resource.ResourceRegistry;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -279,13 +277,10 @@ import todo.domain.Todo;
 @SpringBootTest
 class StoryTest {
     @Autowired
-    private ResourceRegistry registry;
-
-    @Autowired
-    private ResourceClient.Options options;
+    private ResourceClient client;
 
     private Todo follow(String uri) {
-        var user = new ResourceClient(registry, options.declared(ResourceObserver.NONE));
+        var user = client.followingWrites();
 
         return (Todo) user.request(Method.GET, uri).content();
     }
@@ -303,7 +298,7 @@ class StoryTest {
 }
 ```
 
-ふだんの `ResourceClient` は GET のリンクしかたどりません。`options.declared(…)` で作ると、利用者と同じように、書き込みのリンクもたどります。
+ふだんの `ResourceClient` は GET のリンクしかたどりません。`followingWrites()` で作った別のクライアントは、利用者と同じように、書き込みのリンクもたどります。
 
 **動かす。** `mvn test` は 2 件とも失敗します。ToDo に `doCompleteTodo` がまだ無いからです。
 

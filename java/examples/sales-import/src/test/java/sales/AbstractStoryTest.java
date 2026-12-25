@@ -9,7 +9,6 @@ import static sales.StoryFixtures.fixture;
 import bear.resource.Method;
 import bear.resource.ResourceClient;
 import bear.resource.ResourceException;
-import bear.resource.ResourceObserver;
 import bear.resource.ResourceRegistry;
 import bear.resource.Response;
 import bear.resource.UploadedFile;
@@ -49,7 +48,7 @@ abstract class AbstractStoryTest {
     private ResourceRegistry registry;
 
     @Autowired
-    private ResourceClient.Options options;
+    private ResourceClient client;
 
     @Autowired
     private JsonMapper json;
@@ -83,7 +82,7 @@ abstract class AbstractStoryTest {
         clock.reset();
         ids.reset();
         mailbox.reset();
-        manager = new ResourceClient(registry, options.declared(ResourceObserver.NONE));
+        manager = client.followingWrites();
     }
 
     private Response follow(String uri) {

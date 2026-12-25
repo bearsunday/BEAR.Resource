@@ -11,40 +11,79 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.Executor;
 import org.jspecify.annotations.Nullable;
 
-/** Requests resources by URI and follows the links they declare. */
+/**
+ * Requests resources by URI and follows the links they declare.
+ *
+ * <p>The client of an application follows GET links only: a URI alone never changes anything. {@link #followingWrites()}
+ * gives another client, for a test or a story, which does what a user of the application does.
+ */
 public final class ResourceClient {
-    /** Which links a client follows. */
-    public enum LinkPolicy {
-        /** GET links only. A URI alone never changes anything, so this is the policy of an application. */
-        SAFE,
-        /** Every link with the method it declares, and the Location of a 201 or a 303, as a user of the application does. */
-        DECLARED
-    }
+    /** How a client works. */
+    public static final class Options {
+        private final ParameterConverter converter;
+        private final BodyTree trees;
+        private final ResourceObserver observer;
+        private final Executor embeds;
 
-    /**
-     * How a client works.
-     *
-     * @param embeds runs the embeds of one resource. {@code Runnable::run} requests one after another, in the
-     *               transaction and with the thread-bound state of the caller; another executor requests them at once. An embed waits for the embeds inside it, so that
-     *               executor must not have a limit of threads: one for each task, as virtual threads are.
-     */
-    public record Options(LinkPolicy policy, ParameterConverter converter, ResourceObserver observer, BodyTree trees, Executor embeds) {
-        public static Options of(ParameterConverter converter) {
-            return new Options(LinkPolicy.SAFE, converter, ResourceObserver.NONE, BodyTree.RECORDS, Runnable::run);
+        private Options(ParameterConverter converter, BodyTree trees, ResourceObserver observer, Executor embeds) {
+            this.converter = converter;
+            this.trees = trees;
+            this.observer = observer;
+            this.embeds = embeds;
         }
 
-        /** The client of a story: it writes, and what it does is recorded in order. */
-        public Options declared(ResourceObserver observer) {
-            return new Options(LinkPolicy.DECLARED, converter, observer, trees, Runnable::run);
+        /** Nothing more than the application needs: no observer, and one embed after another. */
+        public static Options of(ParameterConverter converter) {
+            return new Options(converter, BodyTree.RECORDS, ResourceObserver.NONE, Runnable::run);
+        }
+
+        /** Turns a body into what a tree or a new link can add to. */
+        public Options withTrees(BodyTree trees) {
+            return new Options(converter, trees, observer, embeds);
+        }
+
+        public Options withObserver(ResourceObserver observer) {
+            return new Options(converter, trees, observer, embeds);
+        }
+
+        /**
+         * @param embeds runs the embeds of one resource. {@code Runnable::run} requests one after another, in the
+         *     transaction and with the thread-bound state of the caller; another executor requests them at once. An embed
+         *     waits for the embeds inside it, so that executor must not have a limit of threads: one for each task, as
+         *     virtual threads are.
+         */
+        public Options withEmbeds(Executor embeds) {
+            return new Options(converter, trees, observer, embeds);
         }
     }
 
     private final ResourceRegistry registry;
     private final Options options;
 
+    /** Whether it follows every link with the method it declares, and the Location of a 201 or a 303. */
+    private final boolean writes;
+
     public ResourceClient(ResourceRegistry registry, Options options) {
+        this(registry, options, false);
+    }
+
+    private ResourceClient(ResourceRegistry registry, Options options, boolean writes) {
         this.registry = registry;
         this.options = options;
+        this.writes = writes;
+    }
+
+    /**
+     * Another client of the same resources, which follows links as a user does: with the method they declare, and then to
+     * the Location of a 201 or a 303. This one, and the pages that have it, go on as before.
+     */
+    public ResourceClient followingWrites() {
+        return new ResourceClient(registry, options, true);
+    }
+
+    /** As {@link #followingWrites()}, for a story: the observer sees what it does in order, one embed after another. */
+    public ResourceClient followingWrites(ResourceObserver observer) {
+        return new ResourceClient(registry, options.withObserver(observer).withEmbeds(Runnable::run), true);
     }
 
     /**
@@ -181,7 +220,7 @@ public final class ResourceClient {
                 continue;
             }
 
-            if (options.policy == LinkPolicy.SAFE && link.method() != Method.GET) {
+            if (!writes && link.method() != Method.GET) {
                 throw new LinkException("rel:%s is a %s link; this client follows only GET links".formatted(link.rel(), link.method()));
             }
 
@@ -196,7 +235,7 @@ public final class ResourceClient {
 
     /** The response itself, or the resource the Location of a 201 or a 303 names. */
     private Response locate(Response response) {
-        if (options.policy == LinkPolicy.SAFE || response.code() != 303 && response.code() != 201) {
+        if (!writes || response.code() != 303 && response.code() != 201) {
             return response;
         }
 

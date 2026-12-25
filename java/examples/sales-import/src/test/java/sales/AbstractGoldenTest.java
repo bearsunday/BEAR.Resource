@@ -1,7 +1,6 @@
 package sales;
 
 import bear.resource.ResourceClient;
-import bear.resource.ResourceRegistry;
 import bear.resource.story.HttpStoryRunner;
 import bear.resource.story.Story;
 import bear.resource.story.StoryRunner;
@@ -55,10 +54,7 @@ abstract class AbstractGoldenTest {
     }
 
     @Autowired
-    private ResourceRegistry registry;
-
-    @Autowired
-    private ResourceClient.Options options;
+    private ResourceClient client;
 
     @Autowired
     private SampleData data;
@@ -97,7 +93,7 @@ abstract class AbstractGoldenTest {
     }
 
     void followResources(Story story) {
-        new StoryRunner(registry, options).run(story, "/kata/golden");
+        new StoryRunner(client).run(story, "/kata/golden");
     }
 
     void followHttp(Story story, String accept) {

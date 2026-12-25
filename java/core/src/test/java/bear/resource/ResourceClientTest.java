@@ -3,6 +3,8 @@ package bear.resource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -44,15 +46,8 @@ class ResourceClientTest {
         registry.register(PaintResource.class, PaintResource::new);
     }
 
-    private ResourceClient client(ResourceClient.LinkPolicy policy) {
-        ParameterConverter converter = (value, type, parameter) -> type == int.class || type == Integer.class ? (Object) Integer.valueOf(value) : value;
-
-        var options = ResourceClient.Options.of(converter);
-
-        return new ResourceClient(registry, policy == ResourceClient.LinkPolicy.SAFE ? options : options.declared(ResourceObserver.NONE));
-    }
-
-    private final ResourceClient user = client(ResourceClient.LinkPolicy.DECLARED);
+    private final ResourceClient client = new ResourceClient(registry, ResourceClient.Options.of(new JdkConverter()));
+    private final ResourceClient user = client.followingWrites();
 
     @Test
     void theBodyFillsTheHrefAndTheLinkQueryReplacesIt() {
@@ -78,9 +73,36 @@ class ResourceClientTest {
 
     @Test
     void theClientOfAnApplicationDoesNotFollowAWrite() {
-        assertThatThrownBy(() -> client(ResourceClient.LinkPolicy.SAFE).get("app://self/item?id=1#link=self:paint"))
+        assertThatThrownBy(() -> client.get("app://self/item?id=1#link=self:paint"))
                 .isInstanceOf(LinkException.class)
                 .hasMessageContaining("PUT");
+    }
+
+    /** The observer of a story sees one request after another, whatever the application does with its embeds. */
+    @Test
+    void theOneThatWritesIsAnotherClientWithItsOwnObserver() {
+        var seen = new ArrayList<String>();
+        var story = client.followingWrites(new ResourceObserver() {
+            @Override
+            public Scope linkRequest(Method method, AppUri uri, List<LinkStep> links) {
+                seen.add("link " + links);
+
+                return ResourceObserver.NONE.linkRequest(method, uri, links);
+            }
+
+            @Override
+            public Scope resourceRequest(Method method, AppUri uri) {
+                seen.add(method + " " + uri.path());
+
+                return ResourceObserver.NONE.resourceRequest(method, uri);
+            }
+        });
+
+        assertThat(story.get("app://self/item?id=1#link=self:paint").code()).isEqualTo(200);
+        assertThat(seen).containsExactly("link [self:paint]", "GET /item", "PUT /paint", "GET /item");
+        assertThatThrownBy(() -> client.get("app://self/item?id=1#link=self:paint")).isInstanceOf(LinkException.class);
+        user.get("app://self/item?id=1#link=self:paint");
+        assertThat(seen).hasSize(4);
     }
 
     @Test

@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import bear.resource.Method;
 import bear.resource.ResourceClient;
-import bear.resource.ResourceObserver;
-import bear.resource.ResourceRegistry;
 import bear.resource.story.Story;
 import bear.resource.story.StoryRunner;
 import java.util.List;
@@ -24,10 +22,7 @@ import todo.domain.SampleData;
 @Import(FixedClock.class)
 abstract class AbstractStoryTest {
     @Autowired
-    private ResourceRegistry registry;
-
-    @Autowired
-    private ResourceClient.Options options;
+    private ResourceClient client;
 
     @Autowired
     private SampleData data;
@@ -48,13 +43,13 @@ abstract class AbstractStoryTest {
     @ParameterizedTest
     @MethodSource("stories")
     void story(Story story) {
-        new StoryRunner(registry, options).run(story, "/kata/golden");
+        new StoryRunner(client).run(story, "/kata/golden");
     }
 
     /** The story of the clear ends in the done todos alone, so the open ones are compared here. */
     @Test
     void clearingTheDoneTodosLeavesTheOpenOnes() {
-        var user = new ResourceClient(registry, options.declared(ResourceObserver.NONE));
+        var user = client.followingWrites();
         var open = user.request(Method.GET, "app://self/todos", Map.of("listId", 1, "done", false)).content();
 
         user.request(Method.DELETE, "app://self/todo-clear", Map.of("listId", 1));

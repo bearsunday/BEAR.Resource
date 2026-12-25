@@ -104,8 +104,7 @@ class CompositionTest {
     }
 
     private ResourceClient client(Executor embeds) {
-        return new ResourceClient(registry(), new ResourceClient.Options(
-                ResourceClient.LinkPolicy.SAFE, CONVERTER, ResourceObserver.NONE, BodyTree.RECORDS, embeds));
+        return new ResourceClient(registry(), ResourceClient.Options.of(CONVERTER).withEmbeds(embeds));
     }
 
     private static final ParameterConverter CONVERTER =
@@ -238,7 +237,7 @@ class CompositionTest {
 
     @Test
     void aUserGoesToWhatWasMade() {
-        var user = new ResourceClient(registry(), ResourceClient.Options.of(CONVERTER).declared(ResourceObserver.NONE));
+        var user = client.followingWrites();
 
         assertThat(client.request(Method.POST, "app://self/article?id=5").code()).isEqualTo(201);
         // A chain starts from the resource that was made, which has no link rel:author

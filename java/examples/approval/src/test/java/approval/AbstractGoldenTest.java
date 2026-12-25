@@ -3,7 +3,6 @@ package approval;
 import approval.domain.SampleData;
 import approval.domain.User;
 import bear.resource.ResourceClient;
-import bear.resource.ResourceRegistry;
 import bear.resource.story.Story;
 import bear.resource.story.StoryRunner;
 import java.time.Clock;
@@ -54,10 +53,7 @@ abstract class AbstractGoldenTest {
     }
 
     @Autowired
-    private ResourceRegistry registry;
-
-    @Autowired
-    private ResourceClient.Options options;
+    private ResourceClient client;
 
     @Autowired
     private SampleData data;
@@ -82,6 +78,6 @@ abstract class AbstractGoldenTest {
     @MethodSource("stories")
     void story(Story story) {
         actor.is(USERS.get(story.actor()));
-        new StoryRunner(registry, options).run(story, "/kata/golden");
+        new StoryRunner(client).run(story, "/kata/golden");
     }
 }

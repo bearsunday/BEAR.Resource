@@ -8,7 +8,6 @@ import bear.resource.Link;
 import bear.resource.Method;
 import bear.resource.Resource;
 import bear.resource.ResourceClient;
-import bear.resource.ResourceRegistry;
 import bear.resource.ResourceUri;
 import bear.resource.UploadedFile;
 import java.util.Map;
@@ -44,10 +43,7 @@ class StoryRunnerTest {
     /** The file arrives and the download that ends the story is no JSON; the golden is what is missing here. */
     @Test
     void theFileOfARowIsSentAndADownloadCanBeTheEnd() {
-        var registry = new ResourceRegistry();
-        registry.register(Start.class, Start::new);
-        registry.register(File.class, File::new);
-        var runner = new StoryRunner(registry, ResourceClient.Options.of((value, type, parameter) -> value));
+        var runner = new StoryRunner(ResourceClient.of(new Start(), new File()));
         var story = new Story("No golden", "app://self/start#link=self:doAttach", 200, "/file", Map.of(), Map.of("attachment", "tests/fixtures/note.txt"), null, null, null, null, false);
 
         assertThatThrownBy(() -> runner.run(story, "/kata/golden")).isInstanceOf(AssertionError.class).hasMessageContaining("No /kata/golden/no-golden");

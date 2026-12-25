@@ -31,6 +31,7 @@ import org.springframework.boot.webmvc.error.ErrorAttributes;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Role;
 import org.springframework.core.Ordered;
 import org.springframework.core.ResolvableType;
@@ -114,12 +115,15 @@ public class BearResourceAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     ResourceClient.Options resourceClientOptions(ParameterConverter converter, BodyTree trees, ObjectProvider<ResourceObserver> observer) {
-        return new ResourceClient.Options(
-                ResourceClient.LinkPolicy.SAFE, converter, observer.getIfAvailable(() -> ResourceObserver.NONE), trees, Runnable::run);
+        return ResourceClient.Options.of(converter).withTrees(trees).withObserver(observer.getIfAvailable(() -> ResourceObserver.NONE));
     }
 
+    /**
+     * The client of the application, which follows no write. Primary and not conditional: another one, such as that of a
+     * test, must not take its place in a page. How it works is for {@link ResourceClient.Options}.
+     */
     @Bean
-    @ConditionalOnMissingBean
+    @Primary
     ResourceClient resourceClient(ResourceRegistry registry, ResourceClient.Options options) {
         return new ResourceClient(registry, options);
     }
