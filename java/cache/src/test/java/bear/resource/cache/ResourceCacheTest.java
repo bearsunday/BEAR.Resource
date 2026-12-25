@@ -146,7 +146,7 @@ class ResourceCacheTest {
     void aListPurgesOneUriForEachValue() {
         get(ALICE);
         get("app://self/author?id=2");
-        client.request(Method.DELETE, "app://self/me?ids=1,3");
+        client.request(Method.DELETE, "app://self/me?ids=1&ids=3");
         store.reads.clear();
 
         assertThat(get(ALICE).code()).isEqualTo(404);

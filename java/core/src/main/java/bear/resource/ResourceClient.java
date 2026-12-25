@@ -46,6 +46,42 @@ public final class ResourceClient {
         this.options = options;
     }
 
+    /**
+     * The client of an application without a container: {@code ResourceClient.of(new Todos(store), new Todo(store))}.
+     *
+     * <p>It takes the types {@link JdkConverter} knows. For anything else, such as a resource that asks for the client
+     * itself, put together a {@link ResourceRegistry} and {@link Options}.
+     *
+     * @param parts the {@link ResourceUri} objects, and the {@link DataLoader}s their links name
+     *
+     * @throws LinkException when a link or an embed is broken, as {@link ResourceRegistry#verifyLinks()} tells
+     */
+    public static ResourceClient of(Object... parts) {
+        var registry = new ResourceRegistry();
+        for (var part : parts) {
+            if (!(part instanceof DataLoader<?, ?>)) {
+                registry.register(part.getClass(), () -> part);
+            }
+        }
+
+        for (var loader : registry.loadersOfLinks()) {
+            for (var part : parts) {
+                if (loader.isInstance(part)) {
+                    registerLoader(registry, loader, part);
+                }
+            }
+        }
+
+        registry.verifyLinks();
+
+        return new ResourceClient(registry, Options.of(new JdkConverter()));
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void registerLoader(ResourceRegistry registry, Class<? extends DataLoader> type, Object loader) {
+        registry.registerLoader((Class) type, () -> (DataLoader) loader);
+    }
+
     public Response get(String uri) {
         return request(Method.GET, uri);
     }

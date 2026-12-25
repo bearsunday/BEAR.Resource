@@ -41,8 +41,7 @@ class ListTest {
         return registry;
     }
 
-    private final ResourceClient client = new ResourceClient(registry(), ResourceClient.Options.of(
-            (value, type, parameter) -> type == Integer.class ? (Object) Integer.valueOf(value) : value));
+    private final ResourceClient client = new ResourceClient(registry(), ResourceClient.Options.of(new JdkConverter()));
 
     private Search search(String uri) {
         return (Search) client.get(uri).content();
