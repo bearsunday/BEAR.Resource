@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="pager(path, rel, number, last)" class="pager">
+  <a th:if="${number > 1}" th:href="@{${path}(page=${number - 1})}" th:class="${rel}" title="前のページ">前へ</a>
+  <span class="page" th:text="${number}">1</span> / <span class="lastPage" th:text="${last}">2</span>
+  <a th:if="${number < last}" th:href="@{${path}(page=${number + 1})}" th:class="${rel}" title="次のページ">次へ</a>
+</nav>
+<time th:fragment="time(name, at)" th:class="${name}" th:datetime="${at}" th:text="${@japanTime.apply(at)}">2026-01-15 (木) 12:42</time>
+<p th:fragment="back">
+  <a th:if="${@viewer.organizerName}" href="/organizer-events" class="goOrganizerEventList" title="主催者のイベントの一覧">イベントの管理に戻る</a>
+  <a th:unless="${@viewer.organizerName}" href="/events" class="goEventList" title="イベントの一覧">イベントの一覧に戻る</a>
+</p>
+</body>
+</html>

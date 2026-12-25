@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "doApplyEvent",
+  "description": "Input for POST app://self/applications.",
+  "type": "object",
+  "required": [
+    "eventId",
+    "attendeeName",
+    "email"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "attendeeName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 50,
+      "pattern": "[^\\s\\u3000]"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "maxLength": 254
+    }
+  }
+}

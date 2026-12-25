@@ -1,0 +1,73 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "OrganizerEventList",
+    "description": "Every event, latest start first.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "page",
+        "lastPage",
+        "events"
+    ],
+    "properties": {
+        "page": {
+            "type": "integer",
+            "description": "Page number",
+            "minimum": 1
+        },
+        "lastPage": {
+            "type": "integer",
+            "description": "Last page number",
+            "minimum": 1
+        },
+        "events": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "eventId",
+                    "title",
+                    "startsAt",
+                    "status",
+                    "applicationCount"
+                ],
+                "properties": {
+                    "eventId": {
+                        "type": "string",
+                        "description": "Event ID",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Event title",
+                        "minLength": 1,
+                        "maxLength": 60
+                    },
+                    "startsAt": {
+                        "type": "string",
+                        "description": "Start in UTC",
+                        "format": "date-time"
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "Event status",
+                        "enum": [
+                            "draft",
+                            "published",
+                            "closed",
+                            "cancelled"
+                        ]
+                    },
+                    "applicationCount": {
+                        "type": "integer",
+                        "description": "Applications that are not cancelled",
+                        "minimum": 0,
+                        "maximum": 500
+                    }
+                }
+            }
+        }
+    }
+}

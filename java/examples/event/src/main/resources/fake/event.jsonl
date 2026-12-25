@@ -1,0 +1,22 @@
+{"eventId":"1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001","title":"Java もくもく会","day":7,"from":"14:00","to":"17:00","place":"渋谷オフィス 3 階 セミナールーム","description":"## 内容\n\n持ち寄った課題を、各自で進めます。**途中参加**もできます。\n\n- ノートパソコンを持ってきてください\n- 会場の Wi-Fi が使えます\n\nくわしくは[案内のページ](https://example.com/guide)へ。","capacity":20,"status":"published"}
+{"eventId":"1f0c0002-5b7e-4c3a-9d21-6a8e4f2b0002","title":"少人数の読書会","day":10,"from":"19:00","to":"20:30","place":"本社 2 階 ライブラリー","description":"1 冊の本を、章ごとに分けて読みます。席は 3 つだけです。","capacity":3,"status":"published"}
+{"eventId":"1f0c0003-5b7e-4c3a-9d21-6a8e4f2b0003","title":"はじめての陶芸教室","day":5,"from":"10:00","to":"12:00","place":"工房つちや","description":"湯のみを 1 つ作ります。汚れてもよい服で来てください。","capacity":2,"status":"published"}
+{"eventId":"1f0c0004-5b7e-4c3a-9d21-6a8e4f2b0004","title":"春の料理教室","day":14,"from":"11:00","to":"13:30","place":"地域センター 調理室","description":"旬の野菜で 3 品を作ります。","capacity":10,"status":"closed"}
+{"eventId":"1f0c0005-5b7e-4c3a-9d21-6a8e4f2b0005","title":"夏祭りの打ち合わせ","day":30,"from":"18:00","to":"19:00","place":"本社 5 階 会議室","description":"出し物と当番を決めます。","capacity":30,"status":"draft"}
+{"eventId":"1f0c0006-5b7e-4c3a-9d21-6a8e4f2b0006","title":"冬の星を見る会","day":20,"from":"19:00","to":"21:00","place":"郊外の天文台","description":"望遠鏡で冬の星座を見ます。","capacity":15,"status":"cancelled"}
+{"eventId":"1f0c0007-5b7e-4c3a-9d21-6a8e4f2b0007","title":"新年の交流会","day":-1,"from":"18:00","to":"20:00","place":"本社 1 階 ホール","description":"新年のあいさつと軽食の会です。","capacity":40,"status":"published"}
+{"eventId":"1f0c0008-5b7e-4c3a-9d21-6a8e4f2b0008","title":"公開し忘れた説明会","day":-2,"from":"10:00","to":"11:00","place":"本社 2 階 会議室","description":"下書きのまま、始まる日時が過ぎました。","capacity":10,"status":"draft"}
+{"eventId":"1f0c0009-5b7e-4c3a-9d21-6a8e4f2b0009","title":"ずっと先の周年行事","day":400,"from":"13:00","to":"16:00","place":"市民ホール","description":"1 年より先の行事です。","capacity":200,"status":"draft"}
+{"eventId":"1f0c0010-5b7e-4c3a-9d21-6a8e4f2b0010","title":"月例勉強会 第 13 回","day":-30,"from":"19:00","to":"20:30","place":"本社 3 階 会議室","description":"月に 1 度の勉強会です。","capacity":20,"status":"closed"}
+{"eventId":"1f0c0011-5b7e-4c3a-9d21-6a8e4f2b0011","title":"月例勉強会 第 12 回","day":-60,"from":"19:00","to":"20:30","place":"本社 3 階 会議室","description":"月に 1 度の勉強会です。","capacity":20,"status":"closed"}
+{"eventId":"1f0c0012-5b7e-4c3a-9d21-6a8e4f2b0012","title":"月例勉強会 第 11 回","day":-90,"from":"19:00","to":"20:30","place":"本社 3 階 会議室","description":"月に 1 度の勉強会です。","capacity":20,"status":"closed"}
+{"eventId":"1f0c0013-5b7e-4c3a-9d21-6a8e4f2b0013","title":"月例勉強会 第 10 回","day":-120,"from":"19:00","to":"20:30","place":"本社 3 階 会議室","description":"月に 1 度の勉強会です。","capacity":20,"status":"closed"}
+{"eventId":"1f0c0014-5b7e-4c3a-9d21-6a8e4f2b0014","title":"月例勉強会 第 9 回","day":-150,"from":"19:00","to":"20:30","place":"本社 3 階 会議室","description":"月に 1 度の勉強会です。","capacity":20,"status":"closed"}
+{"eventId":"1f0c0015-5b7e-4c3a-9d21-6a8e4f2b0015","title":"月例勉強会 第 8 回","day":-180,"from":"19:00","to":"20:30","place":"本社 3 階 会議室","description":"月に 1 度の勉強会です。","capacity":20,"status":"closed"}
+{"eventId":"1f0c0016-5b7e-4c3a-9d21-6a8e4f2b0016","title":"月例勉強会 第 7 回","day":-210,"from":"19:00","to":"20:30","place":"本社 3 階 会議室","description":"月に 1 度の勉強会です。","capacity":20,"status":"closed"}
+{"eventId":"1f0c0017-5b7e-4c3a-9d21-6a8e4f2b0017","title":"月例勉強会 第 6 回","day":-240,"from":"19:00","to":"20:30","place":"本社 3 階 会議室","description":"月に 1 度の勉強会です。","capacity":20,"status":"closed"}
+{"eventId":"1f0c0018-5b7e-4c3a-9d21-6a8e4f2b0018","title":"月例勉強会 第 5 回","day":-270,"from":"19:00","to":"20:30","place":"本社 3 階 会議室","description":"月に 1 度の勉強会です。","capacity":20,"status":"closed"}
+{"eventId":"1f0c0019-5b7e-4c3a-9d21-6a8e4f2b0019","title":"月例勉強会 第 4 回","day":-300,"from":"19:00","to":"20:30","place":"本社 3 階 会議室","description":"月に 1 度の勉強会です。","capacity":20,"status":"closed"}
+{"eventId":"1f0c0020-5b7e-4c3a-9d21-6a8e4f2b0020","title":"月例勉強会 第 3 回","day":-330,"from":"19:00","to":"20:30","place":"本社 3 階 会議室","description":"月に 1 度の勉強会です。","capacity":20,"status":"closed"}
+{"eventId":"1f0c0021-5b7e-4c3a-9d21-6a8e4f2b0021","title":"月例勉強会 第 2 回","day":-360,"from":"19:00","to":"20:30","place":"本社 3 階 会議室","description":"月に 1 度の勉強会です。","capacity":20,"status":"closed"}
+{"eventId":"1f0c0022-5b7e-4c3a-9d21-6a8e4f2b0022","title":"月例勉強会 第 1 回","day":-390,"from":"19:00","to":"20:30","place":"本社 3 階 会議室","description":"月に 1 度の勉強会です。","capacity":20,"status":"closed"}

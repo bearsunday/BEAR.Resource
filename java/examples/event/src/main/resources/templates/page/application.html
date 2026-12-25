@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/article})}">
+<head><title>申込の控え - イベント</title></head>
+<body>
+<main><article class="Application">
+  <nav><a href="/events" class="goEventList" title="イベントの一覧">これから開かれるイベント</a></nav>
+  <h1>申込の控え</h1>
+  <p class="hint">このページのリンクは、取り消すときにも使います。ブックマークするか、リンクを写して残してください。リンクを知っている人は、この控えを開けます。</p>
+  <p th:if="${availability == 'cancelled'}" class="notice" role="status">このイベントは中止になりました</p>
+  <dl>
+    <div><dt>イベント</dt><dd><a th:href="@{/event(eventId=${eventId})}" class="goEvent" title="イベントを開く"><span class="title" th:text="${title}">もくもく会</span></a></dd></div>
+    <div><dt>受付</dt><dd class="availability" th:data-status="${availability}" th:text="${@labels.availability(availability)}">受付中</dd></div>
+    <div><dt>始まる日時</dt><dd><time th:replace="~{parts :: time('startsAt', ${startsAt})}"></time></dd></div>
+    <div><dt>終わる日時</dt><dd><time th:replace="~{parts :: time('endsAt', ${endsAt})}"></time></dd></div>
+    <div><dt>場所</dt><dd class="place" th:text="${place}">渋谷オフィス</dd></div>
+    <div><dt>名前</dt><dd class="attendeeName" th:text="${attendeeName}">伊藤直子</dd></div>
+    <div><dt>メールアドレス</dt><dd class="email" th:text="${email}">naoko@example.net</dd></div>
+    <div><dt>申し込んだ日時</dt><dd><time th:replace="~{parts :: time('appliedAt', ${appliedAt})}"></time></dd></div>
+  </dl>
+  <form method="post" th:action="@{/application-cancel}" class="doCancelApplication">
+    <input type="hidden" name="token" th:value="${applicationToken}">
+    <button type="submit" title="申込を取り消す">申込を取り消す（元に戻せません）</button>
+  </form>
+</article></main>
+</body>
+</html>

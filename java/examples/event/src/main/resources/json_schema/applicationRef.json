@@ -1,0 +1,18 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ApplicationRef",
+    "description": "The application a write made. Read its state with goApplication.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "applicationToken"
+    ],
+    "properties": {
+        "applicationToken": {
+            "type": "string",
+            "description": "Opaque token of the link",
+            "minLength": 1,
+            "maxLength": 1000
+        }
+    }
+}

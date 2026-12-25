@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title th:text="|申し込んだ人 - ${title}|">申し込んだ人</title></head>
+<body>
+<main><section class="ApplicantList">
+  <nav><a th:href="@{/organizer-event(eventId=${eventId})}" class="goOrganizerEvent" title="イベントに戻る"><span class="title" th:text="${title}">もくもく会</span></a></nav>
+  <h1>申し込んだ人</h1>
+  <p th:if="${#lists.isEmpty(applicants)}" class="empty">まだ申込はありません</p>
+  <table th:unless="${#lists.isEmpty(applicants)}">
+    <thead><tr><th>名前</th><th>メールアドレス</th><th>申し込んだ日時</th></tr></thead>
+    <tbody>
+      <tr th:each="applicant : ${applicants}">
+        <td class="attendeeName" th:text="${applicant.attendeeName}">伊藤直子</td>
+        <td class="email" th:text="${applicant.email}">naoko@example.net</td>
+        <td><time th:replace="~{parts :: time('appliedAt', ${applicant.appliedAt})}"></time></td>
+      </tr>
+    </tbody>
+  </table>
+  <p><a th:href="@{/applicants-csv(eventId=${eventId})}" class="goApplicantCsv" title="CSV で受け取る">CSV で受け取る</a></p>
+</section></main>
+</body>
+</html>

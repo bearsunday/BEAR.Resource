@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>ログイン（開発用） - イベント</title></head>
+<body>
+<main><section class="Login">
+  <h1>主催者のログイン（開発用）</h1>
+  <p th:if="${param.error}" role="alert">ログインできませんでした</p>
+  <p>見本の主催者を選んでください。</p>
+  <ul>
+    <li th:each="person : ${people}">
+      <form method="post" th:action="@{/login}">
+        <input type="hidden" name="email" th:value="${person.email}">
+        <button type="submit" th:text="${person.name}">田中美咲</button>
+      </form>
+    </li>
+  </ul>
+</section></main>
+</body>
+</html>

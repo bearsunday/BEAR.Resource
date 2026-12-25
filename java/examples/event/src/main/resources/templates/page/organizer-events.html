@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>イベントの管理 - イベント</title></head>
+<body>
+<main><section class="OrganizerEventList">
+  <h1>イベントの管理</h1>
+  <p th:if="${#lists.isEmpty(events)}" class="empty">まだイベントはありません</p>
+  <ul th:unless="${#lists.isEmpty(events)}">
+    <li th:each="item : ${events}">
+      <span class="eventId" hidden th:text="${item.eventId}">1f0c0001</span>
+      <span class="status" th:data-status="${item.status}" th:text="${@labels.status(item.status)}">下書き</span>
+      <a th:href="@{/organizer-event(eventId=${item.eventId})}" class="goOrganizerEvent" title="イベントを開く"><span class="title" th:text="${item.title}">もくもく会</span></a>
+      <time th:replace="~{parts :: time('startsAt', ${item.startsAt})}"></time>
+      <span class="count">申込 <span class="applicationCount" th:text="${item.applicationCount}">3</span> 件</span>
+    </li>
+  </ul>
+  <nav th:replace="~{parts :: pager('/organizer-events', 'goOrganizerEventList', ${page}, ${lastPage})}"></nav>
+
+  <h2>新しく書く</h2>
+  <form method="post" th:action="@{/organizer-events}" class="doCreateEvent">
+    <label>題名（60 文字まで） <input type="text" name="title" class="title" required maxlength="60"></label>
+    <label>始まる日時（日本の時刻、15 分刻み） <input type="datetime-local" name="startsAt" class="startsAt" required step="900"></label>
+    <label>終わる日時（始まりと同じ日） <input type="datetime-local" name="endsAt" class="endsAt" required step="900"></label>
+    <label>場所（100 文字まで） <input type="text" name="place" class="place" required maxlength="100"></label>
+    <label>定員（1〜500 人） <input type="number" name="capacity" class="capacity" required min="1" max="500" step="1"></label>
+    <label>説明（Markdown、4,000 文字まで） <textarea name="description" class="description" required maxlength="4000" rows="8"></textarea></label>
+    <button type="submit" title="下書きする">下書きする</button>
+  </form>
+</section></main>
+</body>
+</html>

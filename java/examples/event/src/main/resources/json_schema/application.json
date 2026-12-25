@@ -1,0 +1,82 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Application",
+    "description": "One application with its event, for who has its link.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "applicationToken",
+        "eventId",
+        "title",
+        "startsAt",
+        "endsAt",
+        "place",
+        "availability",
+        "attendeeName",
+        "email",
+        "appliedAt"
+    ],
+    "properties": {
+        "applicationToken": {
+            "type": "string",
+            "description": "Opaque token of the link",
+            "minLength": 1,
+            "maxLength": 1000
+        },
+        "eventId": {
+            "type": "string",
+            "description": "Event ID",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "title": {
+            "type": "string",
+            "description": "Event title",
+            "minLength": 1,
+            "maxLength": 60
+        },
+        "startsAt": {
+            "type": "string",
+            "description": "Start in UTC",
+            "format": "date-time"
+        },
+        "endsAt": {
+            "type": "string",
+            "description": "End in UTC",
+            "format": "date-time"
+        },
+        "place": {
+            "type": "string",
+            "description": "Place",
+            "minLength": 1,
+            "maxLength": 100
+        },
+        "availability": {
+            "type": "string",
+            "description": "What an attendee sees",
+            "enum": [
+                "open",
+                "full",
+                "closed",
+                "started",
+                "cancelled"
+            ]
+        },
+        "attendeeName": {
+            "type": "string",
+            "description": "Attendee name",
+            "minLength": 1,
+            "maxLength": 50
+        },
+        "email": {
+            "type": "string",
+            "description": "Email in lower case",
+            "format": "email",
+            "maxLength": 254
+        },
+        "appliedAt": {
+            "type": "string",
+            "description": "Time of the application in UTC",
+            "format": "date-time"
+        }
+    }
+}

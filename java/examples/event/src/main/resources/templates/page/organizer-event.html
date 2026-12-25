@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/article})}">
+<head><title th:text="|${title} - イベントの管理|">イベントの管理</title></head>
+<body>
+<main><article class="OrganizerEvent" th:with="started=${@japanTime.isPast(startsAt)}, draft=${status == 'draft'}">
+  <nav><a href="/organizer-events" class="goOrganizerEventList" title="イベントの一覧">イベントの管理</a></nav>
+  <span class="eventId" hidden th:text="${eventId}">1f0c0001</span>
+  <h1 class="title" th:text="${title}">もくもく会</h1>
+  <p th:if="${started}" class="notice" role="status">始まる日時が過ぎています</p>
+  <dl>
+    <div><dt>状態</dt><dd class="status" th:data-status="${status}" th:text="${@labels.status(status)}">下書き</dd></div>
+    <div><dt>始まる日時</dt><dd><time th:replace="~{parts :: time('startsAt', ${startsAt})}"></time></dd></div>
+    <div><dt>終わる日時</dt><dd><time th:replace="~{parts :: time('endsAt', ${endsAt})}"></time></dd></div>
+    <div><dt>場所</dt><dd class="place" th:text="${place}">渋谷オフィス</dd></div>
+    <div><dt>定員</dt><dd><span class="capacity" th:text="${capacity}">20</span> 人</dd></div>
+    <div><dt>申込</dt><dd><span class="applicationCount" th:text="${applicationCount}">3</span> 件（残り <span class="remainingSeats" th:text="${remainingSeats}">17</span> 席）</dd></div>
+  </dl>
+  <div class="description" th:with="rendered=${@markdown.html(description)}" th:utext="${rendered}">説明</div>
+  <p><a th:href="@{/applicants(eventId=${eventId})}" class="goApplicantList" title="申し込んだ人">申し込んだ人</a></p>
+
+  <form th:if="${draft and !started}" method="post" th:action="@{/event-publish}" class="doPublishEvent">
+    <input type="hidden" name="eventId" th:value="${eventId}">
+    <button type="submit" title="公開する">公開する</button>
+  </form>
+  <form th:if="${status == 'published' and !started}" method="post" th:action="@{/event-close}" class="doCloseEvent">
+    <input type="hidden" name="eventId" th:value="${eventId}">
+    <button type="submit" title="申込を締め切る">申込を締め切る（元に戻せません）</button>
+  </form>
+
+  <form th:if="${status != 'cancelled' and !started}" method="post" th:action="@{/event-edit}" class="doUpdateEvent">
+    <h2>直す</h2>
+    <input type="hidden" name="eventId" th:value="${eventId}">
+    <label>題名（60 文字まで） <input type="text" name="title" class="title" required maxlength="60" th:value="${title}"></label>
+    <label th:if="${draft}">始まる日時（日本の時刻、15 分刻み） <input type="datetime-local" name="startsAt" class="startsAt" required step="900" th:value="${@japanTime.field(startsAt)}"></label>
+    <label th:if="${draft}">終わる日時（始まりと同じ日） <input type="datetime-local" name="endsAt" class="endsAt" required step="900" th:value="${@japanTime.field(endsAt)}"></label>
+    <label>場所（100 文字まで） <input type="text" name="place" class="place" required maxlength="100" th:value="${place}"></label>
+    <label>定員（1〜500 人） <input type="number" name="capacity" class="capacity" required min="1" max="500" step="1" th:value="${capacity}" th:min="${applicationCount > 0 ? applicationCount : 1}"></label>
+    <label>説明（Markdown、4,000 文字まで） <textarea name="description" class="description" required maxlength="4000" rows="8" th:text="${description}"></textarea></label>
+    <p th:unless="${draft}" class="hint">公開したあとは、日時を変えられません。変えたいときは、中止して新しく作ってください。</p>
+    <button type="submit" title="直す">直す</button>
+  </form>
+
+  <form th:if="${(status == 'published' or status == 'closed') and !started}" method="post" th:action="@{/event-cancel}" class="doCancelEvent">
+    <input type="hidden" name="eventId" th:value="${eventId}">
+    <button type="submit" title="イベントを中止する">イベントを中止する（元に戻せません）</button>
+  </form>
+  <form th:if="${draft}" method="post" th:action="@{/event-discard}" class="doDeleteEvent">
+    <input type="hidden" name="eventId" th:value="${eventId}">
+    <button type="submit" title="下書きを捨てる">下書きを捨てる（元に戻せません）</button>
+  </form>
+</article></main>
+</body>
+</html>

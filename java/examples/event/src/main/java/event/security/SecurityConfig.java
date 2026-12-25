@@ -1,0 +1,98 @@
+package event.security;
+
+import event.domain.SampleData;
+import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
+import tools.jackson.databind.json.JsonMapper;
+
+/** The paths of the attendees are open and named here; everything else needs a sign-in. CSRF protection is for both. */
+@Configuration
+@EnableMethodSecurity
+class SecurityConfig {
+    private static final String[] ATTENDEES = {"/", "/events", "/event", "/applications", "/application", "/application-cancel", "/css/**"};
+    private final boolean api;
+    private final JsonMapper json;
+
+    SecurityConfig(@Value("${bear.resource.http:}") String http, JsonMapper json) {
+        this.api = http.equals("app");
+        this.json = json;
+    }
+
+    /** Until the sign-in of the company is connected (oauth2Login goes here), no organizer can sign in. */
+    @Bean
+    @Profile("!dev-login")
+    SecurityFilterChain closed(HttpSecurity http) {
+        return common(http)
+                .exceptionHandling(handling -> handling.authenticationEntryPoint(unauthorized()))
+                .build();
+    }
+
+    /** Signs in as one of the organizers of the Fake data, without a password. */
+    @Bean
+    @Profile("dev-login")
+    SecurityFilterChain developmentLogin(HttpSecurity http, SignIn signIn, SampleData data) {
+        LoggerFactory.getLogger(SecurityConfig.class).warn("dev-login: anyone can sign in as anyone. For development only.");
+        if (api) {
+            http.exceptionHandling(handling -> handling.authenticationEntryPoint(unauthorized()));
+        }
+
+        return common(http)
+                .authenticationProvider(new DevelopmentLogin(signIn, data))
+                .formLogin(form -> form.loginPage("/login").usernameParameter("email").defaultSuccessUrl("/organizer-events").permitAll())
+                .logout(logout -> logout.logoutSuccessUrl("/events"))
+                .build();
+    }
+
+    private HttpSecurity common(HttpSecurity http) {
+        // Reads the token before the page is written: a long page is sent before its form, and then it is too late for a session
+        var tokens = new XorCsrfTokenRequestAttributeHandler();
+        tokens.setCsrfRequestAttributeName(null);
+
+        return http
+                .authorizeHttpRequests(requests -> requests
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers(ATTENDEES).permitAll()
+                        .anyRequest().authenticated())
+                .csrf(csrf -> csrf.csrfTokenRequestHandler(tokens))
+                // The token of an application is in its URL
+                .headers(headers -> headers.referrerPolicy(referrer -> referrer.policy(ReferrerPolicy.NO_REFERRER)))
+                .exceptionHandling(handling -> handling.accessDeniedHandler(forbidden()));
+    }
+
+    private AuthenticationEntryPoint unauthorized() {
+        return (request, response, e) -> refuse(response, 401, "ログインしてください");
+    }
+
+    /** Only CSRF protection refuses this way. */
+    private AccessDeniedHandler forbidden() {
+        return (request, response, e) -> refuse(response, 403, "送信を確かめられませんでした");
+    }
+
+    /** A page is shown by error.html. */
+    private void refuse(HttpServletResponse response, int code, String message) throws IOException {
+        if (!api) {
+            response.sendError(code);
+
+            return;
+        }
+
+        response.setStatus(code);
+        response.setContentType("application/hal+json");
+        response.getOutputStream().write(json.writeValueAsString(Map.of("message", message)).getBytes(StandardCharsets.UTF_8));
+    }
+}

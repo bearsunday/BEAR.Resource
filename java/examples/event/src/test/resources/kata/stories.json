@@ -1,0 +1,844 @@
+[
+    {
+        "name": "参加者がこれから開かれるイベントを近い順に見る",
+        "flow": [
+            "flow-attendee-find-event"
+        ],
+        "body": {
+            "events.#": 4,
+            "events.0.title": "はじめての陶芸教室",
+            "events.0.availability": "full",
+            "events.1.title": "Java もくもく会",
+            "events.1.availability": "open",
+            "events.1.startsAt": "2026-01-22T05:00:00Z",
+            "events.1.place": "渋谷オフィス 3 階 セミナールーム",
+            "events.2.title": "少人数の読書会",
+            "events.3.title": "春の料理教室",
+            "events.3.availability": "closed"
+        },
+        "uri": "app://self/events",
+        "code": 200,
+        "path": "/events",
+        "description": "公開されていて始まっていない 4 件だけが、始まるのが近い順に出る。下書き・中止・始まったものは出ない。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者がイベントの内容を確かめる",
+        "flow": [
+            "flow-attendee-read-event"
+        ],
+        "body": {
+            "title": "Java もくもく会",
+            "capacity": 20,
+            "remainingSeats": 17,
+            "availability": "open",
+            "endsAt": "2026-01-22T08:00:00Z"
+        },
+        "uri": "app://self/events#link=self:goEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001",
+        "code": 200,
+        "path": "/event",
+        "description": "題名・日時・場所・説明・定員・残りの席が見える。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者が内容を見て一覧に戻る",
+        "flow": [
+            "flow-attendee-read-event"
+        ],
+        "body": {
+            "events.#": 4
+        },
+        "uri": "app://self/events#link=self:goEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:goEventList",
+        "code": 200,
+        "path": "/events",
+        "description": "詳細から一覧に戻る。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者は下書きのイベントを開けない",
+        "flow": [
+            "flow-attendee-read-event"
+        ],
+        "body": {
+            "message": "そのイベントは見つかりません"
+        },
+        "uri": "app://self/event?eventId=1f0c0005-5b7e-4c3a-9d21-6a8e4f2b0005",
+        "code": 404,
+        "path": "/event",
+        "description": "下書きは、見つからないと出る。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者は無いイベントを開けない",
+        "flow": [
+            "flow-attendee-read-event"
+        ],
+        "body": {
+            "message": "そのイベントは見つかりません"
+        },
+        "uri": "app://self/event?eventId=1f0c0099-5b7e-4c3a-9d21-6a8e4f2b0099",
+        "code": 404,
+        "path": "/event",
+        "description": "無い id も下書きと同じ応答。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者は満席のイベントを開いて理由が分かる",
+        "flow": [
+            "flow-attendee-read-event"
+        ],
+        "body": {
+            "availability": "full"
+        },
+        "uri": "app://self/event?eventId=1f0c0003-5b7e-4c3a-9d21-6a8e4f2b0003",
+        "code": 200,
+        "path": "/event",
+        "description": "開けて、受付の状態に理由が出る。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者は締め切ったイベントを開いて理由が分かる",
+        "flow": [
+            "flow-attendee-read-event"
+        ],
+        "body": {
+            "availability": "closed"
+        },
+        "uri": "app://self/event?eventId=1f0c0004-5b7e-4c3a-9d21-6a8e4f2b0004",
+        "code": 200,
+        "path": "/event",
+        "description": "開けて、受付の状態に理由が出る。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者は中止したイベントを開いて理由が分かる",
+        "flow": [
+            "flow-attendee-read-event"
+        ],
+        "body": {
+            "availability": "cancelled"
+        },
+        "uri": "app://self/event?eventId=1f0c0006-5b7e-4c3a-9d21-6a8e4f2b0006",
+        "code": 200,
+        "path": "/event",
+        "description": "開けて、受付の状態に理由が出る。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者は始まったイベントを開いて理由が分かる",
+        "flow": [
+            "flow-attendee-read-event"
+        ],
+        "body": {
+            "availability": "started"
+        },
+        "uri": "app://self/event?eventId=1f0c0007-5b7e-4c3a-9d21-6a8e4f2b0007",
+        "code": 200,
+        "path": "/event",
+        "description": "開けて、受付の状態に理由が出る。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者がイベントに申し込む",
+        "flow": [
+            "flow-attendee-apply"
+        ],
+        "body": {
+            "title": "Java もくもく会",
+            "attendeeName": "山口 はな",
+            "email": "hana@example.net",
+            "availability": "open",
+            "appliedAt": "2026-01-15T09:00:00.000000Z"
+        },
+        "uri": "app://self/events#link=self:goEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:doApplyEvent?attendeeName=%E5%B1%B1%E5%8F%A3%20%E3%81%AF%E3%81%AA&email=Hana%40Example.net",
+        "code": 200,
+        "path": "/application",
+        "description": "申し込むと控えが出る。メールアドレスは小文字で残る。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "申し込むと残りの席がすぐに 1 つ減る",
+        "flow": [
+            "flow-attendee-apply"
+        ],
+        "body": {
+            "remainingSeats": 16,
+            "availability": "open"
+        },
+        "uri": "app://self/events#link=self:goEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:doApplyEvent?attendeeName=%E5%B1%B1%E5%8F%A3%E3%81%AF%E3%81%AA&email=hana%40example.net,self:goEvent",
+        "code": 200,
+        "path": "/event",
+        "description": "17 席が 16 席になる。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "最後の席に申し込むと満席になる",
+        "flow": [
+            "flow-attendee-apply"
+        ],
+        "body": {
+            "remainingSeats": 0,
+            "availability": "full"
+        },
+        "uri": "app://self/events#link=self:goEvent?eventId=1f0c0002-5b7e-4c3a-9d21-6a8e4f2b0002,self:doApplyEvent?attendeeName=%E5%B1%B1%E5%8F%A3%E3%81%AF%E3%81%AA&email=hana%40example.net,self:goEvent",
+        "code": 200,
+        "path": "/event",
+        "description": "残り 1 席に申し込む。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者は同じメールアドレスで 2 回申し込めない",
+        "flow": [
+            "flow-attendee-apply"
+        ],
+        "body": {
+            "message": "このメールアドレスでは、もう申し込まれています。申込の控えから確かめてください"
+        },
+        "uri": "app://self/events#link=self:goEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:doApplyEvent?attendeeName=%E5%88%A5%E3%81%AE%E5%90%8D%E5%89%8D&email=NAOKO%40example.net",
+        "code": 409,
+        "path": "/applications",
+        "description": "大文字でも同じアドレスとして断る。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者は満席のイベントに申し込めない",
+        "flow": [
+            "flow-attendee-apply"
+        ],
+        "body": {
+            "message": "このイベントは申込を受け付けていません（満席です）",
+            "availability": "full"
+        },
+        "uri": "app://self/event?eventId=1f0c0003-5b7e-4c3a-9d21-6a8e4f2b0003#link=self:doApplyEvent?attendeeName=%E5%B1%B1%E5%8F%A3%E3%81%AF%E3%81%AA&email=hana%40example.net",
+        "code": 409,
+        "path": "/applications",
+        "description": "断られて、理由が出る。",
+        "actor": null,
+        "apiOnly": true
+    },
+    {
+        "name": "参加者は締め切ったイベントに申し込めない",
+        "flow": [
+            "flow-attendee-apply"
+        ],
+        "body": {
+            "message": "このイベントは申込を受け付けていません（申込は締め切られました）",
+            "availability": "closed"
+        },
+        "uri": "app://self/event?eventId=1f0c0004-5b7e-4c3a-9d21-6a8e4f2b0004#link=self:doApplyEvent?attendeeName=%E5%B1%B1%E5%8F%A3%E3%81%AF%E3%81%AA&email=hana%40example.net",
+        "code": 409,
+        "path": "/applications",
+        "description": "断られて、理由が出る。",
+        "actor": null,
+        "apiOnly": true
+    },
+    {
+        "name": "参加者は中止したイベントに申し込めない",
+        "flow": [
+            "flow-attendee-apply"
+        ],
+        "body": {
+            "message": "このイベントは申込を受け付けていません（イベントは中止になりました）",
+            "availability": "cancelled"
+        },
+        "uri": "app://self/event?eventId=1f0c0006-5b7e-4c3a-9d21-6a8e4f2b0006#link=self:doApplyEvent?attendeeName=%E5%B1%B1%E5%8F%A3%E3%81%AF%E3%81%AA&email=hana%40example.net",
+        "code": 409,
+        "path": "/applications",
+        "description": "断られて、理由が出る。",
+        "actor": null,
+        "apiOnly": true
+    },
+    {
+        "name": "参加者は始まったイベントに申し込めない",
+        "flow": [
+            "flow-attendee-apply"
+        ],
+        "body": {
+            "message": "このイベントは申込を受け付けていません（イベントは始まっています）",
+            "availability": "started"
+        },
+        "uri": "app://self/event?eventId=1f0c0007-5b7e-4c3a-9d21-6a8e4f2b0007#link=self:doApplyEvent?attendeeName=%E5%B1%B1%E5%8F%A3%E3%81%AF%E3%81%AA&email=hana%40example.net",
+        "code": 409,
+        "path": "/applications",
+        "description": "断られて、理由が出る。",
+        "actor": null,
+        "apiOnly": true
+    },
+    {
+        "name": "参加者は書き換えたリンクで控えを開けない",
+        "flow": [
+            "flow-attendee-read-application"
+        ],
+        "body": {
+            "message": "このリンクは使えません"
+        },
+        "uri": "app://self/application?token=AAAA",
+        "code": 404,
+        "path": "/application",
+        "description": "読めないトークンは 404。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者が控えから一覧に戻る",
+        "flow": [
+            "flow-attendee-read-application"
+        ],
+        "body": {
+            "events.#": 4
+        },
+        "uri": "app://self/events#link=self:goEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:doApplyEvent?attendeeName=%E5%B1%B1%E5%8F%A3%E3%81%AF%E3%81%AA&email=hana%40example.net,self:goEventList",
+        "code": 200,
+        "path": "/events",
+        "description": "控えから一覧へ。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者が申込を取り消すと席が戻る",
+        "flow": [
+            "flow-attendee-cancel"
+        ],
+        "body": {
+            "remainingSeats": 1,
+            "availability": "open"
+        },
+        "uri": "app://self/events#link=self:goEvent?eventId=1f0c0002-5b7e-4c3a-9d21-6a8e4f2b0002,self:doApplyEvent?attendeeName=%E5%B1%B1%E5%8F%A3%E3%81%AF%E3%81%AA&email=hana%40example.net,self:doCancelApplication",
+        "code": 200,
+        "path": "/event",
+        "description": "最後の席を取って取り消すと、また 1 席空く。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "参加者は取り消したあとに同じメールアドレスで申し込み直せる",
+        "flow": [
+            "flow-attendee-cancel"
+        ],
+        "body": {
+            "email": "hana@example.net"
+        },
+        "uri": "app://self/events#link=self:goEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:doApplyEvent?attendeeName=%E5%B1%B1%E5%8F%A3%E3%81%AF%E3%81%AA&email=hana%40example.net,self:doCancelApplication,self:doApplyEvent?attendeeName=%E5%B1%B1%E5%8F%A3%E3%81%AF%E3%81%AA&email=hana%40example.net",
+        "code": 200,
+        "path": "/application",
+        "description": "取り消した申込は残らないので、もう一度申し込める。",
+        "actor": null,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者がすべてのイベントを新しい順に見る",
+        "flow": [
+            "flow-organizer-list"
+        ],
+        "body": {
+            "page": 1,
+            "lastPage": 2,
+            "events.#": 20,
+            "events.0.title": "ずっと先の周年行事",
+            "events.0.status": "draft",
+            "events.2.status": "cancelled",
+            "events.2.applicationCount": 1,
+            "events.3.status": "closed",
+            "events.5.status": "published",
+            "events.5.applicationCount": 3
+        },
+        "uri": "app://self/organizer-events",
+        "code": 200,
+        "path": "/organizer-events",
+        "description": "どの状態のものも出て、申込の数が分かる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者が 2 ページ目を見る",
+        "flow": [
+            "flow-organizer-list"
+        ],
+        "body": {
+            "page": 2,
+            "events.#": 2,
+            "events.0.title": "月例勉強会 第 2 回"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEventList?page=2",
+        "code": 200,
+        "path": "/organizer-events",
+        "description": "残りの 2 件が出る。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者が範囲外のページを開くと最後のページが出る",
+        "flow": [
+            "flow-organizer-list"
+        ],
+        "body": {
+            "page": 2,
+            "lastPage": 2
+        },
+        "uri": "app://self/organizer-events?page=99",
+        "code": 200,
+        "path": "/organizer-events",
+        "description": "最後のページに丸める。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者がイベントを下書きする",
+        "flow": [
+            "flow-organizer-draft"
+        ],
+        "body": {
+            "title": "春の交流会",
+            "status": "draft",
+            "capacity": 30,
+            "remainingSeats": 30,
+            "applicationCount": 0,
+            "startsAt": "2026-02-10T10:00:00Z"
+        },
+        "uri": "app://self/organizer-events#link=self:doCreateEvent?title=%E6%98%A5%E3%81%AE%E4%BA%A4%E6%B5%81%E4%BC%9A&startsAt=2026-02-10T10%3A00%3A00Z&endsAt=2026-02-10T12%3A00%3A00Z&place=%E6%9C%AC%E7%A4%BE%201%20%E9%9A%8E&capacity=30&description=%E8%BB%BD%E9%A3%9F%E3%81%8C%E5%87%BA%E3%81%BE%E3%81%99%E3%80%82",
+        "code": 200,
+        "path": "/organizer-event",
+        "description": "下書きの状態から始まる。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者が下書きを公開すると参加者の一覧に出る",
+        "flow": [
+            "flow-organizer-publish"
+        ],
+        "body": {
+            "status": "published"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0005-5b7e-4c3a-9d21-6a8e4f2b0005,self:doPublishEvent",
+        "code": 200,
+        "path": "/organizer-event",
+        "description": "下書きが受付中になる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者が書いてすぐに公開する",
+        "flow": [
+            "flow-organizer-publish"
+        ],
+        "body": {
+            "title": "春の交流会",
+            "status": "published"
+        },
+        "uri": "app://self/organizer-events#link=self:doCreateEvent?title=%E6%98%A5%E3%81%AE%E4%BA%A4%E6%B5%81%E4%BC%9A&startsAt=2026-02-10T10%3A00%3A00Z&endsAt=2026-02-10T12%3A00%3A00Z&place=%E6%9C%AC%E7%A4%BE%201%20%E9%9A%8E&capacity=30&description=%E8%BB%BD%E9%A3%9F%E3%81%8C%E5%87%BA%E3%81%BE%E3%81%99%E3%80%82,self:doPublishEvent",
+        "code": 200,
+        "path": "/organizer-event",
+        "description": "下書きして、そのまま公開する。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者は公開済みのイベントにもう一度公開しても結果が同じ",
+        "flow": [
+            "flow-organizer-publish"
+        ],
+        "body": {
+            "status": "published",
+            "applicationCount": 3
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:doPublishEvent",
+        "code": 200,
+        "path": "/organizer-event",
+        "description": "同じ状態が出る。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "主催者は始まる日時が過ぎた下書きを公開できない",
+        "flow": [
+            "flow-organizer-publish"
+        ],
+        "body": {
+            "message": "このイベントは、今の状態ではできません（始まる日時が過ぎたので公開できません）",
+            "status": "draft"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0008-5b7e-4c3a-9d21-6a8e4f2b0008,self:doPublishEvent",
+        "code": 409,
+        "path": "/event-publish",
+        "description": "断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "主催者は 1 年より先の下書きを公開できない",
+        "flow": [
+            "flow-organizer-publish"
+        ],
+        "body": {
+            "message": "このイベントは、今の状態ではできません（始まる日時が 1 年より先なので公開できません）",
+            "status": "draft"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0009-5b7e-4c3a-9d21-6a8e4f2b0009,self:doPublishEvent",
+        "code": 409,
+        "path": "/event-publish",
+        "description": "断られる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者は中止したイベントを公開できない",
+        "flow": [
+            "flow-organizer-publish"
+        ],
+        "body": {
+            "status": "cancelled"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0006-5b7e-4c3a-9d21-6a8e4f2b0006,self:doPublishEvent",
+        "code": 409,
+        "path": "/event-publish",
+        "description": "断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "主催者が公開したイベントの題名と定員を直す",
+        "flow": [
+            "flow-organizer-edit"
+        ],
+        "body": {
+            "title": "もくもく会（増刊）",
+            "capacity": 3,
+            "remainingSeats": 0,
+            "place": "渋谷オフィス 3 階 セミナールーム",
+            "startsAt": "2026-01-22T05:00:00Z"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:doUpdateEvent?title=%E3%82%82%E3%81%8F%E3%82%82%E3%81%8F%E4%BC%9A%EF%BC%88%E5%A2%97%E5%88%8A%EF%BC%89&capacity=3",
+        "code": 200,
+        "path": "/organizer-event",
+        "description": "今の申込の数ちょうどまで減らせる。直さなかった項目は残る。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者が下書きの日時を直す",
+        "flow": [
+            "flow-organizer-edit"
+        ],
+        "body": {
+            "startsAt": "2026-02-20T01:00:00Z",
+            "endsAt": "2026-02-20T02:15:00Z",
+            "title": "夏祭りの打ち合わせ"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0005-5b7e-4c3a-9d21-6a8e4f2b0005,self:doUpdateEvent?startsAt=2026-02-20T01%3A00%3A00Z&endsAt=2026-02-20T02%3A15%3A00Z",
+        "code": 200,
+        "path": "/organizer-event",
+        "description": "下書きのあいだは日時を変えられる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者は公開したイベントの日時を変えられない",
+        "flow": [
+            "flow-organizer-edit"
+        ],
+        "body": {
+            "message": "このイベントは、今の状態ではできません（公開したあとは、日時を変えられません）",
+            "status": "published"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:doUpdateEvent?endsAt=2026-01-22T09%3A00%3A00Z",
+        "code": 409,
+        "path": "/event-edit",
+        "description": "断られる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者は定員を今の申込の数より少なくできない",
+        "flow": [
+            "flow-organizer-edit"
+        ],
+        "body": {
+            "message": "定員を、今の申込の数より少なくできません（今の申込は 3 件）",
+            "applicationCount": 3
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:doUpdateEvent?capacity=2",
+        "code": 409,
+        "path": "/event-edit",
+        "description": "今の申込の数が出る。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者は中止したイベントを直せない",
+        "flow": [
+            "flow-organizer-edit"
+        ],
+        "body": {
+            "message": "このイベントは、今の状態ではできません（中止したので直せません）",
+            "status": "cancelled"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0006-5b7e-4c3a-9d21-6a8e4f2b0006,self:doUpdateEvent?title=x",
+        "code": 409,
+        "path": "/event-edit",
+        "description": "断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "主催者は始まったイベントを直せない",
+        "flow": [
+            "flow-organizer-edit"
+        ],
+        "body": {
+            "message": "このイベントは、今の状態ではできません（始まったので直せません）"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0007-5b7e-4c3a-9d21-6a8e4f2b0007,self:doUpdateEvent?title=x",
+        "code": 409,
+        "path": "/event-edit",
+        "description": "断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "主催者は終わりが始まりより前の日時にできない",
+        "flow": [
+            "flow-organizer-edit"
+        ],
+        "body": {
+            "message": "終わる日時は始まる日時より後にしてください"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0005-5b7e-4c3a-9d21-6a8e4f2b0005,self:doUpdateEvent?endsAt=2026-02-14T08%3A00%3A00Z",
+        "code": 400,
+        "path": "/event-edit",
+        "description": "片方だけ直しても、もう片方と比べる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者が要らない下書きを捨てる",
+        "flow": [
+            "flow-organizer-discard"
+        ],
+        "body": {
+            "lastPage": 2,
+            "events.0.title": "夏祭りの打ち合わせ"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0009-5b7e-4c3a-9d21-6a8e4f2b0009,self:doDeleteEvent",
+        "code": 200,
+        "path": "/organizer-events",
+        "description": "一覧から消える。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者は公開したイベントを捨てられない",
+        "flow": [
+            "flow-organizer-discard"
+        ],
+        "body": {
+            "message": "このイベントは、今の状態ではできません（捨てられるのは下書きだけです）",
+            "status": "published"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:doDeleteEvent",
+        "code": 409,
+        "path": "/event-discard",
+        "description": "断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "主催者が申込を締め切る",
+        "flow": [
+            "flow-organizer-close"
+        ],
+        "body": {
+            "status": "closed",
+            "applicationCount": 3
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:doCloseEvent",
+        "code": 200,
+        "path": "/organizer-event",
+        "description": "受付中が締切になる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者は締め切ったイベントにもう一度締め切っても結果が同じ",
+        "flow": [
+            "flow-organizer-close"
+        ],
+        "body": {
+            "status": "closed"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0004-5b7e-4c3a-9d21-6a8e4f2b0004,self:doCloseEvent",
+        "code": 200,
+        "path": "/organizer-event",
+        "description": "同じ状態が出る。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "主催者は下書きを締め切れない",
+        "flow": [
+            "flow-organizer-close"
+        ],
+        "body": {
+            "message": "このイベントは、今の状態ではできません（下書きなので締め切れません）",
+            "status": "draft"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0005-5b7e-4c3a-9d21-6a8e4f2b0005,self:doCloseEvent",
+        "code": 409,
+        "path": "/event-close",
+        "description": "断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "主催者は締め切ったイベントを受付中に戻せない",
+        "flow": [
+            "flow-organizer-close"
+        ],
+        "body": {
+            "status": "closed"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0004-5b7e-4c3a-9d21-6a8e4f2b0004,self:doPublishEvent",
+        "code": 409,
+        "path": "/event-publish",
+        "description": "断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "主催者が公開したイベントを中止する",
+        "flow": [
+            "flow-organizer-cancel"
+        ],
+        "body": {
+            "status": "cancelled",
+            "applicationCount": 3
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:doCancelEvent",
+        "code": 200,
+        "path": "/organizer-event",
+        "description": "申込はそのまま残る。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者が締め切ったイベントを中止する",
+        "flow": [
+            "flow-organizer-cancel"
+        ],
+        "body": {
+            "status": "cancelled"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0004-5b7e-4c3a-9d21-6a8e4f2b0004,self:doCancelEvent",
+        "code": 200,
+        "path": "/organizer-event",
+        "description": "締切からも中止できる。",
+        "actor": 2,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者は中止したイベントにもう一度中止しても結果が同じ",
+        "flow": [
+            "flow-organizer-cancel"
+        ],
+        "body": {
+            "status": "cancelled"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0006-5b7e-4c3a-9d21-6a8e4f2b0006,self:doCancelEvent",
+        "code": 200,
+        "path": "/organizer-event",
+        "description": "同じ状態が出る。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "主催者は始まったイベントを中止できない",
+        "flow": [
+            "flow-organizer-cancel"
+        ],
+        "body": {
+            "message": "このイベントは、今の状態ではできません（始まったので中止できません）"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0007-5b7e-4c3a-9d21-6a8e4f2b0007,self:doCancelEvent",
+        "code": 409,
+        "path": "/event-cancel",
+        "description": "断られる。",
+        "actor": 1,
+        "apiOnly": true
+    },
+    {
+        "name": "主催者が申し込んだ人を順に見る",
+        "flow": [
+            "flow-organizer-applicants"
+        ],
+        "body": {
+            "title": "Java もくもく会",
+            "applicants.#": 3,
+            "applicants.0.attendeeName": "伊藤直子",
+            "applicants.0.email": "naoko@example.net",
+            "applicants.0.appliedAt": "2026-01-12T01:15:20.000102Z",
+            "applicants.2.attendeeName": "=SUM(A1:A9)"
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:goApplicantList",
+        "code": 200,
+        "path": "/applicants",
+        "description": "申し込んだ順に全員が出る。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者が申し込んだ人からイベントに戻る",
+        "flow": [
+            "flow-organizer-applicants"
+        ],
+        "body": {
+            "page": 1
+        },
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:goApplicantList,self:goOrganizerEvent,self:goOrganizerEventList",
+        "code": 200,
+        "path": "/organizer-events",
+        "description": "一覧まで戻る。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者が申し込んだ人を CSV で受け取る",
+        "flow": [
+            "flow-organizer-csv"
+        ],
+        "body": {},
+        "uri": "app://self/organizer-events#link=self:goOrganizerEvent?eventId=1f0c0001-5b7e-4c3a-9d21-6a8e4f2b0001,self:goApplicantList,self:goApplicantCsv",
+        "code": 200,
+        "path": "/applicants-csv",
+        "description": "ファイルが返る。中身は別のテストが確かめる。",
+        "actor": 1,
+        "apiOnly": false
+    },
+    {
+        "name": "主催者は無いイベントの申込者を見られない",
+        "flow": [
+            "flow-organizer-applicants"
+        ],
+        "body": {
+            "message": "そのイベントは見つかりません"
+        },
+        "uri": "app://self/applicants?eventId=1f0c0099-5b7e-4c3a-9d21-6a8e4f2b0099",
+        "code": 404,
+        "path": "/applicants",
+        "description": "見つからない。",
+        "actor": 1,
+        "apiOnly": false
+    }
+]

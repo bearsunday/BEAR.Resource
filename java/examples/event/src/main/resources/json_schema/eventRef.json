@@ -1,0 +1,17 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "EventRef",
+    "description": "The event a write made. Read its state with goOrganizerEvent.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "eventId"
+    ],
+    "properties": {
+        "eventId": {
+            "type": "string",
+            "description": "Event ID",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+    }
+}

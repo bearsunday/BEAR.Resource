@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/article})}">
+<head><title th:text="|${title} - イベント|">イベント</title></head>
+<body>
+<main><article class="Event">
+  <nav><a href="/events" class="goEventList" title="イベントの一覧">これから開かれるイベント</a></nav>
+  <span class="eventId" hidden th:text="${eventId}">1f0c0001</span>
+  <h1 class="title" th:text="${title}">もくもく会</h1>
+  <p th:if="${availability != 'open'}" class="notice" role="status">このイベントは申込を受け付けていません（<span class="reason" th:text="${@labels.reason(availability)}">満席です</span>）</p>
+  <dl>
+    <div><dt>受付</dt><dd class="availability" th:data-status="${availability}" th:text="${@labels.availability(availability)}">受付中</dd></div>
+    <div><dt>始まる日時</dt><dd><time th:replace="~{parts :: time('startsAt', ${startsAt})}"></time></dd></div>
+    <div><dt>終わる日時</dt><dd><time th:replace="~{parts :: time('endsAt', ${endsAt})}"></time></dd></div>
+    <div><dt>場所</dt><dd class="place" th:text="${place}">渋谷オフィス</dd></div>
+    <div><dt>定員</dt><dd><span class="capacity" th:text="${capacity}">20</span> 人</dd></div>
+    <div><dt>残りの席</dt><dd><span class="remainingSeats" th:text="${remainingSeats}">17</span> 席</dd></div>
+  </dl>
+  <div class="description" th:with="rendered=${@markdown.html(description)}" th:utext="${rendered}">説明</div>
+
+  <form th:if="${availability == 'open'}" method="post" th:action="@{/applications}" class="doApplyEvent">
+    <h2>申し込む</h2>
+    <input type="hidden" name="eventId" th:value="${eventId}">
+    <label>名前（50 文字まで） <input type="text" name="attendeeName" class="attendeeName" required maxlength="50" autocomplete="name"></label>
+    <label>メールアドレス <input type="email" name="email" class="email" required maxlength="254" autocomplete="email"></label>
+    <p class="hint">メールは送りません。申し込むと出る控えのリンクを、自分で残してください。</p>
+    <button type="submit" title="申し込む">申し込む</button>
+  </form>
+</article></main>
+</body>
+</html>

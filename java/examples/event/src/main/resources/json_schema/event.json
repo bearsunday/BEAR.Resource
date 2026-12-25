@@ -1,0 +1,76 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Event",
+    "description": "One event as attendees see it.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "eventId",
+        "title",
+        "startsAt",
+        "endsAt",
+        "place",
+        "description",
+        "capacity",
+        "remainingSeats",
+        "availability"
+    ],
+    "properties": {
+        "eventId": {
+            "type": "string",
+            "description": "Event ID",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "title": {
+            "type": "string",
+            "description": "Event title",
+            "minLength": 1,
+            "maxLength": 60
+        },
+        "startsAt": {
+            "type": "string",
+            "description": "Start in UTC",
+            "format": "date-time"
+        },
+        "endsAt": {
+            "type": "string",
+            "description": "End in UTC",
+            "format": "date-time"
+        },
+        "place": {
+            "type": "string",
+            "description": "Place",
+            "minLength": 1,
+            "maxLength": 100
+        },
+        "description": {
+            "type": "string",
+            "description": "Description in Markdown",
+            "minLength": 1,
+            "maxLength": 4000
+        },
+        "capacity": {
+            "type": "integer",
+            "description": "Capacity",
+            "minimum": 1,
+            "maximum": 500
+        },
+        "remainingSeats": {
+            "type": "integer",
+            "description": "Seats left",
+            "minimum": 0,
+            "maximum": 500
+        },
+        "availability": {
+            "type": "string",
+            "description": "What an attendee sees",
+            "enum": [
+                "open",
+                "full",
+                "closed",
+                "started",
+                "cancelled"
+            ]
+        }
+    }
+}

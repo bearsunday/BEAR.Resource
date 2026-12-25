@@ -25,6 +25,7 @@
     <module>examples/todo-spring</module>
     <module>examples/sales-import</module>
     <module>examples/approval</module>
+    <module>examples/event</module>
   </modules>
   <dependencyManagement>
     <dependencies>

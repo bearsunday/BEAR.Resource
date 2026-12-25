@@ -1,0 +1,57 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ApplicantList",
+    "description": "Everyone who applied and has not cancelled, in application order.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "eventId",
+        "title",
+        "applicants"
+    ],
+    "properties": {
+        "eventId": {
+            "type": "string",
+            "description": "Event ID",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "title": {
+            "type": "string",
+            "description": "Event title",
+            "minLength": 1,
+            "maxLength": 60
+        },
+        "applicants": {
+            "type": "array",
+            "maxItems": 500,
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "attendeeName",
+                    "email",
+                    "appliedAt"
+                ],
+                "properties": {
+                    "attendeeName": {
+                        "type": "string",
+                        "description": "Attendee name",
+                        "minLength": 1,
+                        "maxLength": 50
+                    },
+                    "email": {
+                        "type": "string",
+                        "description": "Email in lower case",
+                        "format": "email",
+                        "maxLength": 254
+                    },
+                    "appliedAt": {
+                        "type": "string",
+                        "description": "Time of the application in UTC",
+                        "format": "date-time"
+                    }
+                }
+            }
+        }
+    }
+}

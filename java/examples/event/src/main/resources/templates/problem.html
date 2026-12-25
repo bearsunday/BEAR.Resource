@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>できませんでした - イベント</title></head>
+<body>
+<main><section>
+  <p th:if="${message}" role="alert" th:text="${message}">そのイベントは見つかりません</p>
+  <ul th:if="${problems}" class="problems" role="alert"><li th:each="problem : ${problems}" th:text="${problem}">名前を入れてください</li></ul>
+  <p th:replace="~{parts :: back}"></p>
+</section></main>
+</body>
+</html>

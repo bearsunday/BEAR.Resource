@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>これから開かれるイベント - イベント</title></head>
+<body>
+<main><section class="EventList">
+  <h1>これから開かれるイベント</h1>
+  <p th:if="${#lists.isEmpty(events)}" class="empty">これから開かれるイベントはありません</p>
+  <ul th:unless="${#lists.isEmpty(events)}">
+    <li th:each="item : ${events}">
+      <span class="eventId" hidden th:text="${item.eventId}">1f0c0001</span>
+      <span class="availability" th:data-status="${item.availability}" th:text="${@labels.availability(item.availability)}">受付中</span>
+      <a th:href="@{/event(eventId=${item.eventId})}" class="goEvent" title="イベントを開く"><span class="title" th:text="${item.title}">もくもく会</span></a>
+      <time th:replace="~{parts :: time('startsAt', ${item.startsAt})}"></time>
+      <span class="place" th:text="${item.place}">渋谷オフィス</span>
+    </li>
+  </ul>
+</section></main>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "EventList",
+    "description": "Published events that have not started, nearest start first.",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+        "events"
+    ],
+    "properties": {
+        "events": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "eventId",
+                    "title",
+                    "startsAt",
+                    "place",
+                    "availability"
+                ],
+                "properties": {
+                    "eventId": {
+                        "type": "string",
+                        "description": "Event ID",
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Event title",
+                        "minLength": 1,
+                        "maxLength": 60
+                    },
+                    "startsAt": {
+                        "type": "string",
+                        "description": "Start in UTC",
+                        "format": "date-time"
+                    },
+                    "place": {
+                        "type": "string",
+                        "description": "Place",
+                        "minLength": 1,
+                        "maxLength": 100
+                    },
+                    "availability": {
+                        "type": "string",
+                        "description": "What an attendee sees",
+                        "enum": [
+                            "open",
+                            "full",
+                            "closed",
+                            "started",
+                            "cancelled"
+                        ]
+                    }
+                }
+            }
+        }
+    }
+}

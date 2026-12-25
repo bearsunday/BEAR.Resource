@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" th:fragment="page(pageTitle, pageContent)">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title th:replace="${pageTitle}">イベント</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header th:with="organizerName=${@viewer.organizerName}">
+    <a href="/events">イベント</a>
+    <a th:unless="${organizerName}" href="/organizer-events" class="organizers">主催者の方</a>
+    <form th:if="${organizerName}" method="post" th:action="@{/logout}">
+      <a href="/organizer-events">イベントの管理</a>
+      <span class="organizerName" th:text="${organizerName}">田中美咲</span>
+      <button type="submit" title="ログアウト">ログアウト</button>
+    </form>
+  </header>
+  <main>
+    <section th:replace="${pageContent}"></section>
+  </main>
+</body>
+</html>
