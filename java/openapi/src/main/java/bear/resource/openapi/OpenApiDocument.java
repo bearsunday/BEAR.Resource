@@ -12,8 +12,10 @@ import bear.resource.ParameterConverter;
 import bear.resource.ResourceRegistry;
 import bear.resource.ResourceRegistry.Entry;
 import bear.resource.UploadedFile;
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
 import java.math.BigDecimal;
 import java.math.BigInteger;
@@ -306,9 +308,44 @@ final class OpenApiDocument {
         }
 
         var list = json.createObjectNode().put("type", "array");
-        list.set("items", ofType(type(input), input));
+        var type = type(input);
+        list.set("items", type.isRecord() ? row(type) : ofType(type, input));
+        if (type.isRecord()) {
+            var column = type.getRecordComponents()[0].getName();
+            list.put("description", "A form sends the rows as %s[0][%s].".formatted(input.getName(), column));
+        }
 
         return list;
+    }
+
+    /** The columns the client fills a row by. A row in a row says only that it is one. */
+    private ObjectNode row(Class<?> type) {
+        var row = json.createObjectNode().put("type", "object");
+        var required = json.createArrayNode();
+        var columns = json.createObjectNode();
+        for (var column : constructor(type).getParameters()) {
+            columns.set(column.getName(), column.getType() == List.class && type(column).isRecord() ? json.createObjectNode().put("type", "array") : schema(column, null));
+            if (!column.isAnnotationPresent(Default.class) && !column.getAnnotatedType().isAnnotationPresent(Nullable.class)) {
+                required.add(column.getName());
+            }
+        }
+
+        if (!required.isEmpty()) {
+            row.set("required", required);
+        }
+
+        row.set("properties", columns);
+
+        return row;
+    }
+
+    private static Constructor<?> constructor(Class<?> type) {
+        try {
+            return type.getDeclaredConstructor(
+                    Arrays.stream(type.getRecordComponents()).map(RecordComponent::getType).toArray(Class<?>[]::new));
+        } catch (NoSuchMethodException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Nothing, for a type that it does not know. */

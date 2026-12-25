@@ -246,6 +246,25 @@ public class CacheApplication {
     record Row(String id) implements Serializable {
     }
 
+    record Filter(@Nullable String column, @Nullable Integer top, @Nullable List<String> values) implements Serializable {
+    }
+
+    @ResourceUri("app://self/table")
+    @CacheableResource
+    static class TableResource {
+        private final Store store;
+
+        TableResource(Store store) {
+            this.store = store;
+        }
+
+        Resource<Integer> onGet(@Default({}) List<Filter> filters) {
+            store.read("table");
+
+            return Resource.ok(filters.stream().mapToInt(filter -> filter.values() == null ? -1 : filter.values().size()).sum());
+        }
+    }
+
     @ResourceUri("app://self/rows")
     @CacheableResource
     static class RowsResource {

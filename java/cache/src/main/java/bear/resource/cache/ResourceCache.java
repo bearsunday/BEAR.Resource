@@ -13,6 +13,7 @@ import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.Executable;
 import java.lang.reflect.Parameter;
 import java.lang.reflect.RecordComponent;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
@@ -20,6 +21,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -307,6 +309,9 @@ public final class ResourceCache {
             query.put(name, value instanceof Collection<?> ? value : value.toString());
             if (value instanceof Collection<?> list && list.isEmpty()) {
                 empty.add(name);
+            } else if (value instanceof Collection<?> list && list.iterator().next() instanceof Record) {
+                // The same goes for a list in a row, and for a row without any value
+                empty.addAll(emptyPlaces(name, list));
             }
         });
         var tags = new TreeSet<String>();
@@ -315,6 +320,26 @@ public final class ResourceCache {
         }
 
         return new Key("state:" + new AppUri(base, query, List.of()) + (empty.isEmpty() ? "" : "#empty=" + empty), tags);
+    }
+
+    private static List<String> emptyPlaces(String name, Collection<?> rows) {
+        var empty = new ArrayList<String>();
+        var number = 0;
+        for (var row : rows) {
+            var place = name + '.' + number++;
+            var columns = BodyValues.of(row);
+            if (columns.values().stream().allMatch(Objects::isNull)) {
+                empty.add(place);
+            }
+
+            columns.forEach((column, value) -> {
+                if (value instanceof Collection<?> list) {
+                    empty.addAll(list.isEmpty() ? List.of(place + '.' + column) : emptyPlaces(place + '.' + column, list));
+                }
+            });
+        }
+
+        return empty;
     }
 
     @Nullable Entry find(Key key) {

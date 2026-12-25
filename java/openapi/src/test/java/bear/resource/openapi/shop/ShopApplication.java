@@ -76,6 +76,16 @@ public class ShopApplication {
         }
     }
 
+    record Line(String item, @Default("1") int count, @Nullable List<String> notes) {
+    }
+
+    @ResourceUri("app://self/order")
+    static class OrderResource {
+        Resource<Text> onPost(List<Line> lines) {
+            return Resource.ok(new Text(lines.size() + " " + lines.getFirst().count()));
+        }
+    }
+
     @ResourceUri("app://self/range")
     static class RangeResource {
         @JsonSchema(params = "range.json")

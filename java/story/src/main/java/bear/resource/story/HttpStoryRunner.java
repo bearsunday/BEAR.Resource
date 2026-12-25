@@ -14,17 +14,17 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Follows a story over HTTP with the links the responses offer: {@code _links} of HAL, or the {@code <a>} and
@@ -41,6 +41,7 @@ public final class HttpStoryRunner {
     private final String place;
     private final Map<String, String> headers;
     private final String fixtureDir;
+    private final Set<String> hidden;
     private @Nullable HttpLog log;
 
     public HttpStoryRunner(URI base, Map<String, String> headers) {
@@ -53,6 +54,15 @@ public final class HttpStoryRunner {
      * @param fixtureDir the classpath directory the files of a story are read from, as {@link StoryRunner} does
      */
     public HttpStoryRunner(URI base, Map<String, String> headers, String fixtureDir) {
+        this(base, headers, fixtureDir, Set.of());
+    }
+
+    /**
+     * @param hidden the names of the values the log for the Story Docs does not have, as {@link SemanticLog} hides them:
+     *     in a request, a URL, JSON and the fields of a form. The words of a page stay
+     */
+    public HttpStoryRunner(URI base, Map<String, String> headers, String fixtureDir, Set<String> hidden) {
+        this.hidden = Set.copyOf(hidden);
         this.base = base;
         this.place = base.getRawPath().replaceFirst("/$", "");
         this.fixtureDir = fixtureDir;
@@ -63,6 +73,27 @@ public final class HttpStoryRunner {
     public record Page(int code, String path, String contentType, @Nullable String location, String view) {
         boolean isJson() {
             return contentType.contains("json");
+        }
+
+        /**
+         * The state with what a new link leads to under its rel. HTML stays as it is. An error is the answer, except
+         * where nothing is there to read, and where the user is refused what they try.
+         */
+        private Page with(String rel, Page linked, boolean isRead) {
+            var absent = isRead && (linked.code() == 404 || linked.code() == 410);
+            var refused = !isRead && linked.code() < 500 && linked.code() != 404 && linked.code() != 405;
+            if (linked.code() >= 400 && !absent && !refused) {
+                return linked;
+            }
+
+            var json = JsonMapper.shared();
+            if (!isJson() || !linked.isJson() && !absent || !(json.readTree(view) instanceof ObjectNode state)) {
+                return this;
+            }
+
+            state.set(rel, absent ? json.nullNode() : json.readTree(linked.view()));
+
+            return new Page(code, path, contentType, location, state.toString());
         }
 
         private boolean redirects() {
@@ -76,7 +107,7 @@ public final class HttpStoryRunner {
 
     /** Checks the code and the path of the end, and the body where it is JSON. */
     public Page run(Story story) {
-        var requests = new HttpLog(headers);
+        var requests = new HttpLog(headers, hidden);
         var way = headers.getOrDefault("Accept", "").contains("html") ? "html" : "http";
 
         return StoryOutput.recorded(story, way, () -> {
@@ -116,13 +147,14 @@ public final class HttpStoryRunner {
                 return current;
             }
 
-            if (step.type() != LinkStep.Type.SELF) {
-                throw new UnsupportedOperationException("Only self links are followed over HTTP: " + step);
+            if (step.type() == LinkStep.Type.CRAWL) {
+                throw new UnsupportedOperationException("A crawl is not followed over HTTP: " + step);
             }
 
             var request = request(step, current);
             var posts = request.method().equals("POST");
-            current = locate(send(request.method(), request.href(), request.fields(), posts ? unsent : Map.of()));
+            var linked = locate(send(request.method(), request.href(), request.fields(), posts ? unsent : Map.of()));
+            current = step.type() == LinkStep.Type.NEW ? current.with(step.rel(), linked, request.method().equals("GET")) : linked;
             unsent = posts ? Map.of() : unsent;
         }
 
@@ -133,7 +165,7 @@ public final class HttpStoryRunner {
      * Sends one request, as to sign in before a story.
      *
      * @param path of the application, without the path of the base
-     * @param query a collection is sent as its name again for each value
+     * @param query a collection is sent as its name again for each value, and a record in it as a row
      */
     public Page send(String method, String path, Map<String, ?> query) {
         return send(method, place + path, query, Map.of());
@@ -143,10 +175,7 @@ public final class HttpStoryRunner {
     }
 
     private static List<Field> fields(Map<String, ?> query) {
-        return query.entrySet().stream()
-                .flatMap(field -> (field.getValue() instanceof Collection<?> list ? list.stream() : Stream.of(field.getValue()))
-                        .map(value -> new Field(field.getKey(), value.toString())))
-                .toList();
+        return AppUri.parse("app://self/").withQuery(query).fields().stream().map(field -> new Field(field.getKey(), field.getValue())).toList();
     }
 
     private static String encoded(List<Field> fields) {

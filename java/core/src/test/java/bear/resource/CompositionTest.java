@@ -235,6 +235,36 @@ class CompositionTest {
                 .isEqualTo(Map.of("id", 1, "authorId", 101, "author", Map.of("authorId", 101, "lang", "en")));
     }
 
+    @ResourceUri("app://self/door")
+    static class DoorResource {
+        private int knocks;
+
+        record Door(String name) {
+        }
+
+        @Link(rel = "doKnock", href = "app://self/door", method = Method.POST)
+        @Link(rel = "goCellar", href = "app://self/door{?key}")
+        Resource<Door> onGet(@Nullable String key) {
+            return key == null ? Resource.ok(new Door("front")) : Resource.refused(403, Map.of("message", "No"));
+        }
+
+        Resource<Void> onPost() {
+            return ++knocks < 3 ? Resource.refused(401, Map.of("message", "Again")) : Resource.of(204, null);
+        }
+    }
+
+    /** They read the refusal and are where they were, unlike with a part of the state that could not be read. */
+    @Test
+    void aUserWhoIsRefusedWhatTheyTryGoesOnFromWhereTheyAre() {
+        var user = ResourceClient.of(new DoorResource()).followingWrites();
+
+        var refused = user.get("app://self/door#link=new:doKnock,new:doKnock");
+        assertThat(refused.code()).isEqualTo(200);
+        assertThat(refused.content()).isEqualTo(Map.of("name", "front", "doKnock", Map.of("message", "Again")));
+        assertThat(user.get("app://self/door#link=self:doKnock").code()).isEqualTo(204);
+        assertThat(user.get("app://self/door#link=new:goCellar?key=1,self:doKnock").code()).isEqualTo(403);
+    }
+
     @Test
     void aUserGoesToWhatWasMade() {
         var user = client.followingWrites();
