@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cart",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cartId",
+    "lines",
+    "total"
+  ],
+  "properties": {
+    "cartId": {
+      "type": "string",
+      "description": "Cart ID"
+    },
+    "lines": {
+      "type": "array",
+      "description": "In the order of the product IDs",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "productId",
+          "name",
+          "price",
+          "quantity"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "Product ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Product name"
+          },
+          "price": {
+            "type": "integer",
+            "description": "Price in yen",
+            "minimum": 0
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "Quantity",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "total": {
+      "type": "integer",
+      "description": "Total in yen",
+      "minimum": 0
+    }
+  }
+}

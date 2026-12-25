@@ -1,0 +1,4 @@
+{"productId": "tea", "name": "煎茶 100g", "price": 1200, "stock": 20}
+{"productId": "cup", "name": "湯のみ", "price": 2400, "stock": 5}
+{"productId": "pot", "name": "急須", "price": 6800, "stock": 1}
+{"productId": "tray", "name": "木のお盆", "price": 3500, "stock": 0}

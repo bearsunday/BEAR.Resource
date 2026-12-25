@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Order",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "orderId",
+    "status",
+    "address",
+    "lines",
+    "total",
+    "placedAt",
+    "paidAt",
+    "shippedAt",
+    "trackingNumber",
+    "closedAt"
+  ],
+  "properties": {
+    "orderId": {
+      "type": "string",
+      "description": "Order ID"
+    },
+    "status": {
+      "type": "string",
+      "description": "For people to read; what can be done is told by the links",
+      "enum": [
+        "placed",
+        "paid",
+        "shipped",
+        "received",
+        "cancelled",
+        "refunded"
+      ]
+    },
+    "address": {
+      "type": "string",
+      "description": "Where it is sent"
+    },
+    "lines": {
+      "type": "array",
+      "description": "As they were when ordered",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "productId",
+          "name",
+          "price",
+          "quantity"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "Product ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Product name"
+          },
+          "price": {
+            "type": "integer",
+            "description": "Price in yen",
+            "minimum": 0
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "Quantity",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    "total": {
+      "type": "integer",
+      "description": "Total in yen",
+      "minimum": 0
+    },
+    "placedAt": {
+      "type": "string",
+      "description": "Ordered",
+      "format": "date-time"
+    },
+    "paidAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Paid",
+      "format": "date-time"
+    },
+    "shippedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Sent",
+      "format": "date-time"
+    },
+    "trackingNumber": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Of the parcel"
+    },
+    "closedAt": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Received, cancelled or refunded",
+      "format": "date-time"
+    }
+  }
+}

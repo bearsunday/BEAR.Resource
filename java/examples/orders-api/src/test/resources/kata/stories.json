@@ -1,0 +1,186 @@
+[
+  {
+    "name": "客が売っているものと値段を見る",
+    "uri": "app://self/#link=self:goProductList",
+    "code": 200,
+    "path": "/products",
+    "body": {
+      "products.#": 4,
+      "products.0.name": "急須",
+      "products.1.stock": 0,
+      "products.1.name": "木のお盆",
+      "products.3.price": 1200
+    }
+  },
+  {
+    "name": "客が選んでカートに入れて注文する",
+    "uri": "app://self/cart?cartId=c0000001-7a4e-4b52-8f1d-3c5a9e200001#link=self:doAddToCart?productId=cup&quantity=1,self:doPlaceOrder?address=Asakusa",
+    "code": 200,
+    "path": "/order",
+    "body": {
+      "status": "placed",
+      "total": 4800,
+      "lines.#": 2,
+      "address": "Asakusa",
+      "paidAt": "null"
+    }
+  },
+  {
+    "name": "同じものをもう一度入れると数が足される",
+    "uri": "app://self/cart?cartId=c0000001-7a4e-4b52-8f1d-3c5a9e200001#link=self:doAddToCart?productId=tea&quantity=3",
+    "code": 200,
+    "path": "/cart",
+    "body": {
+      "lines.#": 1,
+      "lines.0.quantity": 5,
+      "total": 6000
+    }
+  },
+  {
+    "name": "客がカートから出す",
+    "uri": "app://self/cart?cartId=c0000001-7a4e-4b52-8f1d-3c5a9e200001#link=self:doRemoveFromCart?productId=tea",
+    "code": 200,
+    "path": "/cart",
+    "body": {
+      "lines.#": 0,
+      "total": 0
+    }
+  },
+  {
+    "name": "客が注文を払う",
+    "uri": "app://self/order?orderId=0d000001-5b7e-4c3a-9d21-6a8e4f2b0001#link=self:doPayOrder?paymentToken=tok_visa",
+    "code": 200,
+    "path": "/order",
+    "body": {
+      "status": "paid",
+      "total": 6000
+    }
+  },
+  {
+    "name": "客が払う前の注文をやめる",
+    "uri": "app://self/order?orderId=0d000001-5b7e-4c3a-9d21-6a8e4f2b0001#link=self:doCancelOrder",
+    "code": 200,
+    "path": "/order",
+    "body": {
+      "status": "cancelled"
+    }
+  },
+  {
+    "name": "客が払った注文を送る前にやめる",
+    "uri": "app://self/order?orderId=0d000002-5b7e-4c3a-9d21-6a8e4f2b0002#link=self:doCancelOrder",
+    "code": 200,
+    "path": "/order",
+    "body": {
+      "status": "cancelled"
+    }
+  },
+  {
+    "name": "客が届いたことを知らせて注文を終える",
+    "uri": "app://self/order?orderId=0d000004-5b7e-4c3a-9d21-6a8e4f2b0004#link=self:doReceiveOrder",
+    "code": 200,
+    "path": "/order",
+    "body": {
+      "status": "received"
+    }
+  },
+  {
+    "name": "店の人が送るべき注文を払われた順に見る",
+    "uri": "app://self/shop-orders",
+    "code": 200,
+    "path": "/shop-orders",
+    "body": {
+      "orders.#": 2,
+      "orders.0.orderId": "0d000003-5b7e-4c3a-9d21-6a8e4f2b0003",
+      "orders.1.orderId": "0d000002-5b7e-4c3a-9d21-6a8e4f2b0002"
+    }
+  },
+  {
+    "name": "店の人が払われた注文を送る",
+    "uri": "app://self/shop-orders#link=self:goShopOrder?orderId=0d000003-5b7e-4c3a-9d21-6a8e4f2b0003,self:doShipOrder?trackingNumber=JP-2003",
+    "code": 200,
+    "path": "/shop-order",
+    "body": {
+      "status": "shipped",
+      "trackingNumber": "JP-2003"
+    }
+  },
+  {
+    "name": "店の人が送ったあとの注文に返金する",
+    "uri": "app://self/shop-order?orderId=0d000005-5b7e-4c3a-9d21-6a8e4f2b0005#link=self:doRefundOrder",
+    "code": 200,
+    "path": "/shop-order",
+    "body": {
+      "status": "refunded"
+    }
+  },
+  {
+    "name": "空のカートは注文できない",
+    "uri": "app://self/cart?cartId=c0000002-7a4e-4b52-8f1d-3c5a9e200002#link=self:doPlaceOrder?address=Asakusa",
+    "code": 409,
+    "path": "/orders",
+    "body": {
+      "message": "カートが空です",
+      "cartId": "c0000002-7a4e-4b52-8f1d-3c5a9e200002"
+    }
+  },
+  {
+    "name": "足りない数は払えない",
+    "uri": "app://self/order?orderId=0d000007-5b7e-4c3a-9d21-6a8e4f2b0007#link=self:doPayOrder?paymentToken=tok_visa",
+    "code": 409,
+    "path": "/order-payment",
+    "body": {
+      "message": "在庫が足りません",
+      "status": "placed"
+    }
+  },
+  {
+    "name": "断られたカードでは払えない",
+    "uri": "app://self/order?orderId=0d000001-5b7e-4c3a-9d21-6a8e4f2b0001#link=self:doPayOrder?paymentToken=tok_declined",
+    "code": 402,
+    "path": "/order-payment",
+    "body": {
+      "message": "カードが使えませんでした。別のカードで払ってください",
+      "status": "placed"
+    }
+  },
+  {
+    "name": "送ったあとはやめられない",
+    "uri": "app://self/order?orderId=0d000004-5b7e-4c3a-9d21-6a8e4f2b0004#link=self:doCancelOrder",
+    "code": 409,
+    "path": "/order-cancel",
+    "body": {
+      "message": "この注文は、今の状態ではやめられません",
+      "status": "shipped"
+    }
+  },
+  {
+    "name": "払われていない注文は送れない",
+    "uri": "app://self/shop-order?orderId=0d000001-5b7e-4c3a-9d21-6a8e4f2b0001#link=self:doShipOrder?trackingNumber=x",
+    "code": 409,
+    "path": "/shop-order-shipment",
+    "body": {
+      "message": "この注文は、今の状態では送れません",
+      "status": "placed"
+    }
+  },
+  {
+    "name": "やめた注文は払えない",
+    "uri": "app://self/order?orderId=0d000006-5b7e-4c3a-9d21-6a8e4f2b0006#link=self:doPayOrder?paymentToken=tok_visa",
+    "code": 409,
+    "path": "/order-payment",
+    "body": {
+      "message": "この注文は、今の状態では払えません",
+      "status": "cancelled"
+    }
+  },
+  {
+    "name": "送っていない注文には返金できない",
+    "uri": "app://self/shop-order?orderId=0d000002-5b7e-4c3a-9d21-6a8e4f2b0002#link=self:doRefundOrder",
+    "code": 409,
+    "path": "/shop-order-refund",
+    "body": {
+      "message": "この注文は、今の状態では返金できません",
+      "status": "paid"
+    }
+  }
+]
