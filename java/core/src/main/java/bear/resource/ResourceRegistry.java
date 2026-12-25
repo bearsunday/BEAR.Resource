@@ -292,7 +292,7 @@ public final class ResourceRegistry {
             var ofRows = template.variables().values().stream().filter(name -> !entry.parameters(method).contains(name)).toList();
 
             return ofRows.isEmpty() || !isList(entry.handler(method)) ? "" : "the parameters have no " + ofRows
-                    + ", and the body is a list: an embed is of the whole answer. For each row, declare @Link(crawl = \"…\")";
+                    + ", and the body is a list: an embed is of the whole answer. For each row, declare @Link(crawl = \"...\")";
         }
 
         var values = names(body);
