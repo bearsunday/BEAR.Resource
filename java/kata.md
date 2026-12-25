@@ -140,6 +140,10 @@ public interface TodoCommand {
 - `Pages.page(n)` は、範囲外の `n` を最初か最後のページに丸める。
 - `Instant` は `yyyy-MM-dd HH:mm:ss`（UTC）で保存する。ほかの形で保存するときは、String で受け渡し、形を決める場所を 1 つにする。
 - 1 列だけの SELECT は `List<String>` で、BLOB は `byte[]` で受け渡せる。
+- `@Pager` の SQL は `ORDER BY` で終える。`LIMIT` は書かない。順が決まらないと、同じ行が 2 ページに出たり抜けたりする。
+- 文が 2 つ以上ある書き込みは、前の文にも最後の文と同じ条件を書く。最後の文だけが 0 行だと例外になる。取り消すのは呼び出し側の `@Transactional`。
+- `AVG` や割り算は `BigDecimal` か `double` で受ける。
+- `LocalDateTime` は列の値そのまま、`Instant` は UTC の時点。迷ったら `Instant`。
 - SQLite は接続の URL に `foreign_keys=on&busy_timeout=5000&transaction_mode=IMMEDIATE` を付ける。外部キーは既定で効かず、読んでから書くトランザクションは同時に走ると失敗する。
 - SQL ファイルが無い、引数の名前が合わない、などは起動時に落ちる。
 - 設定: `bear.media-query.sql-dir`（既定は `sql/`）、`bear.media-query.packages`（`@SpringBootApplication` の下にインターフェイスが無いとき）。
