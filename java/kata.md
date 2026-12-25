@@ -101,6 +101,7 @@ Resource.refused(403, Map.of("message", "…"))                               //
 | 消す | `onDelete` | `Resource.seeOther("/todos?listId=" + …)`（303 と Location） |
 
 - 書き込みは、行き先を `Location` で答える。たどる側は、そこを GET した状態を次の状態にする。
+- `Location` にそのまま連結してよいのは、サーバーが作った id だけ。利用者の文字を入れるときは、`UriComponentsBuilder` などで符号化する（Spring の `redirect:` と同じ）。
 - 303 は、結果を見に行かせる決まり。画面と API を同じリソースから出すときに合う。API だけで、呼ぶ側が見に行かないなら、`204` でもよい。
 - 書く前に対象を読み、無ければ 404。
 - **項目の書き換えでなく、決まりのある遷移（終わらせる、承認する、取り消す）は、専用のリソースにする**（`todo-complete`、`todo-reopen`）。だれができるか、どの状態からできるかが、項目の編集と違うため。
