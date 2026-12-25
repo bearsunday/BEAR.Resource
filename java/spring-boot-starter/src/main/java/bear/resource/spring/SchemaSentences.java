@@ -25,8 +25,10 @@ final class SchemaSentences {
     @Nullable String of(Schema schema, Error error) {
         var location = schema.getSchemaLocation();
         var node = schema.getSchemaNode();
-        var sentence = of(node, error, null);
         var path = error.getEvaluationPath();
+        // The path ends with the keyword, so the schema that has it is the one before
+        var last = path.getNameCount() - 2;
+        var sentence = of(node, error, last < 0, null);
         var parent = "";
         for (var i = 0; i < path.getNameCount(); i++) {
             var name = path.getName(i);
@@ -39,7 +41,7 @@ final class SchemaSentences {
             }
 
             // properties holds schemas and is none
-            sentence = NAMED.contains(name) && !NAMED.contains(parent) ? sentence : of(node, error, sentence);
+            sentence = NAMED.contains(name) && !NAMED.contains(parent) ? sentence : of(node, error, i == last, sentence);
             parent = NAMED.contains(parent) ? "" : name;
         }
 
@@ -47,8 +49,8 @@ final class SchemaSentences {
     }
 
     /** What is missing is told by the object that lacks it, and may have a sentence of its own. */
-    private static @Nullable String of(JsonNode schema, Error error, @Nullable String otherwise) {
-        var own = error.getProperty() == null ? null : sentence(schema.path("properties").path(error.getProperty()), error.getKeyword());
+    private static @Nullable String of(JsonNode schema, Error error, boolean isBroken, @Nullable String otherwise) {
+        var own = !isBroken || error.getProperty() == null ? null : sentence(schema.path("properties").path(error.getProperty()), error.getKeyword());
         var sentence = own == null ? sentence(schema, error.getKeyword()) : own;
 
         return sentence == null ? otherwise : sentence;

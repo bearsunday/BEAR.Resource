@@ -249,7 +249,7 @@ public class CacheApplication {
     record Row(String id) implements Serializable {
     }
 
-    record Filter(String column, @Nullable List<String> values) implements Serializable {
+    record Filter(@Nullable String column, @Nullable Integer top, @Nullable List<String> values) implements Serializable {
     }
 
     @ResourceUri("app://self/table")

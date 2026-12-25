@@ -14,6 +14,7 @@ import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.dialect.Dialect;
 import com.networknt.schema.dialect.Dialects;
 import com.networknt.schema.keyword.NonValidationKeyword;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,9 +54,7 @@ final class JsonSchemaInterceptor implements MethodInterceptor {
         if (!schema.params().isEmpty()) {
             var errors = validate(paramsDir + schema.params(), parameters(invocation));
             if (!errors.isEmpty()) {
-                throw ResourceException.input(
-                        invocation.getMethod().getDeclaringClass(), message(errors),
-                        errors.stream().map(error -> inputError(schema(paramsDir + schema.params()), error)).toList(), null);
+                throw refusal(invocation.getMethod().getDeclaringClass(), schema(paramsDir + schema.params()), errors);
             }
         }
 
@@ -98,14 +97,24 @@ final class JsonSchemaInterceptor implements MethodInterceptor {
         return values;
     }
 
-    private InputError inputError(Schema schema, Error error) {
-        // "required" is about the object that lacks the property, and names the property apart
-        var field = error.getInstanceLocation() + (error.getProperty() == null ? "" : "/" + error.getProperty());
+    private ResourceException refusal(Class<?> resource, Schema schema, List<Error> errors) {
+        var inputErrors = new ArrayList<InputError>();
+        var said = new ArrayList<InputError>();
+        for (var error : errors) {
+            // "required" is about the object that lacks the property, and names the property apart
+            var field = (error.getInstanceLocation() + (error.getProperty() == null ? "" : "/" + error.getProperty()))
+                    .replaceFirst("^/+", "").replace('/', '.');
+            var sentence = sentences.of(schema, error);
+            var inputError = new InputError(field, error.getKeyword(), sentence == null ? error.getMessage() : sentence);
+            inputErrors.add(inputError);
+            if (sentence != null) {
+                said.add(inputError);
+            }
+        }
 
-        var sentence = sentences.of(schema, error);
+        var message = message(errors);
 
-        return new InputError(
-                field.replaceFirst("^/+", "").replace('/', '.'), error.getKeyword(), sentence == null ? error.getMessage() : sentence);
+        return ResourceException.input(resource, message, inputErrors, new SchemaRefusal(message, said));
     }
 
     private static String message(List<Error> errors) {
