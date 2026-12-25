@@ -3,6 +3,11 @@ package bear.resource.story;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import bear.resource.Link;
+import bear.resource.Method;
+import bear.resource.Resource;
+import bear.resource.ResourceClient;
+import bear.resource.ResourceUri;
 import bear.resource.UploadedFile;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -167,6 +172,50 @@ class HttpStoryRunnerTest {
         }
 
         assertThat(user.follow("app://self/tries#link=new:do409,self:goItem").path()).isEqualTo("/item");
+    }
+
+    @ResourceUri("app://self/tries")
+    static class Tries {
+        @Link(rel = "doTry", href = "app://self/try", method = Method.POST)
+        @Link(rel = "goNext", href = "app://self/next")
+        Resource<Map<String, Integer>> onGet() {
+            return Resource.ok(Map.of("id", 1));
+        }
+    }
+
+    @ResourceUri("app://self/try")
+    static class Try {
+        Resource<Void> onPost(int code) {
+            return Resource.refused(code, Map.of("message", "No"));
+        }
+    }
+
+    @ResourceUri("app://self/next")
+    static class Next {
+        Resource<Map<String, Integer>> onGet() {
+            return Resource.ok(Map.of("id", 2));
+        }
+    }
+
+    /** One story must not end in two places. */
+    @Test
+    void aStoryEndsInTheSamePlaceOverHttpAndWithoutIt() {
+        var client = ResourceClient.of(new Tries(), new Try(), new Next()).followingWrites();
+        server.createContext("/tries-hal", exchange -> answer(exchange, 200, "application/hal+json", """
+                {"id": 1, "_links": {"doTry": {"href": "/try", "method": "post"}, "goNext": {"href": "/next"}}}"""));
+        server.createContext("/try", exchange -> {
+            var body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            answer(exchange, Integer.parseInt(body.replace("code=", "")), "application/hal+json", "{\"message\": \"No\"}");
+        });
+        server.createContext("/next", exchange -> answer(exchange, 200, "application/hal+json", "{\"id\": 2}"));
+
+        for (var code : List.of(400, 401, 403, 404, 405, 409, 410, 422, 429, 500, 503)) {
+            var way = "#link=new:doTry?code=" + code + ",self:goNext";
+            var overHttp = user.follow("app://self/tries-hal" + way);
+            var without = client.get("app://self/tries" + way);
+
+            assertThat(without.code() + " " + without.uri().path()).as("after " + code).isEqualTo(overHttp.code() + " " + overHttp.path());
+        }
     }
 
     @Test
