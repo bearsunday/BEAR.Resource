@@ -13,6 +13,7 @@ import bear.resource.ResourceUri;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -21,10 +22,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
+import java.util.stream.Collectors;
 import org.aopalliance.intercept.MethodInterceptor;
 import org.aopalliance.intercept.MethodInvocation;
+import org.apache.commons.logging.Log;
+import org.apache.commons.logging.LogFactory;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpHeaders;
@@ -34,6 +40,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 final class CacheInterceptor implements MethodInterceptor {
     private static final String CACHE_CONTROL = "private, no-cache";
 
+    private static final Log LOG = LogFactory.getLog(CacheInterceptor.class);
+
+    private final Set<String> warned = ConcurrentHashMap.newKeySet();
     private final ObjectProvider<ResourceCache> caches;
     private final ObjectProvider<ResourceRegistry> registry;
     private final ObjectProvider<ResourceClient.Options> options;
@@ -122,7 +131,7 @@ final class CacheInterceptor implements MethodInterceptor {
             return kept.resource();
         }
 
-        var reading = new Reading();
+        var reading = new Reading(declared(invocation.getMethod()));
         reading.dependOn(cache.versions(key.tags()));
         var own = reading.versions().size();
         var purges = cache.purges();
@@ -141,6 +150,8 @@ final class CacheInterceptor implements MethodInterceptor {
             }
 
             if (!reading.isShareable()) {
+                warnOnce(base, reading.unpurged());
+
                 return result;
             }
 
@@ -165,9 +176,27 @@ final class CacheInterceptor implements MethodInterceptor {
                 // Also of a refused request: a 404 that was embedded can become a 200
                 outer.include(reading.versions(), reading.isComplete());
                 if (!onlyEmbedsMayNotBeShared && !reading.isShareable()) {
-                    outer.cannotShare();
+                    var unpurged = reading.unpurged();
+                    if (unpurged == null) {
+                        outer.cannotShare();
+                    } else {
+                        outer.hasReadUnpurged(unpurged);
+                    }
                 }
             }
+        }
+    }
+
+    private static Set<String> declared(java.lang.reflect.Method handler) {
+        return Arrays.stream(handler.getAnnotationsByType(DependsOnResource.class))
+                .map(depends -> LinkTemplate.parse(depends.uri()).base()).collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** @param unpurged null when it is not kept for another reason, which its answer or the transaction shows */
+    private void warnOnce(String base, @Nullable String unpurged) {
+        if (unpurged != null && warned.add(base)) {
+            LOG.warn(("%s is not kept: for its body it read %s, which is no @CacheableResource, so nobody would tell when that changes. "
+                    + "Give %s a @CacheableResource, or declare it with @DependsOnResource and purge it with @Purge").formatted(base, unpurged, unpurged));
         }
     }
 

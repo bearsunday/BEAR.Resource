@@ -7,10 +7,11 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
 /**
- * A {@link CacheableResource} whose data {@code onGet} shows without requesting it: when that one is out of date, so is
+ * A resource whose data {@code onGet} shows without requesting it: when that one is out of date, so is
  * this one.
  *
- * <p>Needed only for that. What is embedded, or read through the client, is known without a declaration.
+ * <p>What is embedded, or read through the client, is known without a declaration, when it is a {@link CacheableResource}.
+ * One that is not has to be declared here to be read through the client, and each of its writes needs a {@link Purge} of it.
  */
 @Target(ElementType.METHOD)
 @Retention(RetentionPolicy.RUNTIME)

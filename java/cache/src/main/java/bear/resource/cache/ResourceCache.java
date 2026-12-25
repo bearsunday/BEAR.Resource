@@ -24,6 +24,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.BeanUtils;
@@ -60,11 +61,12 @@ public final class ResourceCache {
     private final Map<String, Target> targets = new HashMap<>();
 
     /**
-     * A resource that is kept.
+     * A resource that writes purge.
      *
+     * @param kept false for one that is not kept, and that a kept one depends on
      * @param purgedBy the sets of parameters a write names it by: each is a tag of every state. The empty one is all states
      */
-    private record Target(Map<String, Parameter> parameters, Set<Set<String>> purgedBy) {
+    private record Target(boolean kept, Map<String, Parameter> parameters, Set<Set<String>> purgedBy) {
     }
 
     /** @param tags what purges the state */
@@ -77,12 +79,11 @@ public final class ResourceCache {
         this.converter = converter;
         for (var entry : registry.entries()) {
             if (isCacheable(entry)) {
-                var target = new Target(parameters(entry.handler(Method.GET)), new HashSet<>());
-                target.purgedBy.add(Set.of());
-                target.purgedBy.add(new TreeSet<>(target.parameters.keySet()));
-                targets.put(entry.uri(), target);
+                addTarget(entry, true);
             }
         }
+
+        addDependedOn(registry);
 
         for (var entry : registry.entries()) {
             entry.handlers().forEach((method, handler) -> {
@@ -91,7 +92,7 @@ public final class ResourceCache {
                 }
 
                 for (var depends : handler.getAnnotationsByType(DependsOnResource.class)) {
-                    if (method != Method.GET || !targets.containsKey(entry.uri())) {
+                    if (method != Method.GET || !keeps(entry.uri())) {
                         throw new LinkException(handler + " is not the onGet of a @CacheableResource, and has a @DependsOnResource");
                     }
 
@@ -99,6 +100,43 @@ public final class ResourceCache {
                 }
             });
         }
+    }
+
+    private void addTarget(ResourceRegistry.Entry entry, boolean kept) {
+        var target = new Target(kept, parameters(entry.handler(Method.GET)), new HashSet<>());
+        target.purgedBy.add(Set.of());
+        target.purgedBy.add(new TreeSet<>(target.parameters.keySet()));
+        targets.put(entry.uri(), target);
+    }
+
+    /** What is not kept, and is depended on. Every write there is to it has to say that it purges it: nothing else does. */
+    private void addDependedOn(ResourceRegistry registry) {
+        var depended = handlers(registry).flatMap(handler -> Arrays.stream(handler.getAnnotationsByType(DependsOnResource.class)))
+                .map(depends -> LinkTemplate.parse(depends.uri()).base()).collect(Collectors.toSet());
+        for (var entry : registry.entries()) {
+            if (targets.containsKey(entry.uri()) || !depended.contains(entry.uri()) || !entry.handlers().containsKey(Method.GET)) {
+                continue;
+            }
+
+            var silent = entry.handlers().entrySet().stream()
+                    .filter(handler -> handler.getKey() != Method.GET && !purges(handler.getValue(), entry.uri()))
+                    .map(handler -> handler.getKey() + " " + entry.uri()).sorted().toList();
+            if (!silent.isEmpty() || handlers(registry).noneMatch(handler -> purges(handler, entry.uri()))) {
+                throw new LinkException("A @DependsOnResource names %s, which is no @CacheableResource, and %s. Give it a @CacheableResource, or a @Purge of it to what writes it"
+                        .formatted(entry.uri(), silent.isEmpty() ? "no write has a @Purge of it" : silent + " has no @Purge of it"));
+            }
+
+            addTarget(entry, false);
+        }
+    }
+
+    private static Stream<java.lang.reflect.Method> handlers(ResourceRegistry registry) {
+        return registry.entries().stream().flatMap(entry -> entry.handlers().values().stream());
+    }
+
+    private static boolean purges(java.lang.reflect.Method handler, String base) {
+        return !handler.getName().equals(Method.GET.handlerName())
+                && Arrays.stream(handler.getAnnotationsByType(Purge.class)).anyMatch(purge -> LinkTemplate.parse(purge.uri()).base().equals(base));
     }
 
     private static boolean isCacheable(ResourceRegistry.Entry entry) {
@@ -125,7 +163,7 @@ public final class ResourceCache {
 
     private void addPurges(String uri, java.lang.reflect.Method handler) {
         var self = targets.get(uri);
-        if (self != null) {
+        if (self != null && self.kept) {
             var names = new TreeSet<>(parameters(handler).keySet());
             names.retainAll(self.parameters.keySet());
             self.purgedBy.add(names);
@@ -225,7 +263,9 @@ public final class ResourceCache {
     }
 
     boolean keeps(String base) {
-        return targets.containsKey(base);
+        var target = targets.get(base);
+
+        return target != null && target.kept;
     }
 
     /** Whether the client requests it to embed it. */
