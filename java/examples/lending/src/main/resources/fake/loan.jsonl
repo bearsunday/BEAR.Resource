@@ -1,0 +1,11 @@
+{"loanId":"sato-projector","equipmentId":"projector-1","borrowerId":1,"start":-2,"end":1,"status":"lent","returned":null}
+{"loanId":"tanaka-projector","equipmentId":"projector-1","borrowerId":4,"start":4,"end":5,"status":"reserved","returned":null}
+{"loanId":"tanaka-projector-2","equipmentId":"projector-2","borrowerId":4,"start":5,"end":7,"status":"reserved","returned":null}
+{"loanId":"suzuki-speaker","equipmentId":"speaker-1","borrowerId":2,"start":-6,"end":-3,"status":"lent","returned":null}
+{"loanId":"sato-speaker","equipmentId":"speaker-1","borrowerId":1,"start":0,"end":1,"status":"reserved","returned":null}
+{"loanId":"sato-tent","equipmentId":"tent-1","borrowerId":1,"start":0,"end":2,"status":"reserved","returned":null}
+{"loanId":"tanaka-tent","equipmentId":"tent-2","borrowerId":4,"start":3,"end":4,"status":"reserved","returned":null}
+{"loanId":"sato-table","equipmentId":"table-1","borrowerId":1,"start":-20,"end":-18,"status":"returned","returned":-18}
+{"loanId":"sato-drill","equipmentId":"drill-1","borrowerId":1,"start":-5,"end":-4,"status":"reserved","returned":null}
+{"loanId":"sato-drill-2","equipmentId":"drill-1","borrowerId":1,"start":1,"end":2,"status":"cancelled","returned":null}
+{"loanId":"tanaka-sewing","equipmentId":"sewing-1","borrowerId":4,"start":-3,"end":0,"status":"lent","returned":null}

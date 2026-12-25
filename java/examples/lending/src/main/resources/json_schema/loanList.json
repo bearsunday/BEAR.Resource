@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "loanList",
+  "description": "The loans of the signed-in user.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "past",
+    "page",
+    "lastPage",
+    "loans"
+  ],
+  "properties": {
+    "past": {
+      "type": "boolean",
+      "description": "What is over, instead of what is not"
+    },
+    "page": {
+      "type": "integer",
+      "description": "Page",
+      "minimum": 1
+    },
+    "lastPage": {
+      "type": "integer",
+      "description": "Last page",
+      "minimum": 1
+    },
+    "loans": {
+      "type": "array",
+      "description": "Loans",
+      "items": {
+        "$ref": "loan.json"
+      }
+    }
+  }
+}

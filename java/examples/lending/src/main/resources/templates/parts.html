@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<span th:fragment="period(from, to)" class="period"><time class="startOn" th:datetime="${from}" th:text="${@days.apply(from)}">1 月 15 日 (木)</time><th:block th:if="${from != to}"> から <time class="endOn" th:datetime="${to}" th:text="${@days.apply(to)}">1 月 17 日 (土)</time> まで</th:block></span>
+<ul th:fragment="loans(rows, withBorrower)" class="loans">
+  <li th:each="loan : ${rows}">
+    <span class="state" th:data-state="${loan.state}" th:text="${@labels.state(loan.state)}">予約</span>
+    <a th:href="@{/loan(loanId=${loan.loanId})}" class="goLoan" th:text="${loan.equipmentName}">プロジェクター 1 号機</a>
+    <span th:replace="~{parts :: period(${loan.startOn}, ${loan.endOn})}">期間</span>
+    <span th:if="${withBorrower}" class="borrower"><span class="borrowerName" th:text="${loan.borrowerName}">佐藤由美</span> <a class="phone" th:href="|tel:${loan.phone}|" th:text="${loan.phone}">090</a></span>
+    <span th:if="${loan.daysLate > 0}" class="late" th:text="|${loan.daysLate} 日遅れ|">3 日遅れ</span>
+    <span th:if="${loan.obstacle}" class="obstacle" th:text="${@labels.obstacle(loan.obstacle)}">前の人から返っていません</span>
+  </li>
+</ul>
+</body>
+</html>

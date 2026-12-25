@@ -55,6 +55,7 @@ java -jar examples/todo-bear/target/todo-bear-0.1.0-SNAPSHOT.jar --spring.dataso
 | `examples/approval` | 社内の稟議。ログイン、承認者だけの操作、資料の添付 |
 | `examples/sales-import` | 店の売上の CSV の取り込み。ファイルの検査、決まった時刻の処理 |
 | `examples/event` | イベントの告知と参加申込。満席と同時の申込、控えの秘密のリンク。BEAR.Kata には設計だけがあり、PHP 版は無い |
+| `examples/lending` | 備品の貸し出し。日付だけで状態が変わる（受け取り待ち、延滞）。仕様から作ったもので、PHP 版は無い |
 | `examples/street-notices` | 商店街のお知らせ。PHP 版のソースを見て移植したもの |
 | `examples/todo-spring` | ストーリー 1 本を Controller と Service で書いたもの（比較用） |
 

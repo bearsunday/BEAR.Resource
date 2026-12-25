@@ -41,6 +41,15 @@ class HttpStoryRunnerTest {
                               <button name="act" value="save">Save</button><button name="act" value="drop">Drop</button>
                             </form>""");
                 }
+                case "/search" -> answer(exchange, 200, "text/html;charset=UTF-8", """
+                        <form method="get" action="/search" class="goSearch">
+                          <input type="date" name="day" value="2026-01-20"><input name="empty"><input type="file" name="file">
+                          <select name="kind"><option value="">all</option><option value="tent" selected>Tents</option></select>
+                          <select name="none"><option value="">all</option></select><textarea name="note">two
+                        lines</textarea>
+                          <input type="checkbox" name="free" value="true" checked><input type="checkbox" name="off" value="true">
+                          <button name="go" value="1">Go</button>
+                        </form>""");
                 case "/hal" -> answer(exchange, 200, "application/hal+json", """
                         {"id": 1, "_links": {"goItem": {"href": "/item{?id}", "templated": true}, "doSave": {"href": "/save?id=1", "method": "put"}}}""");
                 case "/save" -> {
@@ -85,7 +94,15 @@ class HttpStoryRunnerTest {
         user.follow("app://self/page#link=self:doSave?title=a+b&id=9");
 
         assertThat(requests).containsExactly(
-                "GET /page", "POST /save _csrf=token&id=9&act=save&from=page&title=a+b", "GET /item?id=1&cookie=true");
+                "GET /page", "POST /save _csrf=token&id=9&title=a+b&act=save&from=page", "GET /item?id=1&cookie=true");
+    }
+
+    /** As a browser does with what the page has filled in and the user leaves as it is. */
+    @Test
+    void aFormSendsTheValuesItIsFilledInWith() {
+        user.follow("app://self/search#link=self:goSearch?page=2");
+
+        assertThat(requests).containsExactly("GET /search", "GET /search?day=2026-01-20&kind=tent&note=two%0Alines&free=true&go=1&page=2");
     }
 
     @Test

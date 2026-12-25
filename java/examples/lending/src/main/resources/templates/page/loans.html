@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main/section})}">
+<head><title>自分の貸し出し - 備品の貸し出し</title></head>
+<body>
+<main><section class="MyLoanList">
+  <h1 th:text="${past ? '済んだ貸し出し' : '自分の貸し出しと予約'}">自分の貸し出しと予約</h1>
+  <p><a th:href="@{/loans(past=${!past})}" class="goMyLoanList" th:text="${past ? '今のものを見る' : '済んだものを見る'}">済んだものを見る</a></p>
+  <p th:if="${#lists.isEmpty(loans)}">ありません</p>
+  <ul th:replace="~{parts :: loans(${loans}, false)}"></ul>
+  <nav class="pager" th:if="${lastPage > 1}">
+    <a th:if="${page > 1}" th:href="@{/loans(past=${past},page=${page - 1})}">前へ</a>
+    <span class="page" th:text="${page}">1</span> / <span class="lastPage" th:text="${lastPage}">2</span>
+    <a th:if="${page < lastPage}" th:href="@{/loans(past=${past},page=${page + 1})}">次へ</a>
+  </nav>
+  <p><a href="/equipments" class="goEquipmentList">備品を探す</a></p>
+</section></main>
+</body>
+</html>

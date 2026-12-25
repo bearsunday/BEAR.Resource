@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "equipmentList",
+  "description": "The equipment that fits the conditions, by name, with the conditions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "keyword",
+    "category",
+    "startOn",
+    "endOn",
+    "free",
+    "page",
+    "lastPage",
+    "count",
+    "equipments"
+  ],
+  "properties": {
+    "keyword": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Text asked for"
+    },
+    "category": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Kind asked for",
+      "enum": [
+        "audio_visual",
+        "event",
+        "craft",
+        "outdoor",
+        null
+      ]
+    },
+    "startOn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "First day of the period asked for",
+      "format": "date"
+    },
+    "endOn": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Last day of the period asked for",
+      "format": "date"
+    },
+    "free": {
+      "type": "boolean",
+      "description": "Only what is free"
+    },
+    "page": {
+      "type": "integer",
+      "description": "Page",
+      "minimum": 1
+    },
+    "lastPage": {
+      "type": "integer",
+      "description": "Last page",
+      "minimum": 1
+    },
+    "count": {
+      "type": "integer",
+      "description": "All that fit",
+      "minimum": 0
+    },
+    "equipments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "equipmentId",
+          "name",
+          "category",
+          "availability"
+        ],
+        "properties": {
+          "equipmentId": {
+            "type": "string",
+            "description": "Equipment ID",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "description": "Equipment name",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "category": {
+            "type": "string",
+            "description": "Kind",
+            "enum": [
+              "audio_visual",
+              "event",
+              "craft",
+              "outdoor"
+            ]
+          },
+          "availability": {
+            "type": "string",
+            "description": "In the period, or today without one",
+            "enum": [
+              "free",
+              "taken",
+              "broken"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
