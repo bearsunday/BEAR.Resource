@@ -20,6 +20,7 @@
     <module>media-query</module>
     <module>story</module>
     <module>cache</module>
+    <module>examples/plain</module>
     <module>examples/todo-domain</module>
     <module>examples/todo-bear</module>
     <module>examples/todo-spring</module>

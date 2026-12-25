@@ -1,5 +1,6 @@
 package bear.resource;
 
+import java.lang.reflect.Executable;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.ParameterizedType;
 import java.util.ArrayList;
@@ -72,6 +73,7 @@ public final class ResourceRegistry {
                     throw new IllegalArgumentException(type.getName() + "." + candidate.getName() + "() must not be private, final or static");
                 }
 
+                requireNames(candidate);
                 candidate.setAccessible(true);
                 handlers.put(method, candidate);
             }
@@ -80,6 +82,19 @@ public final class ResourceRegistry {
         var uri = AppUri.parse(name.value()).base();
         if (entries.putIfAbsent(uri, new Entry(uri, instance, handlers)) != null) {
             throw new IllegalArgumentException("Two classes are the resource " + uri);
+        }
+    }
+
+    /** Without the names a request could fill no parameter. Spring Boot sets the option; another build has to. */
+    private static void requireNames(Executable handler) {
+        for (var parameter : handler.getParameters()) {
+            if (!parameter.isNamePresent()) {
+                throw new IllegalArgumentException(handler.getDeclaringClass().getName() + " has no parameter names; compile it with javac -parameters");
+            }
+
+            if (parameter.getType().isRecord() && parameter.getType() != UploadedFile.class) {
+                requireNames(Arguments.constructor(parameter.getType()));
+            }
         }
     }
 
