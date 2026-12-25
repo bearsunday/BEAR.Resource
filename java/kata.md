@@ -154,6 +154,8 @@ public interface TodoCommand {
 - 文が 2 つ以上ある書き込みは、前の文にも最後の文と同じ条件を書く。最後の文だけが 0 行だと例外になる。取り消すのは呼び出し側の `@Transactional`。
 - `AVG` や割り算は `BigDecimal` か `double` で受ける。
 - `LocalDateTime` は列の値そのまま、`Instant` は UTC の時点。迷ったら `Instant`。
+- SQL に書く真偽は `TRUE` と `FALSE` にする。PostgreSQL は、真偽の列に 1 と 0 を受けない。
+- PostgreSQL では、外せる時刻の条件に `CAST(:from AS timestamp) IS NULL` と書く。MySQL では、時点を `DATETIME` の列に入れる（`TIMESTAMP` は、サーバーの時間帯で黙ってずれる）。
 - SQLite は接続の URL に `foreign_keys=on&busy_timeout=5000&transaction_mode=IMMEDIATE` を付ける。外部キーは既定で効かず、読んでから書くトランザクションは同時に走ると失敗する。
 - SQL ファイルが無い、引数の名前が合わない、などは起動時に落ちる。
 - 設定: `bear.media-query.sql-dir`（既定は `sql/`）、`bear.media-query.packages`（`@SpringBootApplication` の下にインターフェイスが無いとき）。
