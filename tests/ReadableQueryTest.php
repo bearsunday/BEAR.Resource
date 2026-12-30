@@ -8,6 +8,7 @@ use BEAR\Resource\Annotation\ResourceParam;
 use BEAR\Resource\Fake\FakeNestedInputResource;
 use BEAR\Resource\Fake\ItemsInput;
 use BEAR\Resource\Fake\NestedInput;
+use BEAR\Resource\Fake\UnionItemsInput;
 use BEAR\Resource\Fake\UserEmailInput;
 use BEAR\Resource\Fake\UserInput;
 use BEAR\Resource\Fake\UserNameInput;
@@ -83,6 +84,25 @@ class ReadableQueryTest extends TestCase
         $input = (new InputQuery(new Injector()))->newInstance(ItemsInput::class, $read);
         $this->assertEquals(new UserInput('n', 'e'), $input->users['b']);
         $this->assertSame([], $this->read($ro, ['users' => 'not an array']));
+    }
+
+    public function testItemsOfAnotherTypeAreReadAsTheyAre(): void
+    {
+        $ro = new class {
+            public function onGet(#[Input]
+            UnionItemsInput $input,): void
+            {
+                unset($input);
+            }
+        };
+
+        foreach (['all', [['name' => 'n', 'extra' => 'x']]] as $users) {
+            $read = $this->read($ro, ['users' => $users, 'password' => 'secret']);
+
+            $this->assertSame(['users' => $users], $read);
+            $input = (new InputQuery(new Injector()))->newInstance(UnionItemsInput::class, $read);
+            $this->assertEquals(new UnionItemsInput($users), $input);
+        }
     }
 
     public function testTwoInputsOfTheSameArray(): void

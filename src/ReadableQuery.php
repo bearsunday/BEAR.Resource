@@ -146,13 +146,21 @@ final readonly class ReadableQuery
             $class = $this->inputClass($parameter);
             $item = $attributes[0]->newInstance()->item;
             $read = $this->merge($read, match (true) {
-                $item !== null && class_exists($item) && (! $class || is_a($class->name, ArrayObject::class, true)) => $this->ofItems($name, new ReflectionClass($item), $query),
+                $item !== null && class_exists($item) && $this->hasItems($parameter) => $this->ofItems($name, new ReflectionClass($item), $query),
                 $class !== null => $this->ofNestedInput($name, $class, $query),
                 default => array_intersect_key($query, [$name => true]),
             });
         }
 
         return $read;
+    }
+
+    /** InputQuery makes the items of an array and an ArrayObject only. A value of another type is read as it is. */
+    private function hasItems(ReflectionParameter $parameter): bool
+    {
+        $type = $parameter->getType();
+
+        return $type instanceof ReflectionNamedType && ($type->getName() === 'array' || is_a($type->getName(), ArrayObject::class, true));
     }
 
     /**
