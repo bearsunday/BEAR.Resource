@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- The HAL `self` link of a POST, PUT, PATCH or DELETE response has only the query `onGet` takes. It repeated every value the request was sent, a password included. A reverse linker still gets them all, to expand a route such as `/user/{id}`.
+- The HAL `self` link of a POST, PUT, PATCH or DELETE response has only the query `onGet` reads. It repeated every value the request was sent, a password included. A reverse linker still gets them all, to expand a route such as `/user/{id}`.
 
 ## [1.37.1] - 2026-12-16
 

@@ -7,12 +7,8 @@ namespace BEAR\Resource;
 use Nocarrier\Hal;
 use Override;
 use Ray\Aop\ReflectionMethod;
-use ReflectionParameter;
 use RuntimeException;
 
-use function array_flip;
-use function array_intersect_key;
-use function array_map;
 use function array_replace;
 use function array_values;
 use function assert;
@@ -156,7 +152,7 @@ final readonly class HalRenderer implements RenderInterface
     /**
      * Return the query of the self link, an address to GET
      *
-     * A write is sent content as well, such as a password. Only what `onGet` takes is part of the address.
+     * A write is sent content as well, such as a password. Only what `onGet` reads is part of the address.
      *
      * @return Query
      */
@@ -171,9 +167,7 @@ final readonly class HalRenderer implements RenderInterface
             return [];
         }
 
-        $names = array_map(static fn (ReflectionParameter $param): string => $param->name, (new ReflectionMethod($ro, 'onGet'))->getParameters());
-
-        return array_intersect_key($query, array_flip($names));
+        return (new ReadableQuery())(new ReflectionMethod($ro, 'onGet'), $query);
     }
 
     /** @return array<array-key, mixed> */

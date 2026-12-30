@@ -6,6 +6,9 @@ namespace BEAR\Resource\Renderer;
 
 use BEAR\Resource\AbstractRequest;
 use BEAR\Resource\Exception\LinkHrefException;
+use BEAR\Resource\Fake\FakeCookieParamResource;
+use BEAR\Resource\Fake\FakeInputQueryResource;
+use BEAR\Resource\Fake\FakeQueryParamResource;
 use BEAR\Resource\FakeChild;
 use BEAR\Resource\FakeHal;
 use BEAR\Resource\FakeHalLinkAttr;
@@ -169,6 +172,38 @@ EOT;
             yield $method => [$readable(), $method, '/user?id=1'];
             yield "{$method} without onGet" => [$writeOnly(), $method, '/user'];
         }
+    }
+
+    #[DataProvider('acceptedQueries')]
+    public function testSelfLinkOfAWriteKeepsTheKeysThatOnGetReads(ResourceObject $ro, string $expected): void
+    {
+        $ro->uri = new Uri('app://self/user', ['q' => 'x', 'user_id' => '1', 'name' => 'n', 'keyword' => 'k', 'session' => 's', 'password' => 'secret']);
+        $ro->uri->method = 'post';
+        $ro->setRenderer(new HalRenderer(new HalLinker(new NullReverseLinker())));
+        /** @var array{_links: array{self: array{href: string}}} $hal */
+        $hal = json_decode((string) $ro, true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertSame($expected, $hal['_links']['self']['href']);
+    }
+
+    /** @return iterable<string, array{ResourceObject, string}> */
+    public static function acceptedQueries(): iterable
+    {
+        yield 'snake case' => [
+            new class extends ResourceObject {
+                public function onGet(string $userId): static
+                {
+                    unset($userId);
+
+                    return $this;
+                }
+            },
+            '/user?user_id=1',
+        ];
+
+        yield 'the key of #[QueryParam]' => [new FakeQueryParamResource(), '/user?q=x'];
+        yield 'not of the query' => [new FakeCookieParamResource(), '/user'];
+        yield 'the properties of #[Input]' => [new FakeInputQueryResource(), '/user?q=x&name=n'];
     }
 
     public function testLocationHeader(): void
