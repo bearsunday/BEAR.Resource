@@ -10,6 +10,7 @@ final readonly class NestedInput
 {
     public function __construct(
         #[Input] public UserInput $user,
+        public string $password = 'not an input',
     ) {
     }
 }
