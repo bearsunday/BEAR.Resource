@@ -201,6 +201,18 @@ EOT;
             '/user?user_id=1',
         ];
 
+        yield 'snake case of an optional parameter' => [
+            new class extends ResourceObject {
+                public function onGet(string $userId = '0'): static
+                {
+                    unset($userId);
+
+                    return $this;
+                }
+            },
+            '/user?user_id=1',
+        ];
+
         yield 'the key of #[QueryParam]' => [new FakeQueryParamResource(), '/user?q=x'];
         yield 'not of the query' => [new FakeCookieParamResource(), '/user'];
         yield 'the properties of #[Input]' => [new FakeInputQueryResource(), '/user?q=x&name=n'];
