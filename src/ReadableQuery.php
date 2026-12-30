@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace BEAR\Resource;
 
+use ArrayObject;
+use BEAR\Resource\Annotation\ResourceParam;
 use Ray\InputQuery\Attribute\Input;
 use Ray\WebContextParam\Annotation\AbstractWebContextParam;
 use Ray\WebContextParam\Annotation\QueryParam;
@@ -13,15 +15,23 @@ use ReflectionMethod;
 use ReflectionNamedType;
 use ReflectionParameter;
 
+use function array_filter;
 use function array_flip;
 use function array_intersect_key;
 use function array_key_exists;
 use function array_keys;
+use function array_map;
 use function array_replace;
+use function array_replace_recursive;
 use function class_exists;
+use function explode;
+use function implode;
+use function is_a;
 use function is_array;
+use function is_string;
 use function lcfirst;
 use function ltrim;
+use function preg_match_all;
 use function preg_replace;
 use function str_replace;
 use function str_starts_with;
@@ -47,12 +57,45 @@ final readonly class ReadableQuery
     {
         $read = [];
         foreach ($method->getParameters() as $parameter) {
-            $class = $this->inputClass($parameter);
-            $read += $class ? $this->ofInput($class, $query) : array_intersect_key($query, array_flip($this->keys($parameter)));
+            $resourceParam = $this->resourceParam($method, $parameter);
+            $class = $resourceParam ? null : $this->inputClass($parameter);
+            $keys = $resourceParam ? $this->templateKeys($resourceParam) : $this->keys($parameter);
+            $read = $this->merge($read, $class ? $this->ofInput($class, $query) : array_intersect_key($query, array_flip($keys)));
         }
 
         // In the order of the query
         return array_replace(array_intersect_key($query, $read), $read);
+    }
+
+    /** @see NamedParamMetas One on the method comes before one on the parameter */
+    private function resourceParam(ReflectionMethod $method, ReflectionParameter $parameter): ResourceParam|null
+    {
+        foreach ($method->getAttributes(ResourceParam::class) as $attribute) {
+            $resourceParam = $attribute->newInstance();
+            if ($resourceParam->param === $parameter->name) {
+                return $resourceParam;
+            }
+        }
+
+        $attributes = $parameter->getAttributes(ResourceParam::class);
+
+        return $attributes ? $attributes[0]->newInstance() : null;
+    }
+
+    /**
+     * The variables of the URI template: `app://self/user{?id,name}` reads `id` and `name`
+     *
+     * @return list<string>
+     */
+    private function templateKeys(ResourceParam $resourceParam): array
+    {
+        if (! $resourceParam->templated) {
+            return [];
+        }
+
+        preg_match_all('/\{[+#.\/;?&]?([^}]+)}/', $resourceParam->uri, $matches);
+
+        return explode(',', (string) preg_replace('/\*|:\d+/', '', implode(',', $matches[1])));
     }
 
     /** @return list<string> */
@@ -63,6 +106,10 @@ final readonly class ReadableQuery
             $param = $webContext[0]->newInstance();
 
             return $param instanceof QueryParam ? [$param->key] : [];
+        }
+
+        if ($parameter->getAttributes(Input::class)) {
+            return [$parameter->name];
         }
 
         // RequiredParam, OptionalParam and ClassParam look for the snake case too
@@ -90,15 +137,43 @@ final readonly class ReadableQuery
     {
         $read = [];
         foreach ($input->getConstructor()?->getParameters() ?? [] as $parameter) {
-            if (! $parameter->getAttributes(Input::class)) {
+            $attributes = $parameter->getAttributes(Input::class);
+            if (! $attributes) {
                 continue;
             }
 
+            $name = $parameter->name;
             $class = $this->inputClass($parameter);
-            $read += $class ? $this->ofNestedInput($parameter->name, $class, $query) : array_intersect_key($query, [$parameter->name => true]);
+            $item = $attributes[0]->newInstance()->item;
+            $read = $this->merge($read, match (true) {
+                $item !== null && class_exists($item) && (! $class || is_a($class->name, ArrayObject::class, true)) => $this->ofItems($name, new ReflectionClass($item), $query),
+                $class !== null => $this->ofNestedInput($name, $class, $query),
+                default => array_intersect_key($query, [$name => true]),
+            });
         }
 
         return $read;
+    }
+
+    /**
+     * `#[Input(item: UserInput::class)] array $users` is `users[0][name]`
+     *
+     * @param ReflectionClass<object> $item
+     * @param Query                   $query
+     *
+     * @return Query
+     */
+    private function ofItems(string $name, ReflectionClass $item, array $query): array
+    {
+        $value = $query[$name] ?? null;
+        if (! is_array($value)) {
+            return [];
+        }
+
+        /** @var array<Query> $items */
+        $items = array_filter($value, is_array(...));
+
+        return [$name => array_map(fn (array $itemQuery): array => $this->ofInput($item, $itemQuery), $items)];
     }
 
     /**
@@ -122,7 +197,8 @@ final readonly class ReadableQuery
 
         $prefix = $this->camelCase($name);
         $keys = [];
-        foreach (array_keys($query) as $key) {
+        // A query such as `?0=x` has an integer key
+        foreach (array_filter(array_keys($query), is_string(...)) as $key) {
             $camel = $this->camelCase($key);
             if (! str_starts_with($camel, $prefix) || $camel === $prefix) {
                 continue;
@@ -148,6 +224,19 @@ final readonly class ReadableQuery
         }
 
         return $read;
+    }
+
+    /**
+     * Two inputs can read different properties of the same array
+     *
+     * @param Query $read
+     * @param Query $more
+     *
+     * @return Query
+     */
+    private function merge(array $read, array $more): array
+    {
+        return array_replace_recursive($read, $more); // @phpstan-ignore return.type (the keys are those of the two)
     }
 
     private function camelCase(string $key): string
