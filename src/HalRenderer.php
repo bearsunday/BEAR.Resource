@@ -150,9 +150,7 @@ final readonly class HalRenderer implements RenderInterface
     }
 
     /**
-     * Return the query of the self link, an address to GET
-     *
-     * A write is sent content as well, such as a password. Only what `onGet` reads is part of the address.
+     * Only what `onGet` reads: a write is also sent content, such as a password
      *
      * @return Query
      */

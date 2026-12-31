@@ -67,7 +67,7 @@ final readonly class ReadableQuery
         return array_replace(array_intersect_key($query, $read), $read);
     }
 
-    /** @see NamedParamMetas One on the method comes before one on the parameter */
+    /** @see NamedParamMetas */
     private function resourceParam(ReflectionMethod $method, ReflectionParameter $parameter): ResourceParam|null
     {
         foreach ($method->getAttributes(ResourceParam::class) as $attribute) {
@@ -82,11 +82,7 @@ final readonly class ReadableQuery
         return $attributes ? $attributes[0]->newInstance() : null;
     }
 
-    /**
-     * The variables of the URI template: `app://self/user{?id,name}` reads `id` and `name`
-     *
-     * @return list<string>
-     */
+    /** @return list<string> `id` and `name` of `{?id,name}` */
     private function templateKeys(ResourceParam $resourceParam): array
     {
         if (! $resourceParam->templated) {
@@ -155,7 +151,7 @@ final readonly class ReadableQuery
         return $read;
     }
 
-    /** InputQuery makes the items of an array and an ArrayObject only. A value of another type is read as it is. */
+    /** InputQuery makes the items of these types only */
     private function hasItems(ReflectionParameter $parameter): bool
     {
         $type = $parameter->getType();
@@ -164,7 +160,7 @@ final readonly class ReadableQuery
     }
 
     /**
-     * `#[Input(item: UserInput::class)] array $users` is `users[0][name]`
+     * `users[0][name]`
      *
      * @param ReflectionClass<object> $item
      * @param Query                   $query
@@ -185,14 +181,12 @@ final readonly class ReadableQuery
     }
 
     /**
-     * An input in an input is `address[zip]`, `address_zip` or, without any of them, `zip`
+     * `address[zip]`, `address_zip` or `zip`
      *
      * @param ReflectionClass<object> $input
      * @param Query                   $query
      *
      * @return Query
-     *
-     * @see \Ray\InputQuery\InputQuery
      */
     private function ofNestedInput(string $name, ReflectionClass $input, array $query): array
     {
