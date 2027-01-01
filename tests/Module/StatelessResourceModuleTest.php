@@ -18,21 +18,16 @@ use function assert;
 
 final class StatelessResourceModuleTest extends TestCase
 {
-    /** @return array<string, array{AbstractModule}> */
-    public static function modules(): array
+    /** @return array<string, array{bool}> */
+    public static function ways(): array
     {
-        $installed = new StatelessResourceModule();
-        $installed->install(new ResourceModule('FakeVendor\\Sandbox'));
-        $overridden = new ResourceModule('FakeVendor\\Sandbox');
-        $overridden->override(new StatelessResourceModule());
-
-        return ['installed first' => [$installed], 'override' => [$overridden]];
+        return ['installed first' => [false], 'override' => [true]];
     }
 
-    #[DataProvider('modules')]
-    public function testBinding(AbstractModule $module): void
+    #[DataProvider('ways')]
+    public function testBinding(bool $isOverride): void
     {
-        $this->assertInstanceOf(ResourceClient::class, $this->resource($module));
+        $this->assertInstanceOf(ResourceClient::class, $this->resource($this->module($isOverride)));
     }
 
     public function testDefaultIsUnchanged(): void
@@ -40,41 +35,56 @@ final class StatelessResourceModuleTest extends TestCase
         $this->assertInstanceOf(Resource::class, $this->resource(new ResourceModule('FakeVendor\\Sandbox')));
     }
 
-    #[DataProvider('modules')]
-    public function testMethodIsNotCarriedOver(AbstractModule $module): void
+    #[DataProvider('ways')]
+    public function testMethodIsNotCarriedOver(bool $isOverride): void
     {
-        $resource = $this->resource($module);
+        $resource = $this->resource($this->module($isOverride));
         /** @phpstan-ignore property.notFound, expr.resultUnused */
         $resource->post;
 
         $this->assertSame(Method::GET, $resource->uri('app://self/author')->method); // @phpstan-ignore property.notFound
     }
 
-    #[DataProvider('modules')]
-    public function testFluentRequest(AbstractModule $module): void
+    #[DataProvider('ways')]
+    public function testFluentRequest(bool $isOverride): void
     {
-        $author = $this->resource($module)->get->uri('app://self/author')->withQuery(['id' => 1])->eager->request(); // @phpstan-ignore-line
+        $author = $this->resource($this->module($isOverride))->get->uri('app://self/author')->withQuery(['id' => 1])->eager->request(); // @phpstan-ignore-line
 
         $this->assertSame('Aramis', $author->body['name']); // @phpstan-ignore-line
     }
 
-    #[DataProvider('modules')]
-    public function testHrefFromGivenResource(AbstractModule $module): void
+    #[DataProvider('ways')]
+    public function testHrefFromGivenResource(bool $isOverride): void
     {
-        $resource = $this->resource($module);
+        $resource = $this->resource($this->module($isOverride));
         $author = $resource->get('app://self/author', ['id' => 1]);
 
         $this->assertSame('app://self/blog?id=12', (string) $resource->href('blog', [], $author)->uri);
     }
 
-    #[DataProvider('modules')]
-    public function testHrefNeedsResource(AbstractModule $module): void
+    #[DataProvider('ways')]
+    public function testHrefNeedsResource(bool $isOverride): void
     {
-        $resource = $this->resource($module);
+        $resource = $this->resource($this->module($isOverride));
         $resource->get('app://self/author', ['id' => 1]);
 
         $this->expectException(AssertionError::class);
         $resource->href('blog');
+    }
+
+    private function module(bool $isOverride): AbstractModule
+    {
+        $resource = new ResourceModule('FakeVendor\\Sandbox');
+        $stateless = new StatelessResourceModule();
+        if ($isOverride) {
+            $resource->override($stateless);
+
+            return $resource;
+        }
+
+        $stateless->install($resource);
+
+        return $stateless;
     }
 
     private function resource(AbstractModule $module): ResourceInterface
