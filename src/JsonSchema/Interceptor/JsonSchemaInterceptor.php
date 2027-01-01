@@ -52,7 +52,10 @@ final readonly class JsonSchemaInterceptor implements JsonSchemaInterceptorInter
 {
     private const HEADER_ETAG = 'ETag';
 
-    /** @psalm-pure */
+    /**
+     * @psalm-pure
+     * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $hasFallback is bound by a module
+     */
     public function __construct(
         #[Named('json_schema_dir')]
         private string $schemaDir,
