@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `NoJsonSchemaFallbackModule`: `#[JsonSchema]` without `schema` no longer falls back to the `.json` file beside the class and throws `JsonSchemaNotFoundException`. The install order does not matter.
+- `StatelessResourceModule` binds `ResourceInterface` to `ResourceClient`, which does not carry the method of `$resource->post` over to the next `uri()`. `$resource->get->uri(...)` still works; `href()` needs the source resource as its third argument. Install it before the module that binds `ResourceInterface`, or `override()` with it.
+
 ## [1.37.1] - 2026-12-16
 
 ### Fixed
