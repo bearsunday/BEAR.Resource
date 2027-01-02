@@ -52,7 +52,10 @@ final readonly class JsonSchemaInterceptor implements JsonSchemaInterceptorInter
 {
     private const HEADER_ETAG = 'ETag';
 
-    /** @psalm-pure */
+    /**
+     * @psalm-pure
+     * @SuppressWarnings(PHPMD.BooleanArgumentFlag) $hasFallback is bound by a module
+     */
     public function __construct(
         #[Named('json_schema_dir')]
         private string $schemaDir,
@@ -62,6 +65,8 @@ final readonly class JsonSchemaInterceptor implements JsonSchemaInterceptorInter
         private JsonSchemaRequestExceptionHandlerInterface $requestHandler,
         #[Named('json_schema_host')]
         private string|null $schemaHost = null,
+        #[Named('json_schema_fallback')]
+        private bool $hasFallback = true,
     ) {
     }
 
@@ -258,7 +263,7 @@ final readonly class JsonSchemaInterceptor implements JsonSchemaInterceptorInter
     /** @psalm-capabilities read-props|io */
     private function getSchemaFile(JsonSchema $jsonSchema, ResourceObject $ro): string
     {
-        if (! $jsonSchema->schema) {
+        if ($this->hasFallback && ! $jsonSchema->schema) {
             // for BC only
             new ReflectionClass($ro);
             $roFileName = $this->getParentClassName($ro);
